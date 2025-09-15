@@ -21,6 +21,22 @@ bun run format:check    # Check code formatting
 
 # Type checking
 bun run typecheck       # Run TypeScript type checker
+
+# Install git hooks
+bun run install-hooks   # Install pre-commit/pre-push hooks
+```
+
+### Local Testing
+
+```bash
+# Test main action locally using act
+./test-local.sh         # Requires ANTHROPIC_API_KEY environment variable
+
+# Test base action locally (from base-action/ directory)
+cd base-action && ./test-local.sh
+
+# Test specific test files
+bun test test/specific-test.test.ts
 ```
 
 ## Architecture Overview
@@ -134,3 +150,18 @@ src/
 - Prefer explicit error handling with detailed error messages
 - Use discriminated unions for GitHub context types
 - Implement retry logic for GitHub API operations via `utils/retry.ts`
+
+## Testing Strategy
+
+### Local Development Testing
+
+- Uses `act` tool to simulate GitHub Actions workflows locally
+- Requires `ANTHROPIC_API_KEY` environment variable for testing
+- Both main action and base-action have separate test scripts
+- Install act via `brew install act` on macOS
+
+### Test File Structure
+
+- Unit tests for individual components in `test/` directories
+- Integration tests that validate end-to-end workflows
+- MCP server testing in `base-action/test/mcp-test/`

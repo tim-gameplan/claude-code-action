@@ -1,0 +1,199 @@
+# Auto-Fix Configuration for Security Scanning
+# Controls which types of fixes are automatically applied
+
+# Global auto-fix settings
+global:
+  enabled: true
+  mode: "safe"  # safe, aggressive, audit-only
+  max_fixes_per_run: 10
+  create_backup: true
+  require_confirmation: false
+
+# Fix type configurations
+dependency_fixes:
+  enabled: true
+  allowed_update_types:
+    - "patch"      # 1.2.3 → 1.2.4 (always safe)
+    - "minor"      # 1.2.x → 1.3.x (safe in most cases)
+    # - "major"    # 1.x → 2.x (disabled by default)
+
+  package_managers:
+    npm:
+      enabled: true
+      commands:
+        update: "npm update {package}@{version}"
+        audit_fix: "npm audit fix --force"
+      lock_file: "package-lock.json"
+
+    pip:
+      enabled: true
+      commands:
+        update: "pip install {package}=={version}"
+        requirements_update: "pip-compile --upgrade-package {package}"
+      lock_file: "requirements.txt"
+
+    cargo:
+      enabled: true
+      commands:
+        update: "cargo update -p {package}:{version}"
+      lock_file: "Cargo.lock"
+
+    go:
+      enabled: true
+      commands:
+        update: "go get {package}@v{version}"
+        tidy: "go mod tidy"
+      lock_file: "go.sum"
+
+# Configuration file fixes
+config_fixes:
+  enabled: true
+
+  dockerfile:
+    enabled: true
+    fixes:
+      - name: "add_non_root_user"
+        pattern: "missing USER directive"
+        fix: "USER 1001"
+        risk: "low"
+
+      - name: "specify_base_image_tag"
+        pattern: "latest tag usage"
+        fix: "replace :latest with specific version"
+        risk: "low"
+
+      - name: "add_healthcheck"
+        pattern: "missing HEALTHCHECK"
+        fix: "add appropriate HEALTHCHECK directive"
+        risk: "medium"
+
+  kubernetes:
+    enabled: true
+    fixes:
+      - name: "add_security_context"
+        pattern: "missing securityContext"
+        fix: "add runAsNonRoot and readOnlyRootFilesystem"
+        risk: "low"
+
+      - name: "add_resource_limits"
+        pattern: "missing resource limits"
+        fix: "add memory and CPU limits"
+        risk: "medium"
+
+# Secret remediation
+secret_fixes:
+  enabled: true
+
+  actions:
+    - name: "extract_to_env_var"
+      description: "Replace hardcoded secrets with environment variables"
+      risk: "low"
+      apply_automatically: true
+
+    - name: "add_gitignore_entries"
+      description: "Add secret patterns to .gitignore"
+      risk: "low"
+      apply_automatically: true
+
+    - name: "create_env_template"
+      description: "Create .env.example with placeholder values"
+      risk: "low"
+      apply_automatically: true
+
+# Infrastructure-as-Code fixes
+iac_fixes:
+  enabled: true
+
+  terraform:
+    enabled: true
+    fixes:
+      - name: "enable_encryption"
+        pattern: "unencrypted storage"
+        fix: "add encryption configuration"
+        risk: "low"
+
+  cloudformation:
+    enabled: true
+    fixes:
+      - name: "add_access_logging"
+        pattern: "missing access logs"
+        fix: "enable CloudTrail/access logging"
+        risk: "low"
+
+# Safety mechanisms
+safety:
+  validation_checks:
+    - "syntax_validation"     # Ensure files remain valid after changes
+    - "dependency_resolution" # Check that dependencies can be resolved
+    - "basic_functionality"   # Run basic tests if available
+
+  rollback:
+    enabled: true
+    methods:
+      - "git_stash"           # Git stash before changes
+      - "file_backup"         # Copy files to backup directory
+      - "package_lock_backup" # Backup lock files specifically
+
+  limits:
+    max_file_changes: 20      # Maximum files to modify in one run
+    max_dependency_updates: 15 # Maximum packages to update
+    timeout_per_fix: 300      # 5 minutes per individual fix
+
+# Reporting and notifications
+reporting:
+  formats:
+    - "markdown"
+    - "json"
+    - "console_summary"
+
+  include_metrics:
+    - "vulnerabilities_fixed"
+    - "configuration_improvements"
+    - "secrets_remediated"
+    - "overall_security_score_change"
+
+# Integration settings
+integrations:
+  github:
+    create_pull_request: false  # Set to true to auto-create PRs
+    pr_title_template: "🔒 Auto-fix security vulnerabilities"
+    pr_body_template: |
+      ## Security Auto-Fix Summary
+
+      This PR contains automatically applied security fixes:
+
+      - {fixes_applied}
+
+      **Backup Location**: {backup_location}
+      **Verification**: All fixes have been validated
+
+      Review the changes and merge if satisfied.
+
+  slack:
+    enabled: false
+    webhook_url: "${SLACK_WEBHOOK_URL}"
+    notify_on:
+      - "fixes_applied"
+      - "critical_vulnerabilities_found"
+      - "fixes_failed"
+
+# Environment-specific overrides
+environments:
+  development:
+    dependency_fixes:
+      allowed_update_types: ["patch", "minor", "major"]
+    safety:
+      require_confirmation: false
+
+  staging:
+    dependency_fixes:
+      allowed_update_types: ["patch", "minor"]
+    safety:
+      require_confirmation: true
+
+  production:
+    dependency_fixes:
+      allowed_update_types: ["patch"]
+    safety:
+      require_confirmation: true
+      validation_checks: ["syntax_validation", "dependency_resolution", "basic_functionality"]

@@ -21,9 +21,8 @@ steps:
     type: "shell"
     description: "Run focused Trivy scan on most critical areas"
     commands:
-      # Create output directory using environment variable
-      - "OUTPUT_DIR=${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/${PROJECT_NAME:-$(basename $(pwd))}_$(date +%Y%m%d_%H%M%S)"
-      - "mkdir -p $OUTPUT_DIR"
+      # Use OUTPUT_DIR set by workflow runner (or fall back to default)
+      - "if [ -z \"$OUTPUT_DIR\" ]; then OUTPUT_DIR=${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/$(basename $(pwd))_$(date +%Y%m%d_%H%M%S); mkdir -p $OUTPUT_DIR; fi"
 
       # Quick vulnerability scan (most critical only)
       - "trivy fs --severity CRITICAL,HIGH --format json --output $OUTPUT_DIR/trivy-critical.json . || echo 'Critical scan completed'"

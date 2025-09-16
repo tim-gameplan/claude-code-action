@@ -68,8 +68,20 @@ class WorkflowRunner {
     console.log(`📁 Working directory: ${this.workingDir}`);
     console.log("");
 
-    // Ensure reports directory exists
-    await mkdir(`${this.workingDir}/reports`, { recursive: true });
+    // Set up consistent OUTPUT_DIR for all steps
+    const baseOutputDir = process.env.CLAUDE_OUTPUT_DIR || `${process.env.HOME}/security-analysis`;
+    const projectName = process.env.PROJECT_NAME || require('path').basename(this.workingDir);
+    const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    const outputDir = `${baseOutputDir}/${projectName}_${timestamp}`;
+
+    // Ensure output directory exists
+    await mkdir(outputDir, { recursive: true });
+
+    // Set OUTPUT_DIR environment variable for all subsequent steps
+    process.env.OUTPUT_DIR = outputDir;
+
+    console.log(`📂 Output directory: ${outputDir}`);
+    console.log("");
 
     // Setup Claude Code
     await setupClaudeCodeSettings();

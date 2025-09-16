@@ -16,8 +16,11 @@ steps:
 
       # Run comprehensive Trivy security scan
       - |
-        OUTPUT_DIR=${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/$(basename $(pwd))_$(date +%Y%m%d_%H%M%S)
-        mkdir -p $OUTPUT_DIR
+        # Use OUTPUT_DIR set by workflow runner (or fall back to default)
+        if [ -z "$OUTPUT_DIR" ]; then
+          OUTPUT_DIR=${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/$(basename $(pwd))_$(date +%Y%m%d_%H%M%S)
+          mkdir -p $OUTPUT_DIR
+        fi
 
         # Scan filesystem for vulnerabilities
         trivy fs --format json --output $OUTPUT_DIR/filesystem-scan.json . || echo 'Filesystem scan completed with findings'
@@ -252,7 +255,8 @@ steps:
     description: "Create consolidated summary of all outputs"
     commands:
       - |
-        SUMMARY_DIR=${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/${PROJECT_NAME:-$(basename $(pwd))}_$(date +%Y%m%d_%H%M%S)
+        # Use OUTPUT_DIR set by workflow runner
+        SUMMARY_DIR=${OUTPUT_DIR:-${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/$(basename $(pwd))_$(date +%Y%m%d_%H%M%S)}
 
         echo '# Trivy Security Scan Summary' > $SUMMARY_DIR/trivy-scan-summary.md
         echo "**Scan Date:** $(date)" >> $SUMMARY_DIR/trivy-scan-summary.md

@@ -1,0 +1,238 @@
+#!/usr/bin/env bash
+
+# Claude Auto-Fix - Security vulnerability remediation tool
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+show_help() {
+    echo "🔧 Claude Auto-Fix - Security Vulnerability Remediation"
+    echo "======================================================"
+    echo ""
+    echo "Automatically fix security vulnerabilities found by Trivy scanning."
+    echo ""
+    echo "Usage:"
+    echo "  claude-autofix [OPTIONS] [TARGET]"
+    echo ""
+    echo "Commands:"
+    echo "  claude-autofix scan-and-fix [TARGET]     # Scan and auto-fix (default)"
+    echo "  claude-autofix scan-only [TARGET]        # Scan without fixing"
+    echo "  claude-autofix audit [TARGET]            # Audit mode - report fixes but don't apply"
+    echo ""
+    echo "Options:"
+    echo "  --mode MODE           # Fix mode: safe, aggressive, audit-only (default: safe)"
+    echo "  --max-fixes N         # Maximum fixes to apply (default: 10)"
+    echo "  --no-backup          # Skip creating backup before fixes"
+    echo "  --config FILE        # Custom auto-fix configuration file"
+    echo "  --output DIR         # Custom output directory"
+    echo "  --dry-run            # Show what would be fixed without applying"
+    echo ""
+    echo "Environment Variables:"
+    echo "  AUTOFIX_MODE          # Fix mode (safe, aggressive, audit-only)"
+    echo "  AUTOFIX_ENABLED       # Enable/disable auto-fix (true/false)"
+    echo "  AUTOFIX_BACKUP        # Create backup before fixes (true/false)"
+    echo "  AUTOFIX_MAX_CHANGES   # Maximum changes per run"
+    echo "  CLAUDE_OUTPUT_DIR     # Output directory for reports"
+    echo ""
+    echo "Examples:"
+    echo "  claude-autofix                           # Fix current directory (safe mode)"
+    echo "  claude-autofix /path/to/project          # Fix specific project"
+    echo "  claude-autofix --mode aggressive        # Apply more aggressive fixes"
+    echo "  claude-autofix --dry-run                # Preview fixes without applying"
+    echo "  claude-autofix audit .                  # Audit mode - report only"
+    echo ""
+    echo "Safety Features:"
+    echo "  • Automatic backup creation before fixes"
+    echo "  • Git stash integration for version control"
+    echo "  • Validation checks after each fix"
+    echo "  • Rollback capabilities if fixes fail"
+    echo "  • Conservative fix selection by default"
+    echo ""
+}
+
+run_autofix() {
+    local command="$1"
+    local target="${2:-$(pwd)}"
+    local mode="${AUTOFIX_MODE:-safe}"
+    local output_dir="${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}"
+    local config_file="${AUTOFIX_CONFIG:-${SCRIPT_DIR}/autofix-config.yml}"
+    local dry_run="${AUTOFIX_DRY_RUN:-false}"
+    local create_backup="${AUTOFIX_BACKUP:-true}"
+    local max_changes="${AUTOFIX_MAX_CHANGES:-10}"
+
+    echo "🔧 Claude Auto-Fix Security Remediation"
+    echo "======================================="
+    echo "Command: $command"
+    echo "Target: $target"
+    echo "Mode: $mode"
+    echo "Output: $output_dir"
+    echo "Config: $config_file"
+    echo ""
+
+    # Validate target directory
+    if [ ! -d "$target" ]; then
+        echo "❌ Error: Target directory '$target' does not exist"
+        exit 1
+    fi
+
+    # Validate config file
+    if [ ! -f "$config_file" ]; then
+        echo "⚠️  Warning: Config file '$config_file' not found, using defaults"
+        config_file=""
+    fi
+
+    # Set environment variables for the workflow
+    export AUTOFIX_MODE="$mode"
+    export AUTOFIX_ENABLED="true"
+    export AUTOFIX_BACKUP="$create_backup"
+    export AUTOFIX_MAX_CHANGES="$max_changes"
+    export AUTOFIX_DRY_RUN="$dry_run"
+    export CLAUDE_OUTPUT_DIR="$output_dir"
+
+    case "$command" in
+        "scan-and-fix"|"")
+            echo "🚀 Starting security scan with auto-fix..."
+            export AUTOFIX_ENABLED="true"
+            ;;
+        "scan-only")
+            echo "🔍 Starting security scan without fixes..."
+            export AUTOFIX_ENABLED="false"
+            ;;
+        "audit")
+            echo "📋 Starting audit mode - will report fixes but not apply them..."
+            export AUTOFIX_MODE="audit-only"
+            ;;
+        *)
+            echo "❌ Unknown command: $command"
+            show_help
+            exit 1
+            ;;
+    esac
+
+    # Run the auto-fix workflow
+    cd "$SCRIPT_DIR"
+    if [ "$dry_run" = "true" ]; then
+        echo "🔍 DRY RUN MODE - No changes will be applied"
+        echo ""
+    fi
+
+    npx tsx src/workflow-runner.ts workflows/trivy-security-scan-autofix.yml "$target"
+    local exit_code=$?
+
+    if [ $exit_code -eq 0 ]; then
+        echo ""
+        echo "✅ Auto-fix workflow completed successfully!"
+        echo ""
+        echo "📊 Results Summary:"
+
+        # Find the latest output directory
+        latest_output=$(find "$output_dir" -name "$(basename "$target")_*" -type d | sort | tail -1)
+        if [ -n "$latest_output" ]; then
+            echo "📁 Full results: $latest_output"
+
+            # Show quick summary if available
+            if [ -f "$latest_output/security-fix-report.md" ]; then
+                echo ""
+                echo "📄 Quick Preview:"
+                head -20 "$latest_output/security-fix-report.md"
+                echo ""
+                echo "📖 View full report: cat '$latest_output/security-fix-report.md'"
+            fi
+
+            # Show backup location if backup was created
+            if [ -f "$latest_output/backup-location.txt" ]; then
+                backup_location=$(cat "$latest_output/backup-location.txt")
+                if [ "$backup_location" != "none" ]; then
+                    echo "📦 Backup location: $backup_location"
+                    echo "🔄 To rollback: git stash pop (if git repo) or restore from $backup_location"
+                fi
+            fi
+        fi
+    else
+        echo ""
+        echo "❌ Auto-fix workflow failed!"
+        echo "Check the logs above for details."
+        exit $exit_code
+    fi
+}
+
+# Parse command line arguments
+COMMAND=""
+TARGET=""
+MODE=""
+OUTPUT_DIR=""
+CONFIG_FILE=""
+DRY_RUN="false"
+CREATE_BACKUP="true"
+MAX_CHANGES=""
+
+while [[ $# -gt 0 ]]; do
+    case $1 in
+        --help|-h)
+            show_help
+            exit 0
+            ;;
+        --mode)
+            MODE="$2"
+            shift 2
+            ;;
+        --output)
+            OUTPUT_DIR="$2"
+            shift 2
+            ;;
+        --config)
+            CONFIG_FILE="$2"
+            shift 2
+            ;;
+        --max-fixes)
+            MAX_CHANGES="$2"
+            shift 2
+            ;;
+        --dry-run)
+            DRY_RUN="true"
+            shift
+            ;;
+        --no-backup)
+            CREATE_BACKUP="false"
+            shift
+            ;;
+        scan-and-fix|scan-only|audit)
+            COMMAND="$1"
+            shift
+            ;;
+        *)
+            if [ -z "$COMMAND" ] && [ -d "$1" ]; then
+                COMMAND="scan-and-fix"
+                TARGET="$1"
+            elif [ -z "$TARGET" ]; then
+                TARGET="$1"
+            else
+                echo "❌ Unexpected argument: $1"
+                show_help
+                exit 1
+            fi
+            shift
+            ;;
+    esac
+done
+
+# Set environment variables if specified
+if [ -n "$MODE" ]; then
+    export AUTOFIX_MODE="$MODE"
+fi
+
+if [ -n "$OUTPUT_DIR" ]; then
+    export CLAUDE_OUTPUT_DIR="$OUTPUT_DIR"
+fi
+
+if [ -n "$CONFIG_FILE" ]; then
+    export AUTOFIX_CONFIG="$CONFIG_FILE"
+fi
+
+if [ -n "$MAX_CHANGES" ]; then
+    export AUTOFIX_MAX_CHANGES="$MAX_CHANGES"
+fi
+
+export AUTOFIX_DRY_RUN="$DRY_RUN"
+export AUTOFIX_BACKUP="$CREATE_BACKUP"
+
+# Run the auto-fix workflow
+run_autofix "$COMMAND" "$TARGET"

@@ -36,21 +36,27 @@ steps:
         # Generate human-readable summary
         trivy fs --format table --output $OUTPUT_DIR/summary.txt . || echo 'Summary generated'
 
+        # Create symlinks for workflow runner to find outputs
+        ln -sf $OUTPUT_DIR/filesystem-scan.json filesystem-scan.json
+        ln -sf $OUTPUT_DIR/secrets-scan.json secrets-scan.json
+        ln -sf $OUTPUT_DIR/config-scan.json config-scan.json
+        ln -sf $OUTPUT_DIR/summary.txt summary.txt
+
         echo "Trivy scan completed. Results saved to: $OUTPUT_DIR"
 
     outputs:
       - name: "trivy_filesystem"
         format: "json"
-        file: "${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/${PROJECT_NAME:-$(basename $(pwd))}_$(date +%Y%m%d_%H%M%S)/filesystem-scan.json"
+        file: "filesystem-scan.json"
       - name: "trivy_secrets"
         format: "json"
-        file: "${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/${PROJECT_NAME:-$(basename $(pwd))}_$(date +%Y%m%d_%H%M%S)/secrets-scan.json"
+        file: "secrets-scan.json"
       - name: "trivy_config"
         format: "json"
-        file: "${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/${PROJECT_NAME:-$(basename $(pwd))}_$(date +%Y%m%d_%H%M%S)/config-scan.json"
+        file: "config-scan.json"
       - name: "trivy_summary"
         format: "text"
-        file: "${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/${PROJECT_NAME:-$(basename $(pwd))}_$(date +%Y%m%d_%H%M%S)/summary.txt"
+        file: "summary.txt"
 
   - name: "analyze_vulnerability_results"
     type: "claude"
@@ -116,7 +122,7 @@ steps:
     outputs:
       - name: "vulnerability_analysis"
         format: "markdown"
-        file: "${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/${PROJECT_NAME:-$(basename $(pwd))}_$(date +%Y%m%d_%H%M%S)/trivy-vulnerability-analysis.md"
+        file: "trivy-vulnerability-analysis.md"
 
   - name: "generate_remediation_plan"
     type: "claude"
@@ -178,7 +184,7 @@ steps:
     outputs:
       - name: "remediation_plan"
         format: "markdown"
-        file: "${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/${PROJECT_NAME:-$(basename $(pwd))}_$(date +%Y%m%d_%H%M%S)/trivy-remediation-plan.md"
+        file: "trivy-remediation-plan.md"
 
   - name: "create_security_dashboard"
     type: "claude"
@@ -239,7 +245,7 @@ steps:
     outputs:
       - name: "security_dashboard"
         format: "markdown"
-        file: "${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/${PROJECT_NAME:-$(basename $(pwd))}_$(date +%Y%m%d_%H%M%S)/security-executive-dashboard.md"
+        file: "security-executive-dashboard.md"
 
   - name: "generate_trivy_summary"
     type: "shell"
@@ -260,7 +266,7 @@ steps:
     outputs:
       - name: "scan_summary"
         format: "markdown"
-        file: "${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/${PROJECT_NAME:-$(basename $(pwd))}_$(date +%Y%m%d_%H%M%S)/trivy-scan-summary.md"
+        file: "trivy-scan-summary.md"
 
 # Scheduling and triggers
 triggers:
@@ -282,11 +288,11 @@ triggers:
 notifications:
   on_success:
     - type: "file"
-      path: "${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/trivy-last-success.log"
+      path: "trivy-last-success.log"
 
   on_failure:
     - type: "file"
-      path: "${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/trivy-errors.log"
+      path: "trivy-errors.log"
 
 cleanup:
   keep_reports: 30  # Keep reports for 30 days

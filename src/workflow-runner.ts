@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
 
-import { readFile, writeFile, mkdir } from "fs/promises";
+import { readFile, writeFile, mkdir, symlink, unlink } from "fs/promises";
 import { existsSync } from "fs";
 import { exec } from "child_process";
 import { promisify } from "util";
@@ -170,13 +170,30 @@ class WorkflowRunner {
     // Save Claude response to all specified output files
     if (step.outputs) {
       for (const output of step.outputs) {
-        const outputPath = `${this.workingDir}/${output.file}`;
+        // Check if OUTPUT_DIR environment variable is set for consistent output location
+        const configuredOutputDir = process.env.OUTPUT_DIR || this.workingDir;
+        const outputPath = `${configuredOutputDir}/${output.file}`;
+
+        // Also create a symlink in the working directory for input dependencies
+        const workingDirPath = `${this.workingDir}/${output.file}`;
 
         // Ensure output directory exists
-        const outputDir = outputPath.substring(0, outputPath.lastIndexOf('/'));
-        await mkdir(outputDir, { recursive: true });
+        const outputParentDir = outputPath.substring(0, outputPath.lastIndexOf('/'));
+        await mkdir(outputParentDir, { recursive: true });
 
         await writeFile(outputPath, claudeResponse, 'utf-8');
+
+        // Create symlink in working directory if output was saved elsewhere
+        if (configuredOutputDir !== this.workingDir) {
+          try {
+            await unlink(workingDirPath).catch(() => {}); // Remove existing symlink/file
+            await symlink(outputPath, workingDirPath);
+            console.log(`   🔗 Created symlink: ${output.file} -> ${outputPath}`);
+          } catch (error) {
+            console.warn(`   ⚠️  Could not create symlink: ${error}`);
+          }
+        }
+
         console.log(`   📄 Claude output saved: ${output.file}`);
       }
     }

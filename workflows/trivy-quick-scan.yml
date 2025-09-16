@@ -42,13 +42,13 @@ steps:
     outputs:
       - name: "critical_vulns"
         format: "json"
-        file: "${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/${PROJECT_NAME:-$(basename $(pwd))}_$(date +%Y%m%d_%H%M%S)/trivy-critical.json"
+        file: "trivy-critical.json"
       - name: "secrets_found"
         format: "json"
-        file: "${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/${PROJECT_NAME:-$(basename $(pwd))}_$(date +%Y%m%d_%H%M%S)/trivy-secrets.json"
+        file: "trivy-secrets.json"
       - name: "summary_table"
         format: "text"
-        file: "${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/${PROJECT_NAME:-$(basename $(pwd))}_$(date +%Y%m%d_%H%M%S)/trivy-summary.txt"
+        file: "trivy-summary.txt"
 
   - name: "analyze_critical_findings"
     type: "claude"
@@ -113,7 +113,7 @@ steps:
     outputs:
       - name: "critical_analysis"
         format: "markdown"
-        file: "${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/${PROJECT_NAME:-$(basename $(pwd))}_$(date +%Y%m%d_%H%M%S)/trivy-critical-analysis.md"
+        file: "trivy-critical-analysis.md"
 
 triggers:
   manual: true
@@ -121,4 +121,4 @@ triggers:
 notifications:
   on_success:
     - type: "file"
-      path: "${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/trivy-quick-last-run.log"
+      path: "trivy-quick-last-run.log"

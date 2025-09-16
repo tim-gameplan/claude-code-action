@@ -251,17 +251,33 @@ steps:
     type: "shell"
     description: "Create consolidated summary of all outputs"
     commands:
-      - "SUMMARY_DIR=${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/${PROJECT_NAME:-$(basename $(pwd))}_$(date +%Y%m%d_%H%M%S)"
-      - "echo '# Trivy Security Scan Summary' > $SUMMARY_DIR/trivy-scan-summary.md"
-      - "echo '**Scan Date:** '$(date) >> $SUMMARY_DIR/trivy-scan-summary.md"
-      - "echo '**Project:** '${PROJECT_NAME:-$(basename $(pwd))} >> $SUMMARY_DIR/trivy-scan-summary.md"
-      - "echo '' >> $SUMMARY_DIR/trivy-scan-summary.md"
-      - "echo '## Files Generated:' >> $SUMMARY_DIR/trivy-scan-summary.md"
-      - "ls -la $SUMMARY_DIR/trivy*.md $SUMMARY_DIR/ | grep -v '^total' >> $SUMMARY_DIR/trivy-scan-summary.md"
-      - "echo '' >> $SUMMARY_DIR/trivy-scan-summary.md"
-      - "echo '## Quick Stats:' >> $SUMMARY_DIR/trivy-scan-summary.md"
-      - "echo '- Trivy version: '$(trivy version --format json | grep -o '\"Version\":\"[^\"]*\"' | cut -d'\"' -f4) >> $SUMMARY_DIR/trivy-scan-summary.md"
-      - "if [ -f $SUMMARY_DIR/filesystem-scan.json ]; then echo '- Vulnerabilities found: '$(cat $SUMMARY_DIR/filesystem-scan.json | grep -o '\"Severity\":' | wc -l) >> $SUMMARY_DIR/trivy-scan-summary.md; fi"
+      - |
+        SUMMARY_DIR=${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/${PROJECT_NAME:-$(basename $(pwd))}_$(date +%Y%m%d_%H%M%S)
+
+        echo '# Trivy Security Scan Summary' > $SUMMARY_DIR/trivy-scan-summary.md
+        echo "**Scan Date:** $(date)" >> $SUMMARY_DIR/trivy-scan-summary.md
+        echo "**Project:** ${PROJECT_NAME:-$(basename $(pwd))}" >> $SUMMARY_DIR/trivy-scan-summary.md
+        echo '' >> $SUMMARY_DIR/trivy-scan-summary.md
+        echo '## Files Generated:' >> $SUMMARY_DIR/trivy-scan-summary.md
+        ls -la $SUMMARY_DIR/*.md $SUMMARY_DIR/*.json 2>/dev/null | grep -v '^total' >> $SUMMARY_DIR/trivy-scan-summary.md || echo 'No files found'
+        echo '' >> $SUMMARY_DIR/trivy-scan-summary.md
+        echo '## Quick Stats:' >> $SUMMARY_DIR/trivy-scan-summary.md
+
+        # Try to get Trivy version
+        if command -v trivy &> /dev/null; then
+          echo "- Trivy version: $(trivy version --format json 2>/dev/null | grep -o '\"Version\":\"[^\"]*\"' | cut -d'\"' -f4)" >> $SUMMARY_DIR/trivy-scan-summary.md
+        else
+          echo "- Trivy version: Not available" >> $SUMMARY_DIR/trivy-scan-summary.md
+        fi
+
+        # Count vulnerabilities if file exists
+        if [ -f $SUMMARY_DIR/filesystem-scan.json ]; then
+          echo "- Vulnerabilities found: $(cat $SUMMARY_DIR/filesystem-scan.json | grep -o '\"Severity\":' | wc -l)" >> $SUMMARY_DIR/trivy-scan-summary.md
+        else
+          echo "- Vulnerabilities found: Unable to count (file not found)" >> $SUMMARY_DIR/trivy-scan-summary.md
+        fi
+
+        echo "Summary generated at: $SUMMARY_DIR/trivy-scan-summary.md"
 
     outputs:
       - name: "scan_summary"

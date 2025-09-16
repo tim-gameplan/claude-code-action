@@ -1,0 +1,123 @@
+name: "Trivy Quick Security Scan"
+description: "Fast Trivy security scan with AI analysis for immediate feedback"
+version: "1.0"
+
+config:
+  timeout: 300  # 5 minutes for quick scan
+  retry_attempts: 1
+
+steps:
+  - name: "install_trivy"
+    type: "shell"
+    description: "Install Trivy scanner"
+    commands:
+      # Check if Trivy is already installed
+      - "if ! command -v trivy &> /dev/null; then echo 'Installing Trivy...'; curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /tmp/trivy; export PATH=$PATH:/tmp/trivy; else echo 'Trivy already installed'; fi"
+
+      # Verify installation
+      - "trivy version || /tmp/trivy/trivy version"
+
+  - name: "trivy_quick_scan"
+    type: "shell"
+    description: "Run focused Trivy scan on most critical areas"
+    commands:
+      # Create reports directory
+      - "mkdir -p reports"
+
+      # Quick vulnerability scan (most critical only)
+      - "trivy fs --severity CRITICAL,HIGH --format json --output reports/trivy-critical.json . || echo 'Critical scan completed'"
+
+      # Quick secret scan
+      - "trivy fs --scanners secret --format json --output reports/trivy-secrets.json . || echo 'Secret scan completed'"
+
+      # Generate readable summary
+      - "trivy fs --severity CRITICAL,HIGH --format table > reports/trivy-summary.txt || echo 'Summary generated'"
+
+      # Show quick stats
+      - "echo 'Scan completed at: '$(date) > reports/trivy-stats.txt"
+      - "echo 'Critical/High vulnerabilities: '$(cat reports/trivy-critical.json | grep -o '\"Severity\":\"\\(CRITICAL\\|HIGH\\)\"' | wc -l) >> reports/trivy-stats.txt"
+      - "echo 'Secrets found: '$(cat reports/trivy-secrets.json | grep -o '\"RuleID\":' | wc -l) >> reports/trivy-stats.txt"
+
+    outputs:
+      - name: "critical_vulns"
+        format: "json"
+        file: "reports/trivy-critical.json"
+      - name: "secrets_found"
+        format: "json"
+        file: "reports/trivy-secrets.json"
+      - name: "summary_table"
+        format: "text"
+        file: "reports/trivy-summary.txt"
+
+  - name: "analyze_critical_findings"
+    type: "claude"
+    description: "AI analysis of critical Trivy findings"
+    prompt: |
+      Analyze the Trivy security scan results focusing on CRITICAL and HIGH severity findings:
+
+      ## Analysis Tasks:
+
+      1. **Critical Vulnerability Assessment**
+         - Review all CRITICAL and HIGH severity vulnerabilities
+         - Identify the most exploitable and impactful issues
+         - Assess immediate risk to the application
+
+      2. **Secret Detection Review**
+         - Analyze any secrets or credentials found in the code
+         - Determine if they are real secrets or false positives
+         - Assess the risk level of any exposed secrets
+
+      3. **Immediate Action Items**
+         - List the top 3 most critical issues that need fixing today
+         - Provide specific remediation steps for each
+         - Estimate fix complexity (Easy/Medium/Hard)
+
+      4. **Quick Wins**
+         - Identify vulnerabilities that can be fixed quickly
+         - Suggest simple configuration changes
+         - Recommend immediate protective measures
+
+      ## Output Format:
+
+      ### 🚨 Critical Security Alert
+      - Overall risk level: [Low/Medium/High/Critical]
+      - Action required: [None/Monitor/Fix Soon/Fix Immediately]
+
+      ### 🔥 Top 3 Critical Issues
+      For each issue:
+      - **Vulnerability**: CVE or issue description
+      - **Risk**: Why this is dangerous
+      - **Fix**: Specific steps to resolve
+      - **Effort**: Time estimate to fix
+
+      ### 🛡️ Quick Security Wins
+      - List of easy fixes that provide immediate security improvement
+
+      ### 📊 Scan Summary
+      - Total vulnerabilities found
+      - Breakdown by severity
+      - Scan coverage and limitations
+
+      Keep the analysis focused, actionable, and suitable for immediate decision-making.
+
+    tools:
+      allowed: ["Read", "Grep"]
+
+    inputs:
+      - step: "trivy_quick_scan"
+        output: "critical_vulns"
+      - step: "trivy_quick_scan"
+        output: "secrets_found"
+
+    outputs:
+      - name: "critical_analysis"
+        format: "markdown"
+        file: "reports/trivy-critical-analysis.md"
+
+triggers:
+  manual: true
+
+notifications:
+  on_success:
+    - type: "file"
+      path: "reports/trivy-quick-last-run.log"

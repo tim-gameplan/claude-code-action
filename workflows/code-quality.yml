@@ -1,0 +1,162 @@
+name: "Code Quality Analysis"
+description: "Comprehensive code quality review and improvement suggestions"
+version: "1.0"
+
+config:
+  timeout: 240
+  retry_attempts: 1
+
+steps:
+  - name: "architecture_analysis"
+    type: "claude"
+    description: "Analyze code architecture and patterns"
+    prompt: |
+      Analyze this codebase for architectural quality and maintainability:
+
+      1. **Code Structure Assessment:**
+         - Overall architecture patterns
+         - Module organization and separation of concerns
+         - Design pattern usage and appropriateness
+
+      2. **Code Quality Issues:**
+         - Code smells and anti-patterns
+         - Complexity hotspots
+         - Maintainability concerns
+
+      3. **Technical Debt:**
+         - Areas requiring refactoring
+         - Performance bottlenecks
+         - Missing abstractions
+
+      Provide specific, actionable recommendations with examples.
+
+    tools:
+      allowed: ["Read", "Grep", "Glob"]
+
+    outputs:
+      - name: "architecture_report"
+        format: "markdown"
+        file: "reports/architecture-analysis.md"
+
+  - name: "test_coverage_analysis"
+    type: "claude"
+    description: "Evaluate test coverage and quality"
+    prompt: |
+      Analyze the test coverage and quality in this codebase:
+
+      1. **Current Test Coverage:**
+         - What components are tested?
+         - What's missing from test coverage?
+         - Quality of existing tests
+
+      2. **Critical Missing Tests:**
+         - Edge cases and error conditions
+         - Integration test gaps
+         - Performance test needs
+
+      3. **Test Quality Assessment:**
+         - Test maintainability
+         - Test reliability
+         - Test execution speed
+
+      4. **Recommendations:**
+         - Priority tests to write
+         - Testing strategy improvements
+         - Test infrastructure needs
+
+    tools:
+      allowed: ["Read", "Grep", "Glob"]
+
+    outputs:
+      - name: "test_analysis"
+        format: "markdown"
+        file: "reports/test-coverage-analysis.md"
+
+  - name: "performance_review"
+    type: "claude"
+    description: "Identify performance optimization opportunities"
+    prompt: |
+      Review this codebase for performance optimization opportunities:
+
+      1. **Performance Bottlenecks:**
+         - Inefficient algorithms or data structures
+         - Database query optimization opportunities
+         - Memory usage concerns
+
+      2. **Scalability Issues:**
+         - Code that won't scale with load
+         - Resource-intensive operations
+         - Concurrency concerns
+
+      3. **Optimization Recommendations:**
+         - Quick wins for immediate improvement
+         - Long-term performance strategies
+         - Monitoring and measurement suggestions
+
+      Prioritize recommendations by impact vs. effort.
+
+    tools:
+      allowed: ["Read", "Grep", "Glob"]
+
+    outputs:
+      - name: "performance_analysis"
+        format: "markdown"
+        file: "reports/performance-analysis.md"
+
+  - name: "quality_summary"
+    type: "claude"
+    description: "Generate comprehensive quality report"
+    prompt: |
+      Create a comprehensive Code Quality Report by synthesizing:
+
+      1. Architecture analysis from reports/architecture-analysis.md
+      2. Test coverage analysis from reports/test-coverage-analysis.md
+      3. Performance analysis from reports/performance-analysis.md
+
+      Generate a **Code Quality Executive Report** with:
+
+      ## Quality Score
+      - Overall quality score (1-10)
+      - Breakdown by category (Architecture, Testing, Performance)
+
+      ## Critical Actions
+      - Immediate fixes needed (this sprint)
+      - Important improvements (next sprint)
+      - Long-term technical debt
+
+      ## Quality Metrics
+      - Estimated technical debt hours
+      - Risk assessment
+      - Maintainability score
+
+      ## Improvement Roadmap
+      - 30-day action plan
+      - 90-day strategic improvements
+      - Long-term architecture evolution
+
+    tools:
+      allowed: ["Read", "Write"]
+
+    inputs:
+      - step: "architecture_analysis"
+        output: "architecture_report"
+      - step: "test_coverage_analysis"
+        output: "test_analysis"
+      - step: "performance_review"
+        output: "performance_analysis"
+
+    outputs:
+      - name: "quality_report"
+        format: "markdown"
+        file: "reports/code-quality-report.md"
+
+triggers:
+  schedule:
+    - cron: "0 17 * * 5"  # Friday at 5 PM
+
+  manual: true
+
+notifications:
+  on_success:
+    - type: "file"
+      path: "reports/quality-last-run.log"

@@ -1,0 +1,233 @@
+# Claude Functions - Easy Analysis Definitions
+# Define custom analysis functions in simple YAML
+
+# Global settings
+settings:
+  output_directory: "./analysis-results"
+  default_format: "markdown"
+  keep_history_days: 30
+
+  # Vertex AI configuration
+  vertex_ai:
+    use_vertex: true
+    project_id: "${ANTHROPIC_VERTEX_PROJECT_ID}"
+    region: "${CLOUD_ML_REGION}"
+    base_url: "${ANTHROPIC_VERTEX_BASE_URL}"
+
+# Quick functions - single command analysis
+quick_functions:
+
+  security:
+    name: "Security Analysis"
+    description: "Comprehensive security scan with Trivy and AI analysis"
+    command: "trivy fs --severity CRITICAL,HIGH --format json . && claude-analyze-security"
+    output_files:
+      - "security-report.md"
+      - "vulnerability-summary.json"
+    estimated_time: "2-5 minutes"
+
+  secrets:
+    name: "Secret Detection"
+    description: "Find exposed secrets and credentials"
+    command: "trivy fs --scanners secret --format json . && claude-analyze-secrets"
+    output_files:
+      - "secrets-report.md"
+    estimated_time: "1-2 minutes"
+
+  quality:
+    name: "Code Quality"
+    description: "Code quality and architecture analysis"
+    prompt: |
+      Analyze this codebase for code quality:
+      1. Identify code smells and anti-patterns
+      2. Review architecture and design patterns
+      3. Suggest improvements and refactoring opportunities
+      4. Rate overall code quality (1-10)
+    tools: ["Read", "Grep", "Glob"]
+    output_file: "code-quality-report.md"
+    estimated_time: "3-5 minutes"
+
+  performance:
+    name: "Performance Analysis"
+    description: "Identify performance bottlenecks and optimization opportunities"
+    prompt: |
+      Analyze this codebase for performance issues:
+      1. Identify performance bottlenecks
+      2. Review database queries and data access patterns
+      3. Check for inefficient algorithms
+      4. Suggest optimization strategies
+    tools: ["Read", "Grep", "Glob"]
+    output_file: "performance-analysis.md"
+    estimated_time: "3-5 minutes"
+
+# Custom analysis functions
+custom_functions:
+
+  api-security:
+    name: "API Security Review"
+    description: "Focused security analysis for API endpoints"
+    prompt: |
+      Perform API security analysis:
+      1. Review API endpoint security
+      2. Check authentication and authorization
+      3. Identify input validation issues
+      4. Review rate limiting and CORS
+      5. Check for API security best practices
+    tools: ["Read", "Grep", "Glob"]
+    focus_patterns:
+      - "app.get\|app.post\|app.put\|app.delete"
+      - "router\.\|express\.\|fastify\."
+      - "auth\|token\|jwt"
+    output_file: "api-security-report.md"
+
+  database-review:
+    name: "Database Security & Performance"
+    description: "Review database interactions for security and performance"
+    prompt: |
+      Analyze database-related code:
+      1. SQL injection vulnerability assessment
+      2. Database query performance review
+      3. Schema design evaluation
+      4. Connection pooling and resource management
+      5. Migration safety analysis
+    tools: ["Read", "Grep", "Glob"]
+    focus_patterns:
+      - "SELECT\|INSERT\|UPDATE\|DELETE"
+      - "query\|sql\|db\."
+      - "migration\|schema"
+    output_file: "database-analysis.md"
+
+  frontend-security:
+    name: "Frontend Security Analysis"
+    description: "Client-side security review"
+    prompt: |
+      Analyze frontend security:
+      1. XSS vulnerability assessment
+      2. Content Security Policy review
+      3. Client-side data handling
+      4. Third-party dependency security
+      5. Authentication flow security
+    tools: ["Read", "Grep", "Glob"]
+    focus_patterns:
+      - "innerHTML\|outerHTML\|eval"
+      - "localStorage\|sessionStorage"
+      - "fetch\|axios\|XMLHttpRequest"
+    output_file: "frontend-security-report.md"
+
+  compliance-check:
+    name: "Compliance & Standards Review"
+    description: "Check adherence to coding standards and compliance requirements"
+    prompt: |
+      Review code for compliance and standards:
+      1. Coding standards adherence
+      2. Documentation completeness
+      3. Error handling consistency
+      4. Logging and audit trail review
+      5. Privacy and data protection compliance
+    tools: ["Read", "Grep", "Glob"]
+    output_file: "compliance-report.md"
+
+# Workflow combinations
+workflow_combinations:
+
+  full-security-audit:
+    name: "Complete Security Audit"
+    description: "Comprehensive security analysis combining multiple scans"
+    functions:
+      - security
+      - secrets
+      - api-security
+      - database-review
+      - frontend-security
+    output_summary: "full-security-audit.md"
+    estimated_time: "10-15 minutes"
+
+  code-review:
+    name: "Complete Code Review"
+    description: "Comprehensive code quality and security review"
+    functions:
+      - quality
+      - performance
+      - security
+      - compliance-check
+    output_summary: "complete-code-review.md"
+    estimated_time: "12-18 minutes"
+
+# Output formatting options
+output_formats:
+
+  markdown:
+    extension: ".md"
+    template: "professional"
+    include_toc: true
+    syntax_highlighting: true
+
+  html:
+    extension: ".html"
+    template: "bootstrap"
+    responsive: true
+    interactive_charts: true
+
+  pdf:
+    extension: ".pdf"
+    template: "corporate"
+    include_cover_page: true
+    page_numbers: true
+
+  json:
+    extension: ".json"
+    pretty_print: true
+    include_metadata: true
+
+# Notification and integration settings
+integrations:
+
+  slack:
+    enabled: false
+    webhook_url: "${SLACK_WEBHOOK_URL}"
+    notify_on: ["completion", "critical_findings"]
+
+  email:
+    enabled: false
+    smtp_config: "${EMAIL_CONFIG}"
+    recipients: ["team@company.com"]
+
+  github:
+    enabled: false
+    create_issues: true
+    label_priority: true
+
+  jira:
+    enabled: false
+    create_tickets: true
+    project_key: "SEC"
+
+# File organization
+file_organization:
+
+  by_date:
+    enabled: true
+    format: "%Y/%m/%d"
+
+  by_project:
+    enabled: true
+    use_directory_name: true
+
+  by_function:
+    enabled: true
+    create_subdirectories: true
+
+# Quality gates and thresholds
+quality_gates:
+
+  security_score:
+    minimum: 7
+    fail_on_critical: true
+
+  code_quality:
+    minimum: 6
+    fail_on_major_issues: true
+
+  performance:
+    minimum: 7
+    fail_on_bottlenecks: true

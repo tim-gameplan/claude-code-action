@@ -89,6 +89,19 @@ Each solution includes complete working examples, configuration details, and exp
 - [Security](./docs/security.md) - Access control, permissions, and commit signing
 - [FAQ](./docs/faq.md) - Common questions and troubleshooting
 
+## 📖 **Documentation**
+
+### **Architecture & Design**
+- [System Design Rules](./docs/architecture/SYSTEM_DESIGN_RULES.md) - Core principles for configurability and reusability
+- [Workflow System Architecture](./docs/architecture/WORKFLOW_SYSTEM.md) - Technical overview of the hybrid system
+
+### **Usage & Configuration**
+- [Configuration Examples](./docs/usage/CONFIGURATION_EXAMPLE.md) - Complete setup and usage patterns
+- [Usage Examples](./docs/usage/USAGE_EXAMPLES.md) - Real-world scenarios and best practices
+
+### **Development**
+- [CLAUDE.md](./CLAUDE.md) - Development workflow and project conventions
+
 ## 📚 FAQ
 
 Having issues or questions? Check out our [Frequently Asked Questions](./docs/faq.md) for solutions to common problems and detailed explanations of Claude's capabilities and limitations.

@@ -1,114 +1,61 @@
-# Claude Run Configuration
-# Customize your analysis functions and output preferences
+# Claude Workflow Configuration
+# Environment-based configuration following system design rules
 
 # Global settings
 global:
-  output_directory: "./analysis-results"
-  vertex_ai:
+  output_directory: "${CLAUDE_OUTPUT_DIR:-./analysis-results}"
+  temp_directory: "${CLAUDE_TEMP_DIR:-/tmp/claude-workflows}"
+  project_name: "${PROJECT_NAME:-$(basename $(pwd))}"
+
+# Default behavior
+defaults:
+  format: "${CLAUDE_DEFAULT_FORMAT:-markdown}"
+  timeout: "${CLAUDE_TIMEOUT:-300}"
+  retry_attempts: "${CLAUDE_RETRY:-2}"
+  allowed_tools: ["Read", "Grep", "Glob"]
+
+# Provider configuration
+providers:
+  vertex:
+    enabled: "${CLAUDE_CODE_USE_VERTEX:-false}"
     project_id: "${ANTHROPIC_VERTEX_PROJECT_ID}"
-    region: "${CLOUD_ML_REGION}"
-    base_url: "${ANTHROPIC_VERTEX_BASE_URL}"
+    region: "${CLOUD_ML_REGION:-us-east5}"
 
-  # Output format preferences
-  formats:
-    default: "markdown"
-    available: ["markdown", "json", "html", "pdf"]
+  anthropic:
+    api_key: "${ANTHROPIC_API_KEY}"
 
-  # Tool permissions
-  default_tools:
-    allowed: ["Read", "Grep", "Glob", "Write"]
-    disallowed: ["Bash(rm:*)", "Bash(sudo:*)"]
-
-# Predefined functions
-functions:
-  security-scan:
-    description: "Comprehensive security analysis using Trivy and AI"
-    workflow: "trivy-security-scan.yml"
-    output_files:
-      - "security-executive-dashboard.md"
-      - "trivy-vulnerability-analysis.md"
-      - "trivy-remediation-plan.md"
-
-  quick-security:
-    description: "Fast security check for development workflow"
-    workflow: "trivy-quick-scan.yml"
-    output_files:
-      - "trivy-critical-analysis.md"
-      - "trivy-summary.txt"
-
-  code-quality:
-    description: "Code quality and architecture analysis"
-    workflow: "code-quality.yml"
-    output_files:
-      - "code-quality-report.md"
-      - "architecture-analysis.md"
-
-  document:
-    description: "Generate comprehensive project documentation"
-    workflow: "documentation.yml"
-    output_files:
-      - "README.md"
-      - "API.md"
-      - "USER_GUIDE.md"
-
-# Custom functions (add your own)
-custom_functions:
-  my-analysis:
-    description: "Custom analysis for specific needs"
-    prompt: |
-      Perform custom analysis on this codebase:
-      1. Check for company-specific coding standards
-      2. Validate data processing workflows
-      3. Review error handling patterns
-
-      Provide actionable recommendations.
-    tools:
-      allowed: ["Read", "Grep", "Glob"]
-    output_file: "custom-analysis.md"
-
-  database-review:
-    description: "Database and SQL analysis"
-    prompt: |
-      Review database-related code:
-      1. SQL injection vulnerabilities
-      2. Database schema design
-      3. Query performance issues
-      4. Migration safety
-    tools:
-      allowed: ["Read", "Grep", "Glob", "Bash(find:*)"]
-    output_file: "database-analysis.md"
-
-# Output customization
+# Output organization
 output:
-  # Directory structure
   organize_by_date: true
-  keep_history: 30  # days
-
-  # File naming
-  timestamp_format: "%Y%m%d_%H%M%S"
   include_project_name: true
+  timestamp_format: "%Y%m%d_%H%M%S"
+  keep_history_days: 30
 
-  # Format-specific settings
-  markdown:
-    include_toc: true
-    code_highlighting: true
+# Workflow definitions
+workflows:
+  security_scan:
+    description: "Comprehensive security analysis"
+    timeout: 600
+    output_files:
+      - "security-analysis.md"
+      - "vulnerability-summary.json"
+      - "remediation-plan.md"
 
-  pdf:
-    template: "professional"
-    include_charts: true
+  quick_security:
+    description: "Fast security check"
+    timeout: 180
+    output_files:
+      - "security-summary.md"
 
-  html:
-    theme: "bootstrap"
-    interactive: true
+  code_quality:
+    description: "Code quality analysis"
+    timeout: 300
+    output_files:
+      - "quality-analysis.md"
 
-# Notification settings
-notifications:
-  on_completion:
-    - type: "summary"
-      format: "console"
-    - type: "file"
-      path: "last-run.log"
-
-  on_error:
-    - type: "file"
-      path: "errors.log"
+# Scanner configuration
+scanners:
+  trivy:
+    enabled: true
+    severities: ["CRITICAL", "HIGH", "MEDIUM"]
+    scan_types: ["vuln", "secret", "config"]

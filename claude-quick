@@ -24,6 +24,10 @@ show_help() {
     echo "  claude-quick quality --summary       # Quick quality check"
     echo "  claude-quick scan . --output reports # Custom output location"
     echo ""
+    echo "Environment Variables:"
+    echo "  CLAUDE_OUTPUT_DIR    # Default output location (default: \$HOME/claude-analysis)"
+    echo "  PROJECT_NAME         # Project name for organized output"
+    echo ""
 }
 
 run_quick_analysis() {
@@ -33,9 +37,9 @@ run_quick_analysis() {
     local open_results="$4"
     local summary_only="$5"
 
-    # Set default output location
+    # Set default output location using environment variable
     if [ -z "$output_dir" ]; then
-        output_dir="./claude-analysis-$(date +%Y%m%d_%H%M%S)"
+        output_dir="${CLAUDE_OUTPUT_DIR:-${HOME}/claude-analysis}/$(basename $(pwd))_$(date +%Y%m%d_%H%M%S)"
     fi
 
     echo "⚡ Claude Quick Analysis"

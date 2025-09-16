@@ -21,33 +21,34 @@ steps:
     type: "shell"
     description: "Run focused Trivy scan on most critical areas"
     commands:
-      # Create reports directory
-      - "mkdir -p reports"
+      # Create output directory using environment variable
+      - "OUTPUT_DIR=${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/${PROJECT_NAME:-$(basename $(pwd))}_$(date +%Y%m%d_%H%M%S)"
+      - "mkdir -p $OUTPUT_DIR"
 
       # Quick vulnerability scan (most critical only)
-      - "trivy fs --severity CRITICAL,HIGH --format json --output reports/trivy-critical.json . || echo 'Critical scan completed'"
+      - "trivy fs --severity CRITICAL,HIGH --format json --output $OUTPUT_DIR/trivy-critical.json . || echo 'Critical scan completed'"
 
       # Quick secret scan
-      - "trivy fs --scanners secret --format json --output reports/trivy-secrets.json . || echo 'Secret scan completed'"
+      - "trivy fs --scanners secret --format json --output $OUTPUT_DIR/trivy-secrets.json . || echo 'Secret scan completed'"
 
       # Generate readable summary
-      - "trivy fs --severity CRITICAL,HIGH --format table > reports/trivy-summary.txt || echo 'Summary generated'"
+      - "trivy fs --severity CRITICAL,HIGH --format table > $OUTPUT_DIR/trivy-summary.txt || echo 'Summary generated'"
 
       # Show quick stats
-      - "echo 'Scan completed at: '$(date) > reports/trivy-stats.txt"
-      - "echo 'Critical/High vulnerabilities: '$(cat reports/trivy-critical.json | grep -o '\"Severity\":\"\\(CRITICAL\\|HIGH\\)\"' | wc -l) >> reports/trivy-stats.txt"
-      - "echo 'Secrets found: '$(cat reports/trivy-secrets.json | grep -o '\"RuleID\":' | wc -l) >> reports/trivy-stats.txt"
+      - "echo 'Scan completed at: '$(date) > $OUTPUT_DIR/trivy-stats.txt"
+      - "echo 'Critical/High vulnerabilities: '$(cat $OUTPUT_DIR/trivy-critical.json | grep -o '\"Severity\":\"\\(CRITICAL\\|HIGH\\)\"' | wc -l) >> $OUTPUT_DIR/trivy-stats.txt"
+      - "echo 'Secrets found: '$(cat $OUTPUT_DIR/trivy-secrets.json | grep -o '\"RuleID\":' | wc -l) >> $OUTPUT_DIR/trivy-stats.txt"
 
     outputs:
       - name: "critical_vulns"
         format: "json"
-        file: "reports/trivy-critical.json"
+        file: "${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/${PROJECT_NAME:-$(basename $(pwd))}_$(date +%Y%m%d_%H%M%S)/trivy-critical.json"
       - name: "secrets_found"
         format: "json"
-        file: "reports/trivy-secrets.json"
+        file: "${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/${PROJECT_NAME:-$(basename $(pwd))}_$(date +%Y%m%d_%H%M%S)/trivy-secrets.json"
       - name: "summary_table"
         format: "text"
-        file: "reports/trivy-summary.txt"
+        file: "${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/${PROJECT_NAME:-$(basename $(pwd))}_$(date +%Y%m%d_%H%M%S)/trivy-summary.txt"
 
   - name: "analyze_critical_findings"
     type: "claude"
@@ -112,7 +113,7 @@ steps:
     outputs:
       - name: "critical_analysis"
         format: "markdown"
-        file: "reports/trivy-critical-analysis.md"
+        file: "${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/${PROJECT_NAME:-$(basename $(pwd))}_$(date +%Y%m%d_%H%M%S)/trivy-critical-analysis.md"
 
 triggers:
   manual: true
@@ -120,4 +121,4 @@ triggers:
 notifications:
   on_success:
     - type: "file"
-      path: "reports/trivy-quick-last-run.log"
+      path: "${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/trivy-quick-last-run.log"

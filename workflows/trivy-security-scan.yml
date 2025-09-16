@@ -14,37 +14,43 @@ steps:
       # Install Trivy if not available
       - "if ! command -v trivy &> /dev/null; then echo 'Installing Trivy...'; curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /tmp/trivy; export PATH=$PATH:/tmp/trivy; else echo 'Trivy already installed'; fi"
 
-      # Create reports directory
-      - "mkdir -p reports"
+      # Run comprehensive Trivy security scan
+      - |
+        OUTPUT_DIR=${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/$(basename $(pwd))_$(date +%Y%m%d_%H%M%S)
+        mkdir -p $OUTPUT_DIR
 
-      # Scan filesystem for vulnerabilities
-      - "trivy fs --format json --output reports/filesystem-scan.json . || echo 'Filesystem scan completed with findings'"
+        # Scan filesystem for vulnerabilities
+        trivy fs --format json --output $OUTPUT_DIR/filesystem-scan.json . || echo 'Filesystem scan completed with findings'
 
-      # Scan for secrets
-      - "trivy fs --scanners secret --format json --output reports/secrets-scan.json . || echo 'Secret scan completed with findings'"
+        # Scan for secrets
+        trivy fs --scanners secret --format json --output $OUTPUT_DIR/secrets-scan.json . || echo 'Secret scan completed with findings'
 
-      # Scan for misconfigurations
-      - "trivy fs --scanners config --format json --output reports/config-scan.json . || echo 'Config scan completed with findings'"
+        # Scan for misconfigurations
+        trivy fs --scanners config --format json --output $OUTPUT_DIR/config-scan.json . || echo 'Config scan completed with findings'
 
-      # Scan container images if Dockerfile exists
-      - "if [ -f Dockerfile ]; then trivy config --format json --output reports/dockerfile-scan.json Dockerfile || echo 'Dockerfile scan completed with findings'; fi"
+        # Scan container images if Dockerfile exists
+        if [ -f Dockerfile ]; then
+          trivy config --format json --output $OUTPUT_DIR/dockerfile-scan.json Dockerfile || echo 'Dockerfile scan completed with findings'
+        fi
 
-      # Generate human-readable summary
-      - "trivy fs --format table --output reports/summary.txt . || echo 'Summary generated'"
+        # Generate human-readable summary
+        trivy fs --format table --output $OUTPUT_DIR/summary.txt . || echo 'Summary generated'
+
+        echo "Trivy scan completed. Results saved to: $OUTPUT_DIR"
 
     outputs:
       - name: "trivy_filesystem"
         format: "json"
-        file: "reports/filesystem-scan.json"
+        file: "${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/${PROJECT_NAME:-$(basename $(pwd))}_$(date +%Y%m%d_%H%M%S)/filesystem-scan.json"
       - name: "trivy_secrets"
         format: "json"
-        file: "reports/secrets-scan.json"
+        file: "${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/${PROJECT_NAME:-$(basename $(pwd))}_$(date +%Y%m%d_%H%M%S)/secrets-scan.json"
       - name: "trivy_config"
         format: "json"
-        file: "reports/config-scan.json"
+        file: "${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/${PROJECT_NAME:-$(basename $(pwd))}_$(date +%Y%m%d_%H%M%S)/config-scan.json"
       - name: "trivy_summary"
         format: "text"
-        file: "reports/summary.txt"
+        file: "${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/${PROJECT_NAME:-$(basename $(pwd))}_$(date +%Y%m%d_%H%M%S)/summary.txt"
 
   - name: "analyze_vulnerability_results"
     type: "claude"
@@ -110,7 +116,7 @@ steps:
     outputs:
       - name: "vulnerability_analysis"
         format: "markdown"
-        file: "reports/trivy-vulnerability-analysis.md"
+        file: "${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/${PROJECT_NAME:-$(basename $(pwd))}_$(date +%Y%m%d_%H%M%S)/trivy-vulnerability-analysis.md"
 
   - name: "generate_remediation_plan"
     type: "claude"
@@ -172,7 +178,7 @@ steps:
     outputs:
       - name: "remediation_plan"
         format: "markdown"
-        file: "reports/trivy-remediation-plan.md"
+        file: "${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/${PROJECT_NAME:-$(basename $(pwd))}_$(date +%Y%m%d_%H%M%S)/trivy-remediation-plan.md"
 
   - name: "create_security_dashboard"
     type: "claude"
@@ -233,27 +239,28 @@ steps:
     outputs:
       - name: "security_dashboard"
         format: "markdown"
-        file: "reports/security-executive-dashboard.md"
+        file: "${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/${PROJECT_NAME:-$(basename $(pwd))}_$(date +%Y%m%d_%H%M%S)/security-executive-dashboard.md"
 
   - name: "generate_trivy_summary"
     type: "shell"
     description: "Create consolidated summary of all outputs"
     commands:
-      - "echo '# Trivy Security Scan Summary' > reports/trivy-scan-summary.md"
-      - "echo '**Scan Date:** '$(date) >> reports/trivy-scan-summary.md"
-      - "echo '**Project:** '$(basename $(pwd)) >> reports/trivy-scan-summary.md"
-      - "echo '' >> reports/trivy-scan-summary.md"
-      - "echo '## Files Generated:' >> reports/trivy-scan-summary.md"
-      - "ls -la reports/trivy*.md reports/trivy/ | grep -v '^total' >> reports/trivy-scan-summary.md"
-      - "echo '' >> reports/trivy-scan-summary.md"
-      - "echo '## Quick Stats:' >> reports/trivy-scan-summary.md"
-      - "echo '- Trivy version: '$(trivy version --format json | grep -o '\"Version\":\"[^\"]*\"' | cut -d'\"' -f4) >> reports/trivy-scan-summary.md"
-      - "if [ -f reports/trivy/filesystem-scan.json ]; then echo '- Vulnerabilities found: '$(cat reports/trivy/filesystem-scan.json | grep -o '\"Severity\":' | wc -l) >> reports/trivy-scan-summary.md; fi"
+      - "SUMMARY_DIR=${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/${PROJECT_NAME:-$(basename $(pwd))}_$(date +%Y%m%d_%H%M%S)"
+      - "echo '# Trivy Security Scan Summary' > $SUMMARY_DIR/trivy-scan-summary.md"
+      - "echo '**Scan Date:** '$(date) >> $SUMMARY_DIR/trivy-scan-summary.md"
+      - "echo '**Project:** '${PROJECT_NAME:-$(basename $(pwd))} >> $SUMMARY_DIR/trivy-scan-summary.md"
+      - "echo '' >> $SUMMARY_DIR/trivy-scan-summary.md"
+      - "echo '## Files Generated:' >> $SUMMARY_DIR/trivy-scan-summary.md"
+      - "ls -la $SUMMARY_DIR/trivy*.md $SUMMARY_DIR/ | grep -v '^total' >> $SUMMARY_DIR/trivy-scan-summary.md"
+      - "echo '' >> $SUMMARY_DIR/trivy-scan-summary.md"
+      - "echo '## Quick Stats:' >> $SUMMARY_DIR/trivy-scan-summary.md"
+      - "echo '- Trivy version: '$(trivy version --format json | grep -o '\"Version\":\"[^\"]*\"' | cut -d'\"' -f4) >> $SUMMARY_DIR/trivy-scan-summary.md"
+      - "if [ -f $SUMMARY_DIR/filesystem-scan.json ]; then echo '- Vulnerabilities found: '$(cat $SUMMARY_DIR/filesystem-scan.json | grep -o '\"Severity\":' | wc -l) >> $SUMMARY_DIR/trivy-scan-summary.md; fi"
 
     outputs:
       - name: "scan_summary"
         format: "markdown"
-        file: "reports/trivy-scan-summary.md"
+        file: "${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/${PROJECT_NAME:-$(basename $(pwd))}_$(date +%Y%m%d_%H%M%S)/trivy-scan-summary.md"
 
 # Scheduling and triggers
 triggers:
@@ -275,11 +282,11 @@ triggers:
 notifications:
   on_success:
     - type: "file"
-      path: "reports/trivy-last-success.log"
+      path: "${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/trivy-last-success.log"
 
   on_failure:
     - type: "file"
-      path: "reports/trivy-errors.log"
+      path: "${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/trivy-errors.log"
 
 cleanup:
   keep_reports: 30  # Keep reports for 30 days

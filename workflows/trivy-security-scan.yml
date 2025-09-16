@@ -1,0 +1,286 @@
+name: "Trivy Security Analysis"
+description: "Comprehensive security scanning using Trivy with AI-powered analysis"
+version: "1.0"
+
+config:
+  timeout: 600  # 10 minutes for Trivy scans
+  retry_attempts: 2
+
+steps:
+  - name: "trivy_vulnerability_scan"
+    type: "shell"
+    description: "Run Trivy vulnerability scanning on filesystem and dependencies"
+    commands:
+      # Install Trivy if not available
+      - "if ! command -v trivy &> /dev/null; then echo 'Installing Trivy...'; curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /tmp/trivy; export PATH=$PATH:/tmp/trivy; else echo 'Trivy already installed'; fi"
+
+      # Create reports directory
+      - "mkdir -p reports"
+
+      # Scan filesystem for vulnerabilities
+      - "trivy fs --format json --output reports/filesystem-scan.json . || echo 'Filesystem scan completed with findings'"
+
+      # Scan for secrets
+      - "trivy fs --scanners secret --format json --output reports/secrets-scan.json . || echo 'Secret scan completed with findings'"
+
+      # Scan for misconfigurations
+      - "trivy fs --scanners config --format json --output reports/config-scan.json . || echo 'Config scan completed with findings'"
+
+      # Scan container images if Dockerfile exists
+      - "if [ -f Dockerfile ]; then trivy config --format json --output reports/dockerfile-scan.json Dockerfile || echo 'Dockerfile scan completed with findings'; fi"
+
+      # Generate human-readable summary
+      - "trivy fs --format table --output reports/summary.txt . || echo 'Summary generated'"
+
+    outputs:
+      - name: "trivy_filesystem"
+        format: "json"
+        file: "reports/filesystem-scan.json"
+      - name: "trivy_secrets"
+        format: "json"
+        file: "reports/secrets-scan.json"
+      - name: "trivy_config"
+        format: "json"
+        file: "reports/config-scan.json"
+      - name: "trivy_summary"
+        format: "text"
+        file: "reports/summary.txt"
+
+  - name: "analyze_vulnerability_results"
+    type: "claude"
+    description: "Analyze Trivy vulnerability scan results with AI"
+    prompt: |
+      Analyze the Trivy security scan results and provide a comprehensive security assessment:
+
+      ## Vulnerability Analysis Tasks:
+
+      1. **Critical Findings Review**
+         - Parse the JSON reports from Trivy scans
+         - Identify CRITICAL and HIGH severity vulnerabilities
+         - Prioritize based on exploitability and impact
+
+      2. **Dependency Security Assessment**
+         - Review vulnerable dependencies and their versions
+         - Identify direct vs transitive dependencies
+         - Suggest upgrade paths and alternative packages
+
+      3. **Secret Detection Analysis**
+         - Review any detected secrets or sensitive data
+         - Assess the risk level of exposed secrets
+         - Provide remediation guidance
+
+      4. **Configuration Security Review**
+         - Analyze infrastructure-as-code misconfigurations
+         - Review Docker and container security settings
+         - Identify security best practice violations
+
+      5. **Risk Prioritization**
+         - Create a risk matrix (impact vs likelihood)
+         - Categorize findings: Fix Immediately, Fix Soon, Monitor
+         - Consider the specific context of this project
+
+      ## Analysis Framework:
+
+      **For each vulnerability found:**
+      - CVE ID and CVSS score
+      - Affected component and version
+      - Attack vector and complexity
+      - Business impact assessment
+      - Recommended fix with effort estimate
+
+      **Generate executive summary with:**
+      - Overall security posture score (1-10)
+      - Number of findings by severity
+      - Critical actions required
+      - Timeline for remediation
+
+      Please read and analyze all the Trivy scan result files.
+
+    tools:
+      allowed: ["Read", "Grep", "Glob"]
+
+    inputs:
+      - step: "trivy_vulnerability_scan"
+        output: "trivy_filesystem"
+      - step: "trivy_vulnerability_scan"
+        output: "trivy_secrets"
+      - step: "trivy_vulnerability_scan"
+        output: "trivy_config"
+
+    outputs:
+      - name: "vulnerability_analysis"
+        format: "markdown"
+        file: "reports/trivy-vulnerability-analysis.md"
+
+  - name: "generate_remediation_plan"
+    type: "claude"
+    description: "Create actionable remediation plan based on findings"
+    prompt: |
+      Based on the Trivy scan results and vulnerability analysis, create a comprehensive remediation plan:
+
+      ## Remediation Plan Structure:
+
+      1. **Immediate Actions (Fix Today)**
+         - Critical vulnerabilities requiring emergency patches
+         - Exposed secrets that need immediate rotation
+         - High-risk misconfigurations
+
+      2. **Short-term Actions (Fix This Week)**
+         - High-severity vulnerabilities with available fixes
+         - Dependency updates with low breaking change risk
+         - Security configuration improvements
+
+      3. **Medium-term Actions (Fix This Month)**
+         - Medium-severity vulnerabilities
+         - Complex dependency upgrades requiring testing
+         - Infrastructure hardening tasks
+
+      4. **Long-term Actions (Strategic Improvements)**
+         - Security process improvements
+         - Tool and pipeline enhancements
+         - Security training and awareness
+
+      ## For Each Action Item Include:
+      - **Specific task description**
+      - **Technical implementation steps**
+      - **Risk if not addressed**
+      - **Estimated effort (hours/days)**
+      - **Dependencies and prerequisites**
+      - **Testing requirements**
+      - **Rollback plan if applicable**
+
+      ## Automation Recommendations:
+      - Security scanning integration into CI/CD
+      - Automated dependency updates (Dependabot, Renovate)
+      - Policy-as-code implementation
+      - Monitoring and alerting setup
+
+      ## Compliance Considerations:
+      - Map findings to compliance frameworks (OWASP, CIS, etc.)
+      - Document required evidence for audits
+      - Identify gaps in security controls
+
+      Create a practical, implementable plan that balances security improvements with development velocity.
+
+    tools:
+      allowed: ["Read", "Write"]
+
+    inputs:
+      - step: "analyze_vulnerability_results"
+        output: "vulnerability_analysis"
+
+    outputs:
+      - name: "remediation_plan"
+        format: "markdown"
+        file: "reports/trivy-remediation-plan.md"
+
+  - name: "create_security_dashboard"
+    type: "claude"
+    description: "Generate executive security dashboard and metrics"
+    prompt: |
+      Create a security dashboard and executive summary based on all Trivy findings:
+
+      ## Executive Security Dashboard
+
+      ### Security Score & Metrics
+      - Overall security posture score (1-10 scale)
+      - Vulnerability count by severity (Critical/High/Medium/Low)
+      - Trend analysis (if historical data available)
+      - Risk score calculation methodology
+
+      ### Key Performance Indicators
+      - Mean Time to Remediation (MTTR) targets
+      - Vulnerability density (vulnerabilities per KLOC)
+      - Security debt measurement
+      - Compliance coverage percentage
+
+      ### Critical Insights
+      - Top 5 security risks requiring attention
+      - Most vulnerable components/dependencies
+      - Security hotspots in the codebase
+      - Recurring vulnerability patterns
+
+      ### Business Impact Assessment
+      - Potential financial impact of vulnerabilities
+      - Regulatory compliance implications
+      - Customer trust and reputation risks
+      - Operational continuity concerns
+
+      ### Recommended Actions
+      - Immediate executive decisions needed
+      - Resource allocation recommendations
+      - Process improvement suggestions
+      - Strategic security investments
+
+      ### Progress Tracking
+      - Remediation timeline with milestones
+      - Success metrics and KPIs
+      - Reporting cadence recommendations
+      - Stakeholder communication plan
+
+      Format this as a professional executive briefing suitable for C-level presentation.
+      Include data visualizations in ASCII/markdown format where helpful.
+
+    tools:
+      allowed: ["Read", "Write"]
+
+    inputs:
+      - step: "analyze_vulnerability_results"
+        output: "vulnerability_analysis"
+      - step: "generate_remediation_plan"
+        output: "remediation_plan"
+
+    outputs:
+      - name: "security_dashboard"
+        format: "markdown"
+        file: "reports/security-executive-dashboard.md"
+
+  - name: "generate_trivy_summary"
+    type: "shell"
+    description: "Create consolidated summary of all outputs"
+    commands:
+      - "echo '# Trivy Security Scan Summary' > reports/trivy-scan-summary.md"
+      - "echo '**Scan Date:** '$(date) >> reports/trivy-scan-summary.md"
+      - "echo '**Project:** '$(basename $(pwd)) >> reports/trivy-scan-summary.md"
+      - "echo '' >> reports/trivy-scan-summary.md"
+      - "echo '## Files Generated:' >> reports/trivy-scan-summary.md"
+      - "ls -la reports/trivy*.md reports/trivy/ | grep -v '^total' >> reports/trivy-scan-summary.md"
+      - "echo '' >> reports/trivy-scan-summary.md"
+      - "echo '## Quick Stats:' >> reports/trivy-scan-summary.md"
+      - "echo '- Trivy version: '$(trivy version --format json | grep -o '\"Version\":\"[^\"]*\"' | cut -d'\"' -f4) >> reports/trivy-scan-summary.md"
+      - "if [ -f reports/trivy/filesystem-scan.json ]; then echo '- Vulnerabilities found: '$(cat reports/trivy/filesystem-scan.json | grep -o '\"Severity\":' | wc -l) >> reports/trivy-scan-summary.md; fi"
+
+    outputs:
+      - name: "scan_summary"
+        format: "markdown"
+        file: "reports/trivy-scan-summary.md"
+
+# Scheduling and triggers
+triggers:
+  schedule:
+    - cron: "0 2 * * 1"  # Monday at 2 AM (weekly scan)
+    - cron: "0 8 * * *"  # Daily at 8 AM (for active development)
+
+  manual: true
+
+  file_changes:
+    - "Dockerfile*"
+    - "package*.json"
+    - "requirements*.txt"
+    - "Cargo.toml"
+    - "go.mod"
+    - "pom.xml"
+
+# Notification and cleanup
+notifications:
+  on_success:
+    - type: "file"
+      path: "reports/trivy-last-success.log"
+
+  on_failure:
+    - type: "file"
+      path: "reports/trivy-errors.log"
+
+cleanup:
+  keep_reports: 30  # Keep reports for 30 days
+  temp_files: true

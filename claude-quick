@@ -1,0 +1,193 @@
+#!/usr/bin/env bash
+
+# Claude Quick - One-command analysis tool
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+show_help() {
+    echo "⚡ Claude Quick - One-Command Analysis"
+    echo "====================================="
+    echo ""
+    echo "Super simple analysis commands:"
+    echo ""
+    echo "  claude-quick scan                    # Security scan current directory"
+    echo "  claude-quick scan /path/to/project   # Security scan specific project"
+    echo "  claude-quick quality                 # Code quality analysis"
+    echo "  claude-quick docs                    # Generate documentation"
+    echo ""
+    echo "Options:"
+    echo "  --output DIR    # Custom output directory"
+    echo "  --open         # Open results when complete"
+    echo "  --summary      # Show only summary"
+    echo ""
+    echo "Examples:"
+    echo "  claude-quick scan --open             # Scan and open results"
+    echo "  claude-quick quality --summary       # Quick quality check"
+    echo "  claude-quick scan . --output reports # Custom output location"
+    echo ""
+}
+
+run_quick_analysis() {
+    local command="$1"
+    local target="${2:-$(pwd)}"
+    local output_dir="$3"
+    local open_results="$4"
+    local summary_only="$5"
+
+    # Set default output location
+    if [ -z "$output_dir" ]; then
+        output_dir="./claude-analysis-$(date +%Y%m%d_%H%M%S)"
+    fi
+
+    echo "⚡ Claude Quick Analysis"
+    echo "======================="
+    echo "Command: $command"
+    echo "Target: $target"
+    echo "Output: $output_dir"
+    echo ""
+
+    case "$command" in
+        "scan")
+            echo "🔒 Running security scan..."
+            cd "$SCRIPT_DIR"
+            "$SCRIPT_DIR/claude-run" quick-security "$target" --output "$output_dir" --quiet
+            ;;
+        "quality")
+            echo "📊 Running code quality analysis..."
+            cd "$SCRIPT_DIR"
+            "$SCRIPT_DIR/claude-run" code-quality "$target" --output "$output_dir" --quiet
+            ;;
+        "docs")
+            echo "📚 Generating documentation..."
+            cd "$SCRIPT_DIR"
+            "$SCRIPT_DIR/claude-run" document "$target" --output "$output_dir" --quiet
+            ;;
+        *)
+            echo "❌ Unknown command: $command"
+            show_help
+            exit 1
+            ;;
+    esac
+
+    # Show results
+    if [ "$summary_only" = "true" ]; then
+        show_summary "$output_dir"
+    else
+        show_results "$output_dir"
+    fi
+
+    # Open results if requested
+    if [ "$open_results" = "true" ]; then
+        open_results_directory "$output_dir"
+    fi
+}
+
+show_summary() {
+    local output_dir="$1"
+
+    echo ""
+    echo "📊 Quick Summary"
+    echo "==============="
+
+    # Find and show key metrics
+    if [ -f "$output_dir"/*analysis*.md ]; then
+        echo "📄 Analysis completed:"
+        ls "$output_dir"/*.md 2>/dev/null | wc -l | xargs echo "  Reports generated:"
+
+        # Try to extract key metrics
+        grep -h -i "score\|critical\|high\|issues" "$output_dir"/*.md 2>/dev/null | head -3
+    else
+        echo "⚠️  No analysis files found in $output_dir"
+    fi
+
+    echo ""
+    echo "📁 Full results: $output_dir"
+}
+
+show_results() {
+    local output_dir="$1"
+
+    echo ""
+    echo "✅ Analysis Complete!"
+    echo "===================="
+    echo ""
+    echo "📁 Results location: $output_dir"
+    echo ""
+    echo "📄 Generated files:"
+    ls -la "$output_dir"/*.md 2>/dev/null | head -5 || echo "  No markdown files found"
+
+    echo ""
+    echo "📖 Quick preview:"
+    # Show first few lines of the main analysis file
+    local main_file=$(ls "$output_dir"/*analysis*.md 2>/dev/null | head -1)
+    if [ -n "$main_file" ]; then
+        head -10 "$main_file"
+        echo ""
+        echo "📄 View full report: cat '$main_file'"
+    fi
+}
+
+open_results_directory() {
+    local output_dir="$1"
+
+    echo "🔍 Opening results..."
+
+    # Try different methods to open the directory
+    if command -v open &> /dev/null; then
+        open "$output_dir"  # macOS
+    elif command -v xdg-open &> /dev/null; then
+        xdg-open "$output_dir"  # Linux
+    elif command -v explorer &> /dev/null; then
+        explorer "$output_dir"  # Windows
+    else
+        echo "📁 Please manually open: $output_dir"
+    fi
+}
+
+# Parse arguments
+COMMAND=""
+TARGET=""
+OUTPUT_DIR=""
+OPEN_RESULTS="false"
+SUMMARY_ONLY="false"
+
+while [[ $# -gt 0 ]]; do
+    case $1 in
+        --help|-h)
+            show_help
+            exit 0
+            ;;
+        --output)
+            OUTPUT_DIR="$2"
+            shift 2
+            ;;
+        --open)
+            OPEN_RESULTS="true"
+            shift
+            ;;
+        --summary)
+            SUMMARY_ONLY="true"
+            shift
+            ;;
+        *)
+            if [ -z "$COMMAND" ]; then
+                COMMAND="$1"
+            elif [ -z "$TARGET" ]; then
+                TARGET="$1"
+            else
+                echo "❌ Unexpected argument: $1"
+                exit 1
+            fi
+            shift
+            ;;
+    esac
+done
+
+# Validate command
+if [ -z "$COMMAND" ]; then
+    echo "❌ No command specified"
+    show_help
+    exit 1
+fi
+
+# Run the analysis
+run_quick_analysis "$COMMAND" "$TARGET" "$OUTPUT_DIR" "$OPEN_RESULTS" "$SUMMARY_ONLY"

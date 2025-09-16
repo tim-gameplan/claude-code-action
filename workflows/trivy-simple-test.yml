@@ -1,0 +1,57 @@
+name: "Trivy Simple Test"
+description: "Simple Trivy test workflow"
+version: "1.0"
+
+config:
+  timeout: 180
+  retry_attempts: 1
+
+steps:
+  - name: "run_trivy_scan"
+    type: "shell"
+    description: "Run basic Trivy scan"
+    commands:
+      - "mkdir -p reports"
+      - "trivy fs --severity CRITICAL,HIGH --format json --output reports/vulnerabilities.json . || echo 'Scan completed'"
+      - "trivy fs --scanners secret --format json --output reports/secrets.json . || echo 'Secret scan completed'"
+      - "echo 'Scan completed at: '$(date) > reports/scan-info.txt"
+
+    outputs:
+      - name: "vuln_report"
+        format: "json"
+        file: "reports/vulnerabilities.json"
+      - name: "secret_report"
+        format: "json"
+        file: "reports/secrets.json"
+
+  - name: "analyze_results"
+    type: "claude"
+    description: "Analyze Trivy results with Claude"
+    prompt: |
+      Analyze the Trivy security scan results:
+
+      1. Review the vulnerability data in reports/vulnerabilities.json
+      2. Check secret detection results in reports/secrets.json
+      3. Provide a concise security assessment
+
+      Generate a brief report with:
+      - Top 3 most critical issues
+      - Overall security score (1-10)
+      - Immediate actions needed
+
+    tools:
+      allowed: ["Read"]
+
+    inputs:
+      - step: "run_trivy_scan"
+        output: "vuln_report"
+      - step: "run_trivy_scan"
+        output: "secret_report"
+
+    outputs:
+      - name: "analysis"
+        format: "markdown"
+        file: "reports/security-analysis.md"
+
+triggers:
+  manual: true

@@ -1,0 +1,126 @@
+name: "Security Analysis Workflow"
+description: "Comprehensive security scan and vulnerability assessment"
+version: "1.0"
+
+# Global configuration
+config:
+  timeout: 300
+  retry_attempts: 2
+  vertex_ai:
+    project_id: "${ANTHROPIC_VERTEX_PROJECT_ID}"
+    region: "${CLOUD_ML_REGION}"
+    base_url: "${ANTHROPIC_VERTEX_BASE_URL}"
+
+# Workflow steps
+steps:
+  - name: "security_analysis"
+    type: "claude"
+    description: "Analyze codebase for security vulnerabilities"
+    prompt: |
+      Perform a comprehensive security analysis of this codebase:
+
+      1. **Critical Security Issues:**
+         - Hardcoded credentials and secrets
+         - SQL injection vulnerabilities
+         - Input validation gaps
+         - Authentication/authorization flaws
+
+      2. **For each issue found:**
+         - Exact file and line number
+         - Severity level (Critical/High/Medium/Low)
+         - Specific vulnerability details
+         - Recommended fix
+
+      3. **Generate a security score (1-10)** and justify the rating.
+
+      Focus on practical, actionable findings that developers can fix immediately.
+
+    tools:
+      allowed: ["Read", "Grep", "Glob"]
+      disallowed: ["Bash", "Edit", "Write"]
+
+    outputs:
+      - name: "security_report"
+        format: "markdown"
+        file: "reports/security-analysis.md"
+
+  - name: "dependency_scan"
+    type: "shell"
+    description: "Scan dependencies for known vulnerabilities"
+    commands:
+      - "npm audit --json > reports/npm-audit.json || true"
+      - "npm audit > reports/npm-audit-summary.txt || true"
+
+    outputs:
+      - name: "dependency_report"
+        format: "json"
+        file: "reports/npm-audit.json"
+
+  - name: "generate_summary"
+    type: "claude"
+    description: "Create executive summary combining all findings"
+    prompt: |
+      Create an executive security summary by analyzing:
+
+      1. Security analysis from reports/security-analysis.md
+      2. Dependency vulnerabilities from reports/npm-audit.json
+
+      Generate a **Security Executive Summary** with:
+
+      ## Risk Assessment
+      - Overall security score (1-10)
+      - Critical issues requiring immediate attention
+      - Risk level categorization
+
+      ## Action Plan
+      - Priority 1: Fix today (critical vulnerabilities)
+      - Priority 2: Fix this week (high priority)
+      - Priority 3: Fix this month (medium priority)
+
+      ## Business Impact
+      - Potential security risks
+      - Compliance implications
+      - Recommended timeline for fixes
+
+      Format as professional markdown suitable for management review.
+
+    tools:
+      allowed: ["Read", "Write"]
+
+    inputs:
+      - step: "security_analysis"
+        output: "security_report"
+      - step: "dependency_scan"
+        output: "dependency_report"
+
+    outputs:
+      - name: "executive_summary"
+        format: "markdown"
+        file: "reports/executive-summary.md"
+
+# Trigger configuration
+triggers:
+  schedule:
+    - cron: "0 9 * * 1"  # Monday at 9 AM
+
+  manual: true
+
+  file_changes:
+    - "src/**/*.js"
+    - "package.json"
+    - "*.json"
+
+# Notification settings
+notifications:
+  on_success:
+    - type: "file"
+      path: "reports/last-run.log"
+
+  on_failure:
+    - type: "file"
+      path: "reports/errors.log"
+
+# Cleanup configuration
+cleanup:
+  keep_reports: 30  # days
+  temp_files: true

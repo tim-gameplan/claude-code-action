@@ -2,9 +2,37 @@
 
 # Claude Code Action
 
-A general-purpose [Claude Code](https://claude.ai/code) action for GitHub PRs and issues that can answer questions and implement code changes. This action intelligently detects when to activate based on your workflow context—whether responding to @claude mentions, issue assignments, or executing automation tasks with explicit prompts. It supports multiple authentication methods including Anthropic direct API, Amazon Bedrock, and Google Vertex AI.
+A **dual-purpose AI automation system** that works both as a GitHub Action for PR/issue automation AND as a standalone YAML workflow runner for any environment. This enables consistent AI-powered analysis from local development to production CI/CD pipelines.
 
-## Features
+## 🎯 **Two Modes of Operation**
+
+### **GitHub Action Mode** (Traditional)
+Automated PR and issue processing within GitHub workflows:
+```yaml
+- uses: anthropic-ai/claude-code-action@main
+  with:
+    anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+    prompt: "Review this PR for security issues"
+```
+
+### **Standalone Workflow Mode** (New)
+Execute YAML-defined AI workflows locally or in any environment:
+```bash
+# Ultra-simple interface
+./claude-quick scan
+
+# Configurable workflows
+./claude-run security-scan --output ./reports
+
+# Custom YAML functions
+./run-function full-security-audit
+```
+
+> 📘 **[See Complete Workflow System Documentation →](./WORKFLOW_SYSTEM.md)**
+
+---
+
+## **GitHub Action Features**
 
 - 🎯 **Intelligent Mode Detection**: Automatically selects the appropriate execution mode based on your workflow context—no configuration needed
 - 🤖 **Interactive Code Assistant**: Claude can answer questions about code, architecture, and programming

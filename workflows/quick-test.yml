@@ -1,0 +1,33 @@
+name: "quick-test"
+description: "Custom workflow created Tue Sep 16 13:35:44 CDT 2025"
+version: "1.0"
+
+config:
+  timeout: 300
+  retry_attempts: 1
+
+steps:
+  - name: "analysis"
+    type: "claude"
+    description: "Analyze the codebase"
+    prompt: |
+      Analyze this codebase and provide insights on:
+
+      1. Overall structure and organization
+      2. Key components and their purposes
+      3. Areas for improvement
+      4. Recommendations for next steps
+
+      Provide specific, actionable feedback.
+
+    tools:
+      allowed: ["Read", "Grep", "Glob"]
+
+    outputs:
+      - name: "analysis_report"
+        format: "markdown"
+        file: "reports/analysis.md"
+
+triggers:
+  manual: true
+

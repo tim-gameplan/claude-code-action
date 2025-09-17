@@ -250,6 +250,97 @@ steps:
         format: "markdown"
         file: "security-executive-dashboard.md"
 
+  - name: "generate_html_security_report"
+    type: "claude"
+    description: "Create interactive HTML security dashboard for easy viewing"
+    prompt: |
+      Generate a comprehensive, interactive HTML security report based on all the Trivy scan results and analysis.
+
+      ## HTML Report Requirements:
+
+      **1. Professional Dashboard Design**
+      - Modern, responsive HTML5 layout
+      - Bootstrap or inline CSS for styling
+      - Interactive charts (Chart.js via CDN)
+      - Professional color scheme (blue/green for safe, orange/red for risks)
+      - Print-friendly layout option
+
+      **2. Executive Summary Section**
+      - Overall security score with large visual indicator
+      - Key metrics cards (Total vulns, Critical issues, Remediation time)
+      - Risk level indicator with color coding
+      - Quick action items
+
+      **3. Detailed Findings Sections**
+      - Vulnerability summary table with severity badges
+      - Configuration issues breakdown
+      - Secret detection results (with false positive indicators)
+      - Dependency security status
+
+      **4. Visual Components**
+      - Pie chart for vulnerability severity distribution
+      - Bar chart for findings by category
+      - Timeline for recommended remediation
+      - Progress indicators for scan completion
+
+      **5. Interactive Features**
+      - Collapsible sections for detailed findings
+      - Hover tooltips for technical details
+      - Filter buttons for severity levels
+      - Export/print functionality
+
+      **6. Technical Details Tables**
+      - CVE details with CVSS scores
+      - Affected files and line numbers
+      - Remediation suggestions with effort estimates
+      - Links to vulnerability databases
+
+      **7. Footer Information**
+      - Scan timestamp and Trivy version
+      - Report generation details
+      - Contact information for security team
+
+      Create a complete, self-contained HTML file that can be opened in any browser and provides a professional security assessment view. Include all CSS and JavaScript inline for portability.
+
+      Use the actual data from the Trivy scans to populate the report with real findings.
+
+    tools:
+      allowed: ["Read", "Write"]
+
+    inputs:
+      - step: "analyze_vulnerability_results"
+        output: "vulnerability_analysis"
+      - step: "generate_remediation_plan"
+        output: "remediation_plan"
+      - step: "create_security_dashboard"
+        output: "security_dashboard"
+
+    outputs:
+      - name: "html_security_report"
+        format: "html"
+        file: "trivy-security-report.html"
+
+  - name: "generate_fast_html_report"
+    type: "shell"
+    description: "Generate HTML security report using fast JavaScript generator"
+    commands:
+      - |
+        # Use OUTPUT_DIR set by workflow runner
+        REPORT_DIR=${OUTPUT_DIR:-${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/$(basename $(pwd))_$(date +%Y%m%d_%H%M%S)}
+
+        # Generate HTML report using the Node.js script
+        if [ -f "scripts/generate-html-security-report.js" ]; then
+          node scripts/generate-html-security-report.js "$REPORT_DIR" "$REPORT_DIR/trivy-security-report.html"
+          echo "✅ Fast HTML report generated at: $REPORT_DIR/trivy-security-report.html"
+        else
+          echo "⚠️  HTML generator script not found, skipping HTML report generation"
+        fi
+
+    outputs:
+      - name: "html_report"
+        format: "html"
+        file: "trivy-security-report.html"
+
   - name: "generate_trivy_summary"
     type: "shell"
     description: "Create consolidated summary of all outputs"

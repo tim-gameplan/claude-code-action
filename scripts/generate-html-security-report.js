@@ -8,6 +8,48 @@
 const fs = require('fs');
 const path = require('path');
 
+function formatMarkdownToHTML(markdown) {
+    if (!markdown) return '';
+
+    return markdown
+        // Headers
+        .replace(/^### (.*$)/gm, '<h3>$1</h3>')
+        .replace(/^## (.*$)/gm, '<h2>$1</h2>')
+        .replace(/^# (.*$)/gm, '<h1>$1</h1>')
+
+        // Bold and italic
+        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*(.*?)\*/g, '<em>$1</em>')
+
+        // Code blocks
+        .replace(/```([\s\S]*?)```/g, '<pre style="background: #f4f4f4; padding: 15px; border-radius: 8px; overflow-x: auto;"><code>$1</code></pre>')
+        .replace(/`(.*?)`/g, '<code style="background: #f4f4f4; padding: 2px 6px; border-radius: 4px;">$1</code>')
+
+        // Lists
+        .replace(/^- (.*$)/gm, '<li>$1</li>')
+        .replace(/(<li>.*<\/li>)/gs, '<ul>$1</ul>')
+
+        // Status indicators
+        .replace(/✅/g, '<span style="color: #38a169;">✅</span>')
+        .replace(/⚠️/g, '<span style="color: #d69e2e;">⚠️</span>')
+        .replace(/❌/g, '<span style="color: #e53e3e;">❌</span>')
+        .replace(/🔥/g, '<span style="color: #dd6b20;">🔥</span>')
+
+        // Line breaks
+        .replace(/\n\n/g, '</p><p>')
+        .replace(/^/, '<p>')
+        .replace(/$/, '</p>')
+
+        // Clean up empty paragraphs
+        .replace(/<p><\/p>/g, '')
+        .replace(/<p>\s*<h/g, '<h')
+        .replace(/<\/h([1-6])>\s*<\/p>/g, '</h$1>')
+        .replace(/<p>\s*<ul>/g, '<ul>')
+        .replace(/<\/ul>\s*<\/p>/g, '</ul>')
+        .replace(/<p>\s*<pre>/g, '<pre>')
+        .replace(/<\/pre>\s*<\/p>/g, '</pre>');
+}
+
 function generateHTMLReport(scanDir, outputFile = 'trivy-security-report.html') {
     const reportData = {
         timestamp: new Date().toISOString(),
@@ -132,7 +174,7 @@ function generateHTMLReport(scanDir, outputFile = 'trivy-security-report.html') 
 
         <div class="section">
             <h2>📊 Executive Summary</h2>
-            ${reportData.analysis ? `<div style="white-space: pre-wrap; font-family: inherit;">${reportData.analysis.substring(0, 1000)}...</div>` : '<p>No detailed analysis available.</p>'}
+            ${reportData.analysis ? formatMarkdownToHTML(reportData.analysis.substring(0, 1500)) : '<p>No detailed analysis available.</p>'}
         </div>
 
         <div class="section">
@@ -187,7 +229,7 @@ function generateHTMLReport(scanDir, outputFile = 'trivy-security-report.html') 
         ${reportData.remediation ? `
         <div class="section">
             <h2>🔧 Remediation Plan</h2>
-            <div style="white-space: pre-wrap; font-family: inherit;">${reportData.remediation.substring(0, 1500)}...</div>
+            ${formatMarkdownToHTML(reportData.remediation.substring(0, 2000))}
         </div>
         ` : ''}
 

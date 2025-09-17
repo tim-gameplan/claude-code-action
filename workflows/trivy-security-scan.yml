@@ -332,6 +332,10 @@ steps:
         if [ -f "scripts/generate-html-security-report.js" ]; then
           node scripts/generate-html-security-report.js "$REPORT_DIR" "$REPORT_DIR/trivy-security-report.html"
           echo "✅ Fast HTML report generated at: $REPORT_DIR/trivy-security-report.html"
+
+          # Also create a copy in the project directory for easy access
+          cp "$REPORT_DIR/trivy-security-report.html" "./trivy-security-report.html"
+          echo "📋 HTML report also available at: ./trivy-security-report.html"
         else
           echo "⚠️  HTML generator script not found, skipping HTML report generation"
         fi

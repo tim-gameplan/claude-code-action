@@ -2,3 +2,21 @@
 node_modules
 
 **/.claude/settings.local.json
+
+# Workflow and analysis outputs - generate reports in reports/ directory
+reports/
+*.html
+output.txt
+*-analysis.md
+*-assessment.md
+*-decision-summary.md
+
+# JSON outputs (but preserve core config)
+ci-metrics.json
+git-analysis.json
+trivy-*.json
+*-summary.json
+
+# Temporary files and symlinks
+*.tmp
+*.log

@@ -7,6 +7,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Runtime: Bun 1.2.11
 - TypeScript with strict configuration
 
+## Project Organization
+
+- **config/**: Configuration files for workflows, batch processing, and AI tools
+- **scripts/**: Executable scripts and automation tools
+- **reports/**: Generated reports and analysis outputs (gitignored)
+- **workflows/**: YAML workflow definitions for enhanced workflow runner
+- **src/**: Core source code and implementation
+- **docs/**: Documentation and research materials
+
 ## Common Development Tasks
 
 ### Available npm/bun scripts from package.json:
@@ -37,6 +46,12 @@ cd base-action && ./test-local.sh
 
 # Test specific test files
 bun test test/specific-test.test.ts
+
+# Enhanced Workflow Runner
+npx tsx src/enhanced-workflow-runner.ts --help                    # Show help
+npx tsx src/enhanced-workflow-runner.ts --list                    # List workflows
+npx tsx src/enhanced-workflow-runner.ts workflows/trivy-quick-scan.yml
+npx tsx src/enhanced-workflow-runner.ts -b config/batch-analysis-config.json --parallel
 ```
 
 ## Architecture Overview

@@ -27,6 +27,21 @@ npx tsx src/workflow-runner.ts workflows/multi-scanner-security-audit.yml /path/
 - **AI Intelligence**: Cross-tool correlation, deduplication, risk scoring
 - **Executive Reporting**: Business metrics, ROI analysis, compliance mapping
 
+### **🆕 Technical Debt Intelligence** (AI-Powered)
+```bash
+# Basic technical debt analysis
+npx tsx src/workflow-runner.ts workflows/technical-debt-intelligence.yml /path/to/project
+
+# Enhanced analysis with SonarQube/CodeClimate integration
+npx tsx src/workflow-runner.ts workflows/technical-debt-intelligence-enhanced.yml /path/to/project
+```
+
+**Features:**
+- **Comprehensive Debt Quantification**: Multi-dimensional debt scoring and business impact assessment
+- **External Tool Integration**: SonarQube and CodeClimate via MCP servers
+- **AI-Powered Analysis**: Cross-tool correlation, risk assessment, and remediation strategies
+- **Business Intelligence**: ROI analysis, velocity impact, and strategic recommendations
+
 ### **Auto-Fix Workflows**
 ```bash
 # Security scan with intelligent auto-remediation

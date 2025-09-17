@@ -165,3 +165,20 @@ src/
 - Unit tests for individual components in `test/` directories
 - Integration tests that validate end-to-end workflows
 - MCP server testing in `base-action/test/mcp-test/`
+
+## Advanced Workflow Development
+
+This project includes comprehensive research and planning for next-generation AI-powered development intelligence:
+
+- **📊 Research Documentation**: See `docs/research/` for comprehensive workflow analysis
+- **🏗️ Implementation Plans**: See `docs/implementation/` for detailed development guides
+- **📈 Progress Tracking**: See `docs/tracking/` for project management tools
+- **🎯 Task Organization**: Follow naming conventions in `docs/research/TASK_ORGANIZATION_SYSTEM.md`
+
+When working on advanced workflows:
+1. Reference the task taxonomy for proper task naming
+2. Follow implementation plans for detailed guidance
+3. Use progress tracking tools for project management
+4. Create ADRs in `docs/decisions/` for significant technical decisions
+
+> **[Complete Documentation Hub →](./docs/README.md)**

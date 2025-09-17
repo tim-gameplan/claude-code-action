@@ -1,5 +1,9 @@
 # Workflow Quick Reference
 
+> 📘 **[See Complete Documentation Hub →](./docs/README.md)** - Full documentation and advanced workflow development
+>
+> 🚀 **[Advanced Workflow Research →](./docs/research/README.md)** - Next-generation AI-powered development intelligence
+
 ## 🚀 **Available Workflows**
 
 ### **Basic Security Scanning**

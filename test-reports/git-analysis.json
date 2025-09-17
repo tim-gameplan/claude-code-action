@@ -1,0 +1,129 @@
+{
+  "analysis_timestamp": "2025-09-17T21:00:15Z",
+  "repository_path": "/Users/tim/gameplan.ai/claude-github/claude-code-action",
+  "repository_name": "claude-code-action",
+  "current_commit": {
+    "sha": "f90339474b3d655487638e06b032679aa23c38db",
+    "author": "Tim Beermann",
+    "date": "2025-09-17 12:24:39 -0500",
+    "message": "refactor: update MCP servers to follow modern best practices"
+  },
+  "recent_commits": [
+    {
+      "sha": "f90339474b3d655487638e06b032679aa23c38db",
+      "author": "Tim Beermann",
+      "date": "2025-09-17 12:24:39 -0500",
+      "message": "refactor: update MCP servers to follow modern best practices",
+      "files_changed": 2,
+      "insertions": 996,
+      "deletions": 1160
+    },
+    {
+      "sha": "d49963478cac109ed1b84ad564ee9a8fba4ab629",
+      "author": "Tim Beermann",
+      "date": "2025-09-17 11:54:09 -0500",
+      "message": "feat: implement AI-TDA Phase 1 - Technical Debt Intelligence Platform",
+      "files_changed": 6,
+      "insertions": 2755,
+      "deletions": 0
+    },
+    {
+      "sha": "d1162d494a8201bd2b4a83c712602c5c6afa2f8d",
+      "author": "Tim Beermann",
+      "date": "2025-09-17 11:33:20 -0500",
+      "message": "docs: improve documentation navigation and consistency",
+      "files_changed": 2,
+      "insertions": 21,
+      "deletions": 0
+    },
+    {
+      "sha": "53fea1980d3735f4109a9936481ee1605176450b",
+      "author": "Tim Beermann",
+      "date": "2025-09-17 10:28:59 -0500",
+      "message": "docs: create comprehensive documentation organization and advanced workflow research",
+      "files_changed": 18,
+      "insertions": 5704,
+      "deletions": 1
+    },
+    {
+      "sha": "06ac92ba3fa73db54e9c117574df970e5f276225",
+      "author": "Tim Beermann",
+      "date": "2025-09-16 21:01:26 -0500",
+      "message": "feat: implement unified security suite with analysis + auto-fix integration",
+      "files_changed": 6,
+      "insertions": 671,
+      "deletions": 23
+    },
+    {
+      "sha": "32b04eb26dc121db2456b4a334a4fa63f675d0e9",
+      "author": "Tim Beermann",
+      "date": "2025-09-16 20:52:12 -0500",
+      "message": "feat: implement multi-scanner security audit showcase workflow",
+      "files_changed": 4,
+      "insertions": 1179,
+      "deletions": 2
+    },
+    {
+      "sha": "f5bbecc73aafb2b57076d24eb87a1897559579ad",
+      "author": "Tim Beermann",
+      "date": "2025-09-16 18:58:47 -0500",
+      "message": "fix: ensure consistent timestamped output directories across all workflow steps",
+      "files_changed": 7,
+      "insertions": 1155,
+      "deletions": 8
+    },
+    {
+      "sha": "0b11b1f345c9ecf10279829c350d5ded3f8a8675",
+      "author": "Tim Beermann",
+      "date": "2025-09-16 17:39:57 -0500",
+      "message": "fix: resolve shell variable persistence in trivy summary generation",
+      "files_changed": 1,
+      "insertions": 27,
+      "deletions": 11
+    },
+    {
+      "sha": "1f7a16666f837e9fa39e575aeb5bc40e76209db1",
+      "author": "Tim Beermann",
+      "date": "2025-09-16 17:31:21 -0500",
+      "message": "fix: resolve template variable expansion in workflow outputs",
+      "files_changed": 3,
+      "insertions": 42,
+      "deletions": 19
+    },
+    {
+      "sha": "3ce9d31a2241fe387eb99fdf6b8014509ac7c968",
+      "author": "Tim Beermann",
+      "date": "2025-09-16 17:22:25 -0500",
+      "message": "feat: implement configurable workflow system following design rules",
+      "files_changed": 10,
+      "insertions": 1274,
+      "deletions": 149
+    },
+  ],
+  "author_analysis": {
+    "current_author": "Tim Beermann",
+    "author_total_commits": 12,
+    "author_recent_commits": 12,
+    "repository_total_commits": 301,
+    "author_experience_ratio": .039
+  },
+  "change_analysis": {
+    "files_changed": 2,
+    "lines_inserted": 996,
+    "lines_deleted": 1160,
+    "total_lines_changed": 2156,
+    "change_type": "refactoring",
+    "is_merge_commit": false,
+    "modified_files": [
+      "src/mcp/codeclimate-server.ts",
+      "src/mcp/sonarqube-server.ts",
+    ]
+  },
+  "timing_analysis": {
+    "commit_hour": 12,
+    "commit_day_of_week": 1,
+    "commit_day_name": "Monday",
+    "is_weekend": false,
+    "is_friday_afternoon": false
+  }
+}

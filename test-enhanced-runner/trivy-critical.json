@@ -1,0 +1,201 @@
+{
+  "SchemaVersion": 2,
+  "CreatedAt": "2025-09-17T16:14:30.664026-05:00",
+  "ArtifactName": ".",
+  "ArtifactType": "filesystem",
+  "Metadata": {
+    "RepoURL": "https://github.com/tim-gameplan/claude-code-action.git",
+    "Branch": "feature/AI-TDA-ARCH-EPIC",
+    "Commit": "f90339474b3d655487638e06b032679aa23c38db",
+    "CommitMsg": "refactor: update MCP servers to follow modern best practices\n\nMajor improvements to SonarQube and CodeClimate MCP server implementations\nbased on comprehensive research of MCP ecosystem best practices:\n\n## 🔧 **MCP Implementation Improvements**\n\n### **Modern McpServer Pattern**\n- **Before**: Manual request handlers with `Server` class and `setRequestHandler`\n- **After**: Modern `McpServer` class with `server.tool()` helper methods\n- **Benefit**: Cleaner, more maintainable code following official patterns\n\n### **Enhanced Schema Validation**\n- **Zod Integration**: All tool parameters now use proper Zod schema validation\n- **Type Safety**: Full TypeScript integration with runtime validation\n- **Better Descriptions**: Enhanced parameter descriptions with examples\n\n### **Improved Error Handling**\n- **Consistent Format**: All errors follow standard MCP error response pattern\n- **Better Messages**: More helpful error messages with context\n- **Graceful Degradation**: Proper fallback handling for optional operations\n\n### **Tool Documentation Excellence**\n- **Enhanced Descriptions**: Every tool includes practical usage examples\n- **Parameter Clarity**: Clear descriptions of all optional vs required parameters\n- **API Consistency**: Consistent naming and behavior across all tools\n\n## 📊 **Research-Based Validation**\n\n### **Best Practices Compliance**\n✅ **Official SDK Usage**: `@modelcontextprotocol/sdk` with latest patterns\n✅ **Transport Handling**: Proper `StdioServerTransport` initialization\n✅ **Lifecycle Management**: Correct server startup and graceful shutdown\n✅ **Security Standards**: Secure environment variable handling\n✅ **Error Standards**: MCP-compliant error response format\n\n### **Quality Improvements**\n- **Example-Rich Descriptions**: Tool descriptions include usage examples\n- **Comprehensive Validation**: Input validation with detailed error messages\n- **Consistent API**: Uniform parameter naming and response formatting\n- **Production Ready**: Robust error handling and resource cleanup\n\n## 🎯 **Technical Debt Intelligence Enhancement**\n\n### **SonarQube MCP Server** (`sonarqube-server.ts`)\n- 5 comprehensive tools for complete SonarQube integration\n- Issue retrieval, metrics analysis, quality gates, security hotspots\n- Advanced technical debt analysis with business impact assessment\n- Automated recommendations generation\n\n### **CodeClimate MCP Server** (`codeclimate-server.ts`)\n- 5 tools covering repository management and analysis\n- Maintainability scoring, issue classification, trend analysis\n- Historical snapshot analysis and remediation planning\n- Cross-tool validation capabilities\n\n## ⚡ **Developer Experience**\n\nThe updated implementations provide:\n- **Clearer Tool Interface**: Easy-to-understand tool signatures\n- **Better Documentation**: Comprehensive examples and descriptions\n- **Robust Error Handling**: Helpful error messages for debugging\n- **Type Safety**: Full TypeScript support with runtime validation\n\nThese improvements establish our MCP servers as reference implementations\nthat exceed community standards while providing enterprise-grade technical\ndebt intelligence capabilities.\n\n🤖 Generated with [Claude Code](https://claude.ai/code)\n\nCo-Authored-By: Claude \u003cnoreply@anthropic.com\u003e",
+    "Author": "Tim Beermann \u003ctim@gameplan.tech\u003e",
+    "Committer": "Tim Beermann \u003ctim@gameplan.tech\u003e"
+  },
+  "Results": [
+    {
+      "Target": "base-action/bun.lock",
+      "Class": "lang-pkgs",
+      "Type": "bun"
+    },
+    {
+      "Target": "base-action/test/mcp-test/bun.lock",
+      "Class": "lang-pkgs",
+      "Type": "bun"
+    },
+    {
+      "Target": "bun.lock",
+      "Class": "lang-pkgs",
+      "Type": "bun"
+    },
+    {
+      "Target": "package-lock.json",
+      "Class": "lang-pkgs",
+      "Type": "npm"
+    },
+    {
+      "Target": "src/github/utils/sanitizer.ts",
+      "Class": "secret",
+      "Secrets": [
+        {
+          "RuleID": "github-app-token",
+          "Category": "GitHub",
+          "Severity": "CRITICAL",
+          "Title": "GitHub App Token",
+          "StartLine": 78,
+          "EndLine": 78,
+          "Code": {
+            "Lines": [
+              {
+                "Number": 76,
+                "Content": "  );",
+                "IsCause": false,
+                "Annotation": "",
+                "Truncated": false,
+                "Highlighted": "  );",
+                "FirstCause": false,
+                "LastCause": false
+              },
+              {
+                "Number": 77,
+                "Content": "",
+                "IsCause": false,
+                "Annotation": "",
+                "Truncated": false,
+                "FirstCause": false,
+                "LastCause": false
+              },
+              {
+                "Number": 78,
+                "Content": "  // GitHub installation tokens: **************************************** (40 chars)",
+                "IsCause": true,
+                "Annotation": "",
+                "Truncated": false,
+                "Highlighted": "  // GitHub installation tokens: **************************************** (40 chars)",
+                "FirstCause": true,
+                "LastCause": true
+              },
+              {
+                "Number": 79,
+                "Content": "  content = content.replace(",
+                "IsCause": false,
+                "Annotation": "",
+                "Truncated": false,
+                "Highlighted": "  content = content.replace(",
+                "FirstCause": false,
+                "LastCause": false
+              }
+            ]
+          },
+          "Match": "  // GitHub installation tokens: **************************************** (40 chars)",
+          "Offset": 2817
+        },
+        {
+          "RuleID": "github-oauth",
+          "Category": "GitHub",
+          "Severity": "CRITICAL",
+          "Title": "GitHub OAuth Access Token",
+          "StartLine": 72,
+          "EndLine": 72,
+          "Code": {
+            "Lines": [
+              {
+                "Number": 70,
+                "Content": "  );",
+                "IsCause": false,
+                "Annotation": "",
+                "Truncated": false,
+                "Highlighted": "  );",
+                "FirstCause": false,
+                "LastCause": false
+              },
+              {
+                "Number": 71,
+                "Content": "",
+                "IsCause": false,
+                "Annotation": "",
+                "Truncated": false,
+                "FirstCause": false,
+                "LastCause": false
+              },
+              {
+                "Number": 72,
+                "Content": "  // GitHub OAuth tokens: **************************************** (40 chars)",
+                "IsCause": true,
+                "Annotation": "",
+                "Truncated": false,
+                "Highlighted": "  // GitHub OAuth tokens: **************************************** (40 chars)",
+                "FirstCause": true,
+                "LastCause": true
+              },
+              {
+                "Number": 73,
+                "Content": "  content = content.replace(",
+                "IsCause": false,
+                "Annotation": "",
+                "Truncated": false,
+                "Highlighted": "  content = content.replace(",
+                "FirstCause": false,
+                "LastCause": false
+              }
+            ]
+          },
+          "Match": "  // GitHub OAuth tokens: **************************************** (40 chars)",
+          "Offset": 2634
+        },
+        {
+          "RuleID": "github-pat",
+          "Category": "GitHub",
+          "Severity": "CRITICAL",
+          "Title": "GitHub Personal Access Token",
+          "StartLine": 66,
+          "EndLine": 66,
+          "Code": {
+            "Lines": [
+              {
+                "Number": 64,
+                "Content": "",
+                "IsCause": false,
+                "Annotation": "",
+                "Truncated": false,
+                "FirstCause": false,
+                "LastCause": false
+              },
+              {
+                "Number": 65,
+                "Content": "export function redactGitHubTokens(content: string): string {",
+                "IsCause": false,
+                "Annotation": "",
+                "Truncated": false,
+                "Highlighted": "export function redactGitHubTokens(content: string): string {",
+                "FirstCause": false,
+                "LastCause": false
+              },
+              {
+                "Number": 66,
+                "Content": "  // GitHub Personal Access Tokens (classic): **************************************** (40 chars)",
+                "IsCause": true,
+                "Annotation": "",
+                "Truncated": false,
+                "Highlighted": "  // GitHub Personal Access Tokens (classic): **************************************** (40 chars)",
+                "FirstCause": true,
+                "LastCause": true
+              },
+              {
+                "Number": 67,
+                "Content": "  content = content.replace(",
+                "IsCause": false,
+                "Annotation": "",
+                "Truncated": false,
+                "Highlighted": "  content = content.replace(",
+                "FirstCause": false,
+                "LastCause": false
+              }
+            ]
+          },
+          "Match": "  // GitHub Personal Access Tokens (classic): **************************************** (40 chars)",
+          "Offset": 2458
+        }
+      ]
+    }
+  ]
+}

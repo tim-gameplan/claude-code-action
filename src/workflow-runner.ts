@@ -182,11 +182,15 @@ class WorkflowRunner {
     // Save Claude response to all specified output files
     if (step.outputs) {
       for (const output of step.outputs) {
+        // Generate workflow-prefixed filename
+        const workflowPrefix = this.config.name.toLowerCase().replace(/\s+/g, '-');
+        const prefixedFilename = `${workflowPrefix}-${output.file}`;
+
         // Check if OUTPUT_DIR environment variable is set for consistent output location
         const configuredOutputDir = process.env.OUTPUT_DIR || this.workingDir;
-        const outputPath = `${configuredOutputDir}/${output.file}`;
+        const outputPath = `${configuredOutputDir}/${prefixedFilename}`;
 
-        // Also create a symlink in the working directory for input dependencies
+        // Also create a symlink in the working directory for input dependencies (keep original name for workflow compatibility)
         const workingDirPath = `${this.workingDir}/${output.file}`;
 
         // Ensure output directory exists
@@ -206,7 +210,7 @@ class WorkflowRunner {
           }
         }
 
-        console.log(`   📄 Claude output saved: ${output.file}`);
+        console.log(`   📄 Claude output saved: ${prefixedFilename}`);
       }
     }
   }

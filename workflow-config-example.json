@@ -1,0 +1,64 @@
+{
+  "name": "Multi-Project Analysis",
+  "description": "Batch analysis configuration for multiple projects",
+  "defaults": {
+    "output_base": "./analysis-reports",
+    "workflow": "workflows/release-readiness-intelligence.yml",
+    "parallel": false,
+    "timestamp_format": "YYYY-MM-DD_HH-mm-ss"
+  },
+  "projects": [
+    {
+      "name": "claude-code-action",
+      "path": ".",
+      "output_dir": "${output_base}/${name}_${timestamp}",
+      "config": {
+        "timeout": 300,
+        "custom_params": {
+          "PROJECT_TYPE": "github-action",
+          "ANALYSIS_DEPTH": "comprehensive"
+        }
+      }
+    },
+    {
+      "name": "external-project",
+      "path": "/path/to/external/project",
+      "output_dir": "${output_base}/${name}_${timestamp}",
+      "config": {
+        "timeout": 600,
+        "custom_params": {
+          "PROJECT_TYPE": "web-app",
+          "ANALYSIS_DEPTH": "standard"
+        }
+      }
+    },
+    {
+      "name": "microservice-a",
+      "path": "../microservices/service-a",
+      "output_dir": "${output_base}/microservices/${name}_${timestamp}",
+      "workflow": "workflows/technical-debt-intelligence.yml",
+      "config": {
+        "timeout": 200,
+        "custom_params": {
+          "PROJECT_TYPE": "microservice",
+          "TEAM": "backend-team"
+        }
+      }
+    }
+  ],
+  "templates": {
+    "standard": {
+      "output_pattern": "${output_base}/${name}_${timestamp}",
+      "timeout": 300
+    },
+    "detailed": {
+      "output_pattern": "${output_base}/detailed/${name}_${date}_${time}",
+      "timeout": 600,
+      "workflows": [
+        "workflows/release-readiness-intelligence.yml",
+        "workflows/technical-debt-intelligence.yml",
+        "workflows/security-scan.yml"
+      ]
+    }
+  }
+}

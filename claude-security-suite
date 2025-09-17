@@ -1,0 +1,249 @@
+#!/bin/bash
+
+# Claude Security Suite - Unified Multi-Scanner + Auto-Fix
+# Runs comprehensive security analysis followed by intelligent auto-remediation
+
+set -euo pipefail
+
+# Configuration
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" &> /dev/null && pwd)"
+PROJECT_DIR="${1:-.}"
+AUTOFIX_MODE="${AUTOFIX_MODE:-safe}"
+SKIP_AUTOFIX="${SKIP_AUTOFIX:-false}"
+
+# Colors for output
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+BLUE='\033[0;34m'
+YELLOW='\033[1;33m'
+NC='\033[0m' # No Color
+
+# Helper functions
+log_info() {
+    echo -e "${BLUE}ℹ️  $1${NC}"
+}
+
+log_success() {
+    echo -e "${GREEN}✅ $1${NC}"
+}
+
+log_warning() {
+    echo -e "${YELLOW}⚠️  $1${NC}"
+}
+
+log_error() {
+    echo -e "${RED}❌ $1${NC}"
+}
+
+show_help() {
+    cat << EOF
+Claude Security Suite - Comprehensive Security Analysis + Auto-Fix
+
+USAGE:
+    ./claude-security-suite [PROJECT_PATH] [OPTIONS]
+
+OPTIONS:
+    --scan-only              Run multi-scanner analysis only (skip auto-fix)
+    --fix-only               Run auto-fix only (requires previous scan results)
+    --mode MODE              Auto-fix mode: safe, aggressive, audit-only (default: safe)
+    --no-backup             Skip backup creation before applying fixes
+    --dry-run               Show what would be fixed without applying changes
+    --help                  Show this help message
+
+EXAMPLES:
+    # Full security suite (scan + auto-fix)
+    ./claude-security-suite /path/to/project
+
+    # Analysis only
+    ./claude-security-suite /path/to/project --scan-only
+
+    # Aggressive auto-fixing
+    ./claude-security-suite /path/to/project --mode aggressive
+
+    # Preview fixes without applying
+    ./claude-security-suite /path/to/project --dry-run
+
+ENVIRONMENT VARIABLES:
+    CLAUDE_OUTPUT_DIR       Base directory for security reports (default: ~/security-analysis)
+    AUTOFIX_MODE           Auto-fix mode: safe, aggressive, audit-only
+    AUTOFIX_ENABLED        Enable/disable auto-fix: true, false
+    AUTOFIX_BACKUP         Create backup before fixing: true, false
+    PROJECT_NAME           Override project name detection
+
+EOF
+}
+
+# Parse command line arguments
+while [[ $# -gt 0 ]]; do
+    case $1 in
+        --scan-only)
+            SKIP_AUTOFIX="true"
+            shift
+            ;;
+        --fix-only)
+            SCAN_ONLY="false"
+            FIX_ONLY="true"
+            shift
+            ;;
+        --mode)
+            AUTOFIX_MODE="$2"
+            shift 2
+            ;;
+        --no-backup)
+            export AUTOFIX_BACKUP="false"
+            shift
+            ;;
+        --dry-run)
+            export AUTOFIX_MODE="audit-only"
+            shift
+            ;;
+        --help|-h)
+            show_help
+            exit 0
+            ;;
+        -*)
+            log_error "Unknown option: $1"
+            show_help
+            exit 1
+            ;;
+        *)
+            PROJECT_DIR="$1"
+            shift
+            ;;
+    esac
+done
+
+# Validate project directory
+if [[ ! -d "$PROJECT_DIR" ]]; then
+    log_error "Project directory does not exist: $PROJECT_DIR"
+    exit 1
+fi
+
+# Convert to absolute path
+PROJECT_DIR="$(cd "$PROJECT_DIR" && pwd)"
+PROJECT_NAME="${PROJECT_NAME:-$(basename "$PROJECT_DIR")}"
+
+# Set up environment
+export AUTOFIX_MODE
+export PROJECT_NAME
+export AUTOFIX_ENABLED="${AUTOFIX_ENABLED:-true}"
+export AUTOFIX_BACKUP="${AUTOFIX_BACKUP:-true}"
+
+# Create output directory
+OUTPUT_BASE="${CLAUDE_OUTPUT_DIR:-$HOME/security-analysis}"
+TIMESTAMP=$(date +%Y-%m-%dT%H-%M-%S)
+OUTPUT_DIR="$OUTPUT_BASE/${PROJECT_NAME}_${TIMESTAMP}"
+export OUTPUT_DIR
+
+mkdir -p "$OUTPUT_DIR"
+
+log_info "Claude Security Suite Starting..."
+log_info "Project: $PROJECT_NAME ($PROJECT_DIR)"
+log_info "Output: $OUTPUT_DIR"
+log_info "Auto-fix mode: $AUTOFIX_MODE"
+
+# Change to project directory
+cd "$PROJECT_DIR"
+
+# Phase 1: Multi-Scanner Security Analysis
+if [[ "${FIX_ONLY:-false}" != "true" ]]; then
+    log_info "🔍 Phase 1: Running comprehensive multi-scanner security analysis..."
+
+    if ! npx tsx "$SCRIPT_DIR/src/workflow-runner.ts" "$SCRIPT_DIR/workflows/multi-scanner-security-audit.yml" "$PROJECT_DIR"; then
+        log_error "Multi-scanner analysis failed"
+        exit 1
+    fi
+
+    log_success "Multi-scanner analysis completed"
+
+    # Show quick summary
+    if [[ -f "$OUTPUT_DIR/analysis/cross-tool-correlation.md" ]]; then
+        log_info "Analysis summary available at: $OUTPUT_DIR/analysis/cross-tool-correlation.md"
+    fi
+
+    if [[ -f "$OUTPUT_DIR/reports/multi-scanner-executive-dashboard.md" ]]; then
+        log_info "Executive dashboard: $OUTPUT_DIR/reports/multi-scanner-executive-dashboard.md"
+    fi
+fi
+
+# Phase 2: Intelligent Auto-Fix (unless skipped)
+if [[ "$SKIP_AUTOFIX" != "true" && "$AUTOFIX_MODE" != "audit-only" ]]; then
+    log_info "🔧 Phase 2: Running intelligent auto-fix based on findings..."
+
+    # Ensure we have scan results to work with
+    if [[ ! -d "$OUTPUT_DIR/raw_scans" ]]; then
+        log_warning "No scan results found. Running basic Trivy scan first..."
+
+        # Run just the Trivy scan for auto-fix
+        if ! npx tsx "$SCRIPT_DIR/src/workflow-runner.ts" "$SCRIPT_DIR/workflows/trivy-security-scan-autofix.yml" "$PROJECT_DIR"; then
+            log_error "Security scan for auto-fix failed"
+            exit 1
+        fi
+    else
+        # Use existing multi-scanner results for auto-fix decisions
+        log_info "Using existing multi-scanner results for auto-fix analysis..."
+
+        if ! npx tsx "$SCRIPT_DIR/src/workflow-runner.ts" "$SCRIPT_DIR/workflows/trivy-security-scan-autofix.yml" "$PROJECT_DIR"; then
+            log_error "Auto-fix workflow failed"
+            exit 1
+        fi
+    fi
+
+    log_success "Auto-fix phase completed"
+
+    # Show fix summary
+    if [[ -f "$OUTPUT_DIR/reports/security-fix-report.md" ]]; then
+        log_info "Fix report: $OUTPUT_DIR/reports/security-fix-report.md"
+    fi
+
+elif [[ "$AUTOFIX_MODE" == "audit-only" ]]; then
+    log_info "🔍 Running auto-fix analysis in audit-only mode (no changes applied)"
+
+    # Set environment for audit-only mode
+    export AUTOFIX_ENABLED="false"
+
+    if ! npx tsx "$SCRIPT_DIR/src/workflow-runner.ts" "$SCRIPT_DIR/workflows/trivy-security-scan-autofix.yml" "$PROJECT_DIR"; then
+        log_error "Auto-fix audit failed"
+        exit 1
+    fi
+
+    log_success "Auto-fix audit completed (no changes applied)"
+else
+    log_info "Skipping auto-fix phase (--scan-only specified)"
+fi
+
+# Final Summary
+echo
+log_success "🎉 Claude Security Suite completed successfully!"
+echo
+echo "📊 Results Summary:"
+echo "   📁 Output directory: $OUTPUT_DIR"
+
+if [[ -f "$OUTPUT_DIR/reports/multi-scanner-executive-dashboard.md" ]]; then
+    echo "   📋 Executive dashboard: $OUTPUT_DIR/reports/multi-scanner-executive-dashboard.md"
+fi
+
+if [[ -f "$OUTPUT_DIR/reports/security-fix-report.md" ]]; then
+    echo "   🔧 Fix report: $OUTPUT_DIR/reports/security-fix-report.md"
+fi
+
+if [[ -f "$OUTPUT_DIR/analysis/cross-tool-correlation.md" ]]; then
+    echo "   🔍 Technical analysis: $OUTPUT_DIR/analysis/cross-tool-correlation.md"
+fi
+
+echo
+echo "💡 Next Steps:"
+if [[ "$SKIP_AUTOFIX" == "true" ]]; then
+    echo "   • Review findings in the executive dashboard"
+    echo "   • Run auto-fix: ./claude-security-suite $PROJECT_DIR --fix-only"
+elif [[ "$AUTOFIX_MODE" == "audit-only" ]]; then
+    echo "   • Review proposed fixes in the auto-fix plan"
+    echo "   • Apply fixes: ./claude-security-suite $PROJECT_DIR --mode safe"
+else
+    echo "   • Review applied fixes and remaining issues"
+    echo "   • Set up automated dependency updates (Dependabot/Renovate)"
+    echo "   • Integrate security scanning into CI/CD pipeline"
+fi
+
+echo "   • Open reports: open $OUTPUT_DIR"
+echo

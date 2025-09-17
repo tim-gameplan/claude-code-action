@@ -1,0 +1,4 @@
+#!/bin/bash
+
+# Quick auto-fix wrapper - fixing only
+exec "$(dirname "$0")/claude-security-suite" "$@" --fix-only

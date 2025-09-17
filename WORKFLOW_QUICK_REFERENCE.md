@@ -36,6 +36,23 @@ npx tsx src/workflow-runner.ts workflows/trivy-security-scan-autofix.yml /path/t
 
 ## 🎯 **Quick Interface Scripts**
 
+### **🆕 Security Suite (Recommended)**
+```bash
+# Full security suite: multi-scanner analysis + intelligent auto-fix
+./claude-security-suite /path/to/project
+
+# Analysis only (comprehensive multi-tool scan)
+./claude-scan /path/to/project
+
+# Auto-fix only (based on previous scan results)
+./claude-fix /path/to/project
+
+# Advanced options
+./claude-security-suite . --mode aggressive    # More aggressive fixes
+./claude-security-suite . --dry-run           # Preview fixes only
+./claude-security-suite . --scan-only         # Skip auto-fix phase
+```
+
 ### **Ultra-Simple**
 ```bash
 ./claude-quick scan                    # Basic security scan
@@ -92,39 +109,52 @@ export AUTOFIX_BACKUP="true"
 ## 🎪 **Showcase Demo Commands**
 
 ```bash
-# Demo 1: Intelligent multi-scanner analysis
+# Demo 1: Full security suite (analysis + auto-fix)
 cd /path/to/python/project
-npx tsx src/workflow-runner.ts workflows/multi-scanner-security-audit.yml .
+./claude-security-suite .
 # → Detects Python, runs Bandit + Safety + universal tools
 # → Generates executive dashboard with ROI analysis
-
-# Demo 2: Auto-fix capabilities
-cd /path/to/vulnerable/project
-./claude-autofix --mode safe
-# → Finds and fixes patch-level vulnerabilities automatically
+# → Applies safe automatic fixes for found vulnerabilities
 # → Creates backup and verification reports
 
-# Demo 3: Cross-language analysis
+# Demo 2: Analysis-only mode
 cd /path/to/polyglot/project
-npx tsx src/workflow-runner.ts workflows/multi-scanner-security-audit.yml .
-# → Auto-detects multiple languages
+./claude-scan .
+# → Auto-detects multiple languages (Python, Go, JS, etc.)
 # → Runs appropriate tools for each language
 # → Correlates findings across all tools
+# → Generates comprehensive reports without making changes
+
+# Demo 3: Aggressive auto-fix mode
+cd /path/to/vulnerable/project
+./claude-security-suite . --mode aggressive
+# → Finds vulnerabilities with multi-scanner analysis
+# → Applies more comprehensive fixes (minor version updates)
+# → Validates fixes and measures improvement
+
+# Demo 4: Preview fixes without applying
+cd /path/to/project
+./claude-security-suite . --dry-run
+# → Shows exactly what would be fixed
+# → Provides fix commands and risk assessment
+# → No changes applied to codebase
 ```
 
 ## 📈 **Expected Results**
 
-### **Multi-Scanner Output**
+### **Security Suite Output**
 - **Environment Detection**: Languages, frameworks, infrastructure files
 - **Raw Scans**: 8-12 individual tool outputs depending on detected languages
 - **AI Analysis**: Correlation report with deduplication and risk scoring
 - **Executive Dashboard**: Security score, metrics, ROI analysis, action items
 - **Technical Report**: Developer-focused findings with fix instructions
+- **Auto-Fix Results**: Applied fixes, verification scans, rollback instructions
+- **Before/After Comparison**: Security improvement metrics and remaining issues
 
 ### **Performance**
-- **Small projects** (< 1K files): 2-5 minutes
-- **Medium projects** (1K-10K files): 5-15 minutes
-- **Large projects** (10K+ files): 15-30 minutes
+- **Analysis Only**: 2-15 minutes depending on project size
+- **Full Suite (Analysis + Auto-Fix)**: 5-30 minutes depending on findings
+- **Auto-Fix Only**: 1-5 minutes for most common fixes
 
 ### **Output Quality**
 - **False Positive Rate**: ~2-5% (AI filtering)

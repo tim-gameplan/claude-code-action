@@ -18,22 +18,28 @@ Automated PR and issue processing within GitHub workflows:
 ### **Standalone Workflow Mode** (New)
 Execute YAML-defined AI workflows locally or in any environment:
 ```bash
-# Ultra-simple interface
-./claude-quick scan
+# 🆕 Complete security suite (analysis + auto-fix)
+./claude-security-suite /path/to/project
 
-# Multi-scanner security audit (NEW!)
+# Analysis only (comprehensive multi-scanner audit)
+./claude-scan /path/to/project
+
+# Auto-fix only (intelligent remediation)
+./claude-fix /path/to/project
+
+# Advanced options
+./claude-security-suite . --dry-run     # Preview fixes
+./claude-security-suite . --mode aggressive
+
+# Legacy individual workflows
 npx tsx src/workflow-runner.ts workflows/multi-scanner-security-audit.yml .
-
-# Configurable workflows with auto-fix
 ./claude-autofix --mode safe
-
-# Custom YAML functions
-./run-function full-security-audit
 ```
 
-**🆕 Multi-Scanner Security Audit** - Our showcase workflow featuring:
+**🆕 Unified Security Suite** - Complete security automation featuring:
 - **5+ security tools** (Trivy, GitLeaks, Semgrep, Bandit, Gosec, etc.)
 - **AI-powered correlation** and deduplication across tools
+- **Intelligent auto-remediation** with backup and verification
 - **Executive dashboards** with business metrics and ROI analysis
 - **Smart environment detection** for language-specific tools
 

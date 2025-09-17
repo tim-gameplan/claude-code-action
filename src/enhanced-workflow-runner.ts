@@ -123,11 +123,15 @@ class EnhancedWorkflowRunner {
     console.log(`📂 Output directory: ${this.outputDir}`);
     console.log("");
 
+    // Validate and change to working directory for execution
+    const originalCwd = process.cwd();
+
     // Ensure output directory exists
     await mkdir(this.outputDir, { recursive: true });
 
-    // Set environment variables
-    process.env.OUTPUT_DIR = this.outputDir;
+    // Set environment variables - convert to absolute path
+    const absoluteOutputDir = require('path').resolve(originalCwd, this.outputDir);
+    process.env.OUTPUT_DIR = absoluteOutputDir;
 
     // Set custom parameters as environment variables
     for (const [key, value] of Object.entries(this.customParams)) {
@@ -144,8 +148,11 @@ class EnhancedWorkflowRunner {
     // Set up Claude Code settings
     await setupClaudeCodeSettings();
 
-    // Change to working directory for execution
-    const originalCwd = process.cwd();
+    // Check if working directory exists
+    if (!existsSync(this.workingDir)) {
+      throw new Error(`Target directory does not exist: ${this.workingDir}`);
+    }
+
     process.chdir(this.workingDir);
 
     try {
@@ -354,7 +361,7 @@ Usage:
   npx tsx src/enhanced-workflow-runner.ts [options] <workflow.yml>
 
 Options:
-  -t, --target <dir>     Target directory to analyze (default: current)
+  -t, --target <dir>     Target directory to analyze (must exist, default: current)
   -o, --output <dir>     Output directory for reports
   -c, --config <file>    JSON configuration file
   -b, --batch <file>     Batch configuration file

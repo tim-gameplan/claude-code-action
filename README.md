@@ -43,7 +43,9 @@ npx tsx src/workflow-runner.ts workflows/multi-scanner-security-audit.yml .
 - **Executive dashboards** with business metrics and ROI analysis
 - **Smart environment detection** for language-specific tools
 
-> 📘 **[See Complete Workflow System Documentation →](./WORKFLOW_SYSTEM.md)**
+> 📘 **[See Complete Documentation Hub →](./docs/README.md)**
+>
+> 🚀 **[Advanced Workflow Development →](./docs/research/README.md)** - Research and roadmap for next-generation AI-powered development intelligence
 
 ---
 
@@ -105,6 +107,16 @@ Each solution includes complete working examples, configuration details, and exp
 - [FAQ](./docs/faq.md) - Common questions and troubleshooting
 
 ## 📖 **Documentation**
+
+### **📋 Complete Documentation Hub**
+> **[📘 Documentation Hub →](./docs/README.md)** - Complete navigation for all documentation
+
+### **🚀 Advanced Workflow Development**
+> **[📊 Research & Strategy →](./docs/research/README.md)** - Comprehensive research on next-generation workflows
+>
+> **[🏗️ Implementation Plans →](./docs/implementation/README.md)** - Detailed implementation guides
+>
+> **[📈 Progress Tracking →](./docs/tracking/README.md)** - Project management and tracking tools
 
 ### **Architecture & Design**
 - [System Design Rules](./docs/architecture/SYSTEM_DESIGN_RULES.md) - Core principles for configurability and reusability

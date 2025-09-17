@@ -21,12 +21,21 @@ Execute YAML-defined AI workflows locally or in any environment:
 # Ultra-simple interface
 ./claude-quick scan
 
-# Configurable workflows
-./claude-run security-scan --output ./reports
+# Multi-scanner security audit (NEW!)
+npx tsx src/workflow-runner.ts workflows/multi-scanner-security-audit.yml .
+
+# Configurable workflows with auto-fix
+./claude-autofix --mode safe
 
 # Custom YAML functions
 ./run-function full-security-audit
 ```
+
+**🆕 Multi-Scanner Security Audit** - Our showcase workflow featuring:
+- **5+ security tools** (Trivy, GitLeaks, Semgrep, Bandit, Gosec, etc.)
+- **AI-powered correlation** and deduplication across tools
+- **Executive dashboards** with business metrics and ROI analysis
+- **Smart environment detection** for language-specific tools
 
 > 📘 **[See Complete Workflow System Documentation →](./WORKFLOW_SYSTEM.md)**
 
@@ -94,10 +103,12 @@ Each solution includes complete working examples, configuration details, and exp
 ### **Architecture & Design**
 - [System Design Rules](./docs/architecture/SYSTEM_DESIGN_RULES.md) - Core principles for configurability and reusability
 - [Workflow System Architecture](./docs/architecture/WORKFLOW_SYSTEM.md) - Technical overview of the hybrid system
+- [Multi-Scanner Implementation Plan](./docs/architecture/MULTI_SCANNER_WORKFLOW_PLAN.md) - Technical design for showcase workflow
 
 ### **Usage & Configuration**
 - [Configuration Examples](./docs/usage/CONFIGURATION_EXAMPLE.md) - Complete setup and usage patterns
 - [Usage Examples](./docs/usage/USAGE_EXAMPLES.md) - Real-world scenarios and best practices
+- [Auto-Fix Security Guide](./docs/usage/AUTO_FIX_GUIDE.md) - Intelligent vulnerability remediation
 
 ### **Development**
 - [CLAUDE.md](./CLAUDE.md) - Development workflow and project conventions

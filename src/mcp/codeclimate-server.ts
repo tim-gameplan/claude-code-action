@@ -579,7 +579,7 @@ function analyzeTrends(snapshots: any[]) {
 }
 
 // Helper function to generate recommendations
-function generateRecommendations(repo: any, issues: CodeClimateIssue[], analysis: any) {
+function generateRecommendations(repo: any, _issues: CodeClimateIssue[], analysis: any) {
   const recommendations = [];
 
   // Score-based recommendations

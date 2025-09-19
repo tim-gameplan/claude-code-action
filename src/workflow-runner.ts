@@ -90,6 +90,9 @@ class WorkflowRunner {
     // Execute steps sequentially
     for (let i = 0; i < this.config.steps.length; i++) {
       const step = this.config.steps[i];
+      if (!step) {
+        throw new Error(`Step at index ${i} is undefined`);
+      }
       console.log(`📋 Step ${i + 1}/${this.config.steps.length}: ${step.name}`);
       console.log(`   ${step.description || 'No description'}`);
       console.log("   " + "-".repeat(50));
@@ -111,7 +114,7 @@ class WorkflowRunner {
     const timeout = this.config.config?.timeout || 300;
 
     if (step.type === "claude") {
-      await this.executeClaudeStep(step, timeout);
+      await this.executeClaudeStep(step);
     } else if (step.type === "shell") {
       await this.executeShellStep(step, timeout);
     } else {
@@ -134,7 +137,7 @@ class WorkflowRunner {
     }
   }
 
-  private async executeClaudeStep(step: WorkflowStep, timeout: number): Promise<void> {
+  private async executeClaudeStep(step: WorkflowStep): Promise<void> {
     if (!step.prompt) {
       throw new Error("Claude step requires a prompt");
     }
@@ -264,6 +267,11 @@ async function main() {
   }
 
   const workflowFile = args[0];
+  if (!workflowFile) {
+    console.error('❌ Workflow file argument is required');
+    process.exit(1);
+  }
+
   const workingDir = args[1] || process.cwd();
 
   if (!existsSync(workflowFile)) {
@@ -296,4 +304,5 @@ if (require.main === module) {
   main();
 }
 
-export { WorkflowRunner, WorkflowConfig, WorkflowStep };
+export type { WorkflowConfig, WorkflowStep };
+export { WorkflowRunner };

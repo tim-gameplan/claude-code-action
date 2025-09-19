@@ -17,35 +17,35 @@ steps:
       # Run comprehensive Trivy security scan
       - |
         # Use OUTPUT_DIR set by workflow runner (or fall back to default)
-        if [ -z "$OUTPUT_DIR" ]; then
+        if [ -z "$WORKFLOW_OUTPUT_DIR" ]; then
           OUTPUT_DIR=${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/$(basename $(pwd))_$(date +%Y%m%d_%H%M%S)
-          mkdir -p $OUTPUT_DIR
+          mkdir -p $WORKFLOW_OUTPUT_DIR
         fi
 
         # Scan filesystem for vulnerabilities
-        trivy fs --format json --output $OUTPUT_DIR/filesystem-scan.json . || echo 'Filesystem scan completed with findings'
+        trivy fs --format json --output $WORKFLOW_OUTPUT_DIR/filesystem-scan.json . || echo 'Filesystem scan completed with findings'
 
         # Scan for secrets
-        trivy fs --scanners secret --format json --output $OUTPUT_DIR/secrets-scan.json . || echo 'Secret scan completed with findings'
+        trivy fs --scanners secret --format json --output $WORKFLOW_OUTPUT_DIR/secrets-scan.json . || echo 'Secret scan completed with findings'
 
         # Scan for misconfigurations
-        trivy fs --scanners config --format json --output $OUTPUT_DIR/config-scan.json . || echo 'Config scan completed with findings'
+        trivy fs --scanners config --format json --output $WORKFLOW_OUTPUT_DIR/config-scan.json . || echo 'Config scan completed with findings'
 
         # Scan container images if Dockerfile exists
         if [ -f Dockerfile ]; then
-          trivy config --format json --output $OUTPUT_DIR/dockerfile-scan.json Dockerfile || echo 'Dockerfile scan completed with findings'
+          trivy config --format json --output $WORKFLOW_OUTPUT_DIR/dockerfile-scan.json Dockerfile || echo 'Dockerfile scan completed with findings'
         fi
 
         # Generate human-readable summary
-        trivy fs --format table --output $OUTPUT_DIR/summary.txt . || echo 'Summary generated'
+        trivy fs --format table --output $WORKFLOW_OUTPUT_DIR/summary.txt . || echo 'Summary generated'
 
         # Create symlinks for workflow runner to find outputs
-        ln -sf $OUTPUT_DIR/filesystem-scan.json filesystem-scan.json
-        ln -sf $OUTPUT_DIR/secrets-scan.json secrets-scan.json
-        ln -sf $OUTPUT_DIR/config-scan.json config-scan.json
-        ln -sf $OUTPUT_DIR/summary.txt summary.txt
+        ln -sf $WORKFLOW_OUTPUT_DIR/filesystem-scan.json filesystem-scan.json
+        ln -sf $WORKFLOW_OUTPUT_DIR/secrets-scan.json secrets-scan.json
+        ln -sf $WORKFLOW_OUTPUT_DIR/config-scan.json config-scan.json
+        ln -sf $WORKFLOW_OUTPUT_DIR/summary.txt summary.txt
 
-        echo "Trivy scan completed. Results saved to: $OUTPUT_DIR"
+        echo "Trivy scan completed. Results saved to: $WORKFLOW_OUTPUT_DIR"
 
     outputs:
       - name: "trivy_filesystem"
@@ -250,94 +250,104 @@ steps:
         format: "markdown"
         file: "security-executive-dashboard.md"
 
-  - name: "generate_html_security_report"
-    type: "claude"
-    description: "Create interactive HTML security dashboard for easy viewing"
-    prompt: |
-      Generate a comprehensive, interactive HTML security report based on all the Trivy scan results and analysis.
-
-      ## HTML Report Requirements:
-
-      **1. Professional Dashboard Design**
-      - Modern, responsive HTML5 layout
-      - Bootstrap or inline CSS for styling
-      - Interactive charts (Chart.js via CDN)
-      - Professional color scheme (blue/green for safe, orange/red for risks)
-      - Print-friendly layout option
-
-      **2. Executive Summary Section**
-      - Overall security score with large visual indicator
-      - Key metrics cards (Total vulns, Critical issues, Remediation time)
-      - Risk level indicator with color coding
-      - Quick action items
-
-      **3. Detailed Findings Sections**
-      - Vulnerability summary table with severity badges
-      - Configuration issues breakdown
-      - Secret detection results (with false positive indicators)
-      - Dependency security status
-
-      **4. Visual Components**
-      - Pie chart for vulnerability severity distribution
-      - Bar chart for findings by category
-      - Timeline for recommended remediation
-      - Progress indicators for scan completion
-
-      **5. Interactive Features**
-      - Collapsible sections for detailed findings
-      - Hover tooltips for technical details
-      - Filter buttons for severity levels
-      - Export/print functionality
-
-      **6. Technical Details Tables**
-      - CVE details with CVSS scores
-      - Affected files and line numbers
-      - Remediation suggestions with effort estimates
-      - Links to vulnerability databases
-
-      **7. Footer Information**
-      - Scan timestamp and Trivy version
-      - Report generation details
-      - Contact information for security team
-
-      Create a complete, self-contained HTML file that can be opened in any browser and provides a professional security assessment view. Include all CSS and JavaScript inline for portability.
-
-      Use the actual data from the Trivy scans to populate the report with real findings.
-
-    tools:
-      allowed: ["Read", "Write"]
-
-    inputs:
-      - step: "analyze_vulnerability_results"
-        output: "vulnerability_analysis"
-      - step: "generate_remediation_plan"
-        output: "remediation_plan"
-      - step: "create_security_dashboard"
-        output: "security_dashboard"
-
-    outputs:
-      - name: "html_security_report"
-        format: "html"
-        file: "trivy-security-report.html"
 
   - name: "generate_fast_html_report"
     type: "shell"
     description: "Generate HTML security report using fast JavaScript generator"
     commands:
       - |
-        # Use OUTPUT_DIR set by workflow runner
-        REPORT_DIR=${OUTPUT_DIR:-${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/$(basename $(pwd))_$(date +%Y%m%d_%H%M%S)}
+        # ROBUST PATH RESOLUTION STRATEGY
+        # Use WORKFLOW_OUTPUT_DIR (new standard) with fallback to OUTPUT_DIR (legacy)
+        REPORT_DIR=${WORKFLOW_OUTPUT_DIR:-${OUTPUT_DIR:-${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/$(basename $(pwd))_$(date +%Y%m%d_%H%M%S)}}
 
-        # Generate HTML report using the Node.js script
-        if [ -f "scripts/generate-html-security-report.js" ]; then
-          node scripts/generate-html-security-report.js "$REPORT_DIR" "$REPORT_DIR/trivy-security-report.html"
-          echo "✅ Fast HTML report generated at: $REPORT_DIR/trivy-security-report.html"
+        echo "📂 Using output directory: $REPORT_DIR"
 
-          # Also create a copy in the project directory for easy access
-          cp "$REPORT_DIR/trivy-security-report.html" "./trivy-security-report.html"
-          echo "📋 HTML report also available at: ./trivy-security-report.html"
+        # Ensure output directory exists
+        mkdir -p "$REPORT_DIR"
+
+        # UNIVERSAL SCRIPT PATH RESOLUTION
+        # Find HTML generator script using multiple strategies
+        SCRIPT_PATH=""
+
+        # Strategy 1: Check absolute paths first (most reliable)
+        for abs_path in \
+          "/Users/tim/gameplan.ai/claude-github/claude-code-action/scripts/generate-universal-html-report.js" \
+          "/Users/tim/gameplan.ai/claude-github/claude-code-action/scripts/generate-html-security-report.js"; do
+          if [ -f "$abs_path" ]; then
+            SCRIPT_PATH="$abs_path"
+            echo "✅ Found script at absolute path: $SCRIPT_PATH"
+            break
+          fi
+        done
+
+        # Strategy 2: Check environment variable for script directory
+        if [ -z "$SCRIPT_PATH" ] && [ -n "$CLAUDE_CODE_ACTION_DIR" ]; then
+          for script_name in "generate-universal-html-report.js" "generate-html-security-report.js"; do
+            env_path="$CLAUDE_CODE_ACTION_DIR/scripts/$script_name"
+            if [ -f "$env_path" ]; then
+              SCRIPT_PATH="$env_path"
+              echo "✅ Found script via environment variable: $SCRIPT_PATH"
+              break
+            fi
+          done
+        fi
+
+        # Strategy 3: Search relative paths from common locations
+        if [ -z "$SCRIPT_PATH" ]; then
+          for rel_path in \
+            "scripts/generate-universal-html-report.js" \
+            "../claude-code-action/scripts/generate-universal-html-report.js" \
+            "../../claude-code-action/scripts/generate-universal-html-report.js" \
+            "scripts/generate-html-security-report.js" \
+            "../claude-code-action/scripts/generate-html-security-report.js" \
+            "../../claude-code-action/scripts/generate-html-security-report.js"; do
+            if [ -f "$rel_path" ]; then
+              SCRIPT_PATH="$(realpath "$rel_path")"
+              echo "✅ Found script at relative path: $SCRIPT_PATH"
+              break
+            fi
+          done
+        fi
+
+        # Strategy 4: Search using find command as last resort
+        if [ -z "$SCRIPT_PATH" ]; then
+          echo "🔍 Searching for HTML generator script..."
+          for script_name in "generate-universal-html-report.js" "generate-html-security-report.js"; do
+            found_path=$(find /Users/tim -name "$script_name" -type f 2>/dev/null | head -1)
+            if [ -n "$found_path" ] && [ -f "$found_path" ]; then
+              SCRIPT_PATH="$found_path"
+              echo "✅ Found script via search: $SCRIPT_PATH"
+              break
+            fi
+          done
+        fi
+
+        # Generate HTML report using the universal generator
+        if [ -n "$SCRIPT_PATH" ] && [ -f "$SCRIPT_PATH" ]; then
+          echo "🚀 Generating HTML report with: $SCRIPT_PATH"
+
+          # Execute with proper error handling
+          if node "$SCRIPT_PATH" "$REPORT_DIR" "$REPORT_DIR/trivy-security-report.html" "security"; then
+            echo "✅ HTML report generated successfully at: $REPORT_DIR/trivy-security-report.html"
+
+            # Also create a copy in the project directory for easy access
+            if cp "$REPORT_DIR/trivy-security-report.html" "./trivy-security-report.html" 2>/dev/null; then
+              echo "📋 HTML report copy available at: ./trivy-security-report.html"
+            else
+              echo "ℹ️  Note: Could not create local copy (permissions or path issue)"
+            fi
+          else
+            echo "❌ HTML generation failed with script: $SCRIPT_PATH"
+            echo "📄 Check that Node.js is available and script is executable"
+          fi
         else
-          echo "⚠️  HTML generator script not found, skipping HTML report generation"
+          echo "❌ HTML generator script not found after exhaustive search"
+          echo "🔍 Searched strategies:"
+          echo "  1. Absolute paths: /Users/tim/gameplan.ai/claude-github/claude-code-action/scripts/"
+          echo "  2. Environment variable: \$CLAUDE_CODE_ACTION_DIR/scripts/"
+          echo "  3. Relative paths: ./scripts/, ../claude-code-action/scripts/, etc."
+          echo "  4. System-wide search: find /Users/tim -name 'generate-*-html-report.js'"
+          echo "💡 To fix: Set CLAUDE_CODE_ACTION_DIR=/path/to/claude-code-action or ensure script is in expected location"
         fi
 
     outputs:

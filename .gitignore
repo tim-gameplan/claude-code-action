@@ -20,3 +20,21 @@ trivy-*.json
 # Temporary files and symlinks
 *.tmp
 *.log
+
+# Prevent root directory clutter
+# Security documentation (should be in docs/)
+executive-security-dashboard*.md
+*SECURITY_REMEDIATION_PLAN*.md
+
+# Batch outputs and cleanup scripts (should be in scripts/ or reports/)
+cleanup-reports.js
+batch-*.json
+markitdown-reports/
+
+# Workflow outputs that might be generated in root
+*.yml.log
+*-workflow-*.md
+
+# Generated symlinks
+*-analysis.json
+*-metrics.json

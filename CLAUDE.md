@@ -48,10 +48,23 @@ cd base-action && ./test-local.sh
 bun test test/specific-test.test.ts
 
 # Enhanced Workflow Runner
-npx tsx src/enhanced-workflow-runner.ts --help                    # Show help
+npx tsx src/enhanced-workflow-runner.ts --help                    # Show help and logging options
 npx tsx src/enhanced-workflow-runner.ts --list                    # List workflows
+
+# Basic workflow execution
 npx tsx src/enhanced-workflow-runner.ts workflows/trivy-quick-scan.yml
-npx tsx src/enhanced-workflow-runner.ts -b config/batch-analysis-config.json --parallel
+
+# Quick security scan for CI/CD (clean, fast output)
+npx tsx src/enhanced-workflow-runner.ts -b config/batch-security-quick.json --quiet
+
+# Comprehensive analysis with parallel processing
+npx tsx src/enhanced-workflow-runner.ts -b config/batch-comprehensive-analysis.json --parallel --verbose
+
+# Silent batch processing with file logging only
+npx tsx src/enhanced-workflow-runner.ts -b config/batch-markitdown-complete.json --silent --log-file=./batch-run.log
+
+# Custom logging configuration for debugging
+npx tsx src/enhanced-workflow-runner.ts --log-level=debug --log-components=workflow,claude --output-format=detailed
 ```
 
 ## Architecture Overview
@@ -180,6 +193,67 @@ src/
 - Unit tests for individual components in `test/` directories
 - Integration tests that validate end-to-end workflows
 - MCP server testing in `base-action/test/mcp-test/`
+
+## Enhanced Workflow Runner Logging
+
+The Enhanced Workflow Runner includes a comprehensive logging system designed for production use:
+
+### Logging Levels
+- **ERROR**: Critical failures and errors only
+- **WARN**: Warnings and deprecation notices
+- **INFO**: General workflow progress (default)
+- **DEBUG**: Detailed execution information
+- **TRACE**: Verbose debugging including shell output
+
+### Quick Start Examples
+
+```bash
+# Quiet mode for batch operations (90% less output)
+npx tsx src/enhanced-workflow-runner.ts -b batch-config.json --parallel --quiet
+
+# Debug mode for troubleshooting
+npx tsx src/enhanced-workflow-runner.ts workflows/security-scan.yml --verbose
+
+# Silent mode with file logging only
+npx tsx src/enhanced-workflow-runner.ts -b batch-config.json --silent --log-file=./batch-run.log
+
+# Component-specific logging
+npx tsx src/enhanced-workflow-runner.ts --log-components=workflow,claude --exclude-logs=shell-output
+```
+
+### Logging Options
+
+**Log Levels:**
+- `--log-level=<level>`: Set specific level (error, warn, info, debug, trace)
+- `--quiet` / `-q`: Show errors only (equivalent to --log-level=error)
+- `--verbose` / `-v`: Show debug info (equivalent to --log-level=debug)
+- `--silent`: No terminal output, logs to file only
+
+**Component Filtering:**
+- `--log-components=<list>`: Only show logs from specified components
+- `--exclude-logs=<list>`: Hide logs from specified components
+- Components: `workflow`, `path-manager`, `claude`, `shell-output`, `batch`, `validation`, `system`
+
+**Output Formatting:**
+- `--output-format=<format>`: `minimal`, `summary`, `detailed`, `json`
+- `--shell-logs=<mode>`: Shell command logging: `all`, `errors-only`, `none`
+- `--show-commands=<bool>`: Show executed commands
+- `--show-progress=<bool>`: Show progress indicators
+
+**File Logging:**
+- `--log-file=auto`: Auto-generated timestamped log file (default)
+- `--log-file=<path>`: Custom log file path
+- `--no-file-logs`: Disable file logging
+
+### Use Cases
+
+**Batch Operations:** Use `--quiet` to reduce terminal noise by 90% while maintaining complete audit trails in log files.
+
+**Debugging:** Use `--verbose` with `--log-components=workflow,claude` to focus on specific components.
+
+**CI/CD Integration:** Use `--silent --log-file=ci-run.log --output-format=json` for automation.
+
+**Development:** Use `--shell-logs=all --show-commands=true` to see all command execution.
 
 ## Advanced Workflow Development
 

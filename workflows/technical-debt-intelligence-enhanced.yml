@@ -13,15 +13,15 @@ steps:
     commands:
       - |
         # Use OUTPUT_DIR set by workflow runner (or fall back to default)
-        if [ -z "$OUTPUT_DIR" ]; then
+        if [ -z "$WORKFLOW_OUTPUT_DIR" ]; then
           OUTPUT_DIR=${CLAUDE_OUTPUT_DIR:-${HOME}/technical-debt-analysis}/$(basename $(pwd))_$(date +%Y%m%d_%H%M%S)
-          mkdir -p $OUTPUT_DIR
+          mkdir -p $WORKFLOW_OUTPUT_DIR
         fi
 
         echo "🔍 Analyzing codebase for enhanced technical debt intelligence..."
 
         # Create environment detection report
-        DETECTION_FILE="$OUTPUT_DIR/codebase-analysis.json"
+        DETECTION_FILE="$WORKFLOW_OUTPUT_DIR/codebase-analysis.json"
         echo "{" > $DETECTION_FILE
         echo "  \"analysis_timestamp\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"," >> $DETECTION_FILE
         echo "  \"project_path\": \"$(pwd)\"," >> $DETECTION_FILE
@@ -144,9 +144,9 @@ steps:
         echo "}" >> $DETECTION_FILE
 
         # Create symlink for workflow runner
-        ln -sf $OUTPUT_DIR/codebase-analysis.json codebase-analysis.json
+        ln -sf $WORKFLOW_OUTPUT_DIR/codebase-analysis.json codebase-analysis.json
 
-        echo "✅ Enhanced codebase analysis completed. Results saved to: $OUTPUT_DIR/codebase-analysis.json"
+        echo "✅ Enhanced codebase analysis completed. Results saved to: $WORKFLOW_OUTPUT_DIR/codebase-analysis.json"
 
     outputs:
       - name: "codebase_analysis"
@@ -263,12 +263,12 @@ steps:
       - |
         echo "📊 Running local code quality analysis tools..."
 
-        mkdir -p $OUTPUT_DIR/local_analysis
+        mkdir -p $WORKFLOW_OUTPUT_DIR/local_analysis
 
         # Run basic complexity analysis
         if command -v wc &> /dev/null; then
           echo "Analyzing file size distribution..."
-          find . -name "*.py" -o -name "*.js" -o -name "*.ts" -o -name "*.go" -o -name "*.java" -exec wc -l {} + 2>/dev/null | sort -nr > $OUTPUT_DIR/local_analysis/file-sizes.txt
+          find . -name "*.py" -o -name "*.js" -o -name "*.ts" -o -name "*.go" -o -name "*.java" -exec wc -l {} + 2>/dev/null | sort -nr > $WORKFLOW_OUTPUT_DIR/local_analysis/file-sizes.txt
         fi
 
         # Enhanced code pattern analysis
@@ -292,20 +292,20 @@ steps:
           echo "=== Code Duplication Indicators ==="
           echo "Potential duplicate patterns (simple heuristic):"
           find . -name "*.py" -o -name "*.js" -o -name "*.ts" | xargs grep -h "def \|function \|class " 2>/dev/null | sort | uniq -c | sort -nr | head -10 || echo "No duplicate patterns detected"
-        } > $OUTPUT_DIR/local_analysis/code-patterns.txt
+        } > $WORKFLOW_OUTPUT_DIR/local_analysis/code-patterns.txt
 
         # Enhanced quality metrics
-        QUALITY_METRICS="$OUTPUT_DIR/local_analysis/quality-metrics.json"
+        QUALITY_METRICS="$WORKFLOW_OUTPUT_DIR/local_analysis/quality-metrics.json"
         echo "{" > $QUALITY_METRICS
         echo "  \"analysis_timestamp\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"," >> $QUALITY_METRICS
         echo "  \"local_quality_metrics\": {" >> $QUALITY_METRICS
 
         # Calculate enhanced metrics
-        if [ -f "$OUTPUT_DIR/local_analysis/file-sizes.txt" ]; then
-          AVG_FILE_SIZE=$(awk '{sum+=$1; count++} END {if(count>0) print int(sum/count); else print 0}' $OUTPUT_DIR/local_analysis/file-sizes.txt)
-          MAX_FILE_SIZE=$(head -1 $OUTPUT_DIR/local_analysis/file-sizes.txt | awk '{print $1}')
-          FILES_OVER_500=$(awk '$1 > 500' $OUTPUT_DIR/local_analysis/file-sizes.txt | wc -l | tr -d ' ')
-          FILES_OVER_1000=$(awk '$1 > 1000' $OUTPUT_DIR/local_analysis/file-sizes.txt | wc -l | tr -d ' ')
+        if [ -f "$WORKFLOW_OUTPUT_DIR/local_analysis/file-sizes.txt" ]; then
+          AVG_FILE_SIZE=$(awk '{sum+=$1; count++} END {if(count>0) print int(sum/count); else print 0}' $WORKFLOW_OUTPUT_DIR/local_analysis/file-sizes.txt)
+          MAX_FILE_SIZE=$(head -1 $WORKFLOW_OUTPUT_DIR/local_analysis/file-sizes.txt | awk '{print $1}')
+          FILES_OVER_500=$(awk '$1 > 500' $WORKFLOW_OUTPUT_DIR/local_analysis/file-sizes.txt | wc -l | tr -d ' ')
+          FILES_OVER_1000=$(awk '$1 > 1000' $WORKFLOW_OUTPUT_DIR/local_analysis/file-sizes.txt | wc -l | tr -d ' ')
         else
           AVG_FILE_SIZE=0
           MAX_FILE_SIZE=0
@@ -330,9 +330,9 @@ steps:
         echo "}" >> $QUALITY_METRICS
 
         # Create symlinks for workflow runner
-        ln -sf $OUTPUT_DIR/local_analysis/quality-metrics.json local-quality-metrics.json
-        ln -sf $OUTPUT_DIR/local_analysis/code-patterns.txt local-code-patterns.txt
-        ln -sf $OUTPUT_DIR/local_analysis/file-sizes.txt local-file-sizes.txt
+        ln -sf $WORKFLOW_OUTPUT_DIR/local_analysis/quality-metrics.json local-quality-metrics.json
+        ln -sf $WORKFLOW_OUTPUT_DIR/local_analysis/code-patterns.txt local-code-patterns.txt
+        ln -sf $WORKFLOW_OUTPUT_DIR/local_analysis/file-sizes.txt local-file-sizes.txt
 
         echo "✅ Local code quality analysis completed"
 

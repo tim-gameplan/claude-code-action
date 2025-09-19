@@ -13,15 +13,15 @@ steps:
     commands:
       - |
         # Use OUTPUT_DIR set by workflow runner (or fall back to default)
-        if [ -z "$OUTPUT_DIR" ]; then
+        if [ -z "$WORKFLOW_OUTPUT_DIR" ]; then
           OUTPUT_DIR=${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/$(basename $(pwd))_$(date +%Y%m%d_%H%M%S)
-          mkdir -p $OUTPUT_DIR
+          mkdir -p $WORKFLOW_OUTPUT_DIR
         fi
 
         echo "🔍 Detecting project environment and applicable security tools..."
 
         # Create environment detection report
-        DETECTION_FILE="$OUTPUT_DIR/environment-detection.json"
+        DETECTION_FILE="$WORKFLOW_OUTPUT_DIR/environment-detection.json"
         echo "{" > $DETECTION_FILE
         echo "  \"scan_timestamp\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"," >> $DETECTION_FILE
         echo "  \"project_path\": \"$(pwd)\"," >> $DETECTION_FILE
@@ -101,9 +101,9 @@ steps:
         echo "}" >> $DETECTION_FILE
 
         # Create symlink for workflow runner
-        ln -sf $OUTPUT_DIR/environment-detection.json environment-detection.json
+        ln -sf $WORKFLOW_OUTPUT_DIR/environment-detection.json environment-detection.json
 
-        echo "✅ Environment detection completed. Results saved to: $OUTPUT_DIR/environment-detection.json"
+        echo "✅ Environment detection completed. Results saved to: $WORKFLOW_OUTPUT_DIR/environment-detection.json"
 
     outputs:
       - name: "environment_detection"
@@ -199,49 +199,49 @@ steps:
         echo "🔍 Running universal security scans..."
 
         # Ensure we have the output directory
-        if [ -z "$OUTPUT_DIR" ]; then
+        if [ -z "$WORKFLOW_OUTPUT_DIR" ]; then
           OUTPUT_DIR=${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/$(basename $(pwd))_$(date +%Y%m%d_%H%M%S)
-          mkdir -p $OUTPUT_DIR
+          mkdir -p $WORKFLOW_OUTPUT_DIR
         fi
 
-        mkdir -p $OUTPUT_DIR/raw_scans
+        mkdir -p $WORKFLOW_OUTPUT_DIR/raw_scans
 
         # Run Trivy comprehensive scan
         echo "Running Trivy vulnerability scan..."
-        trivy fs --format json --output $OUTPUT_DIR/raw_scans/trivy-vulnerabilities.json . || echo 'Trivy vulnerability scan completed'
+        trivy fs --format json --output $WORKFLOW_OUTPUT_DIR/raw_scans/trivy-vulnerabilities.json . || echo 'Trivy vulnerability scan completed'
 
         echo "Running Trivy secret scan..."
-        trivy fs --scanners secret --format json --output $OUTPUT_DIR/raw_scans/trivy-secrets.json . || echo 'Trivy secret scan completed'
+        trivy fs --scanners secret --format json --output $WORKFLOW_OUTPUT_DIR/raw_scans/trivy-secrets.json . || echo 'Trivy secret scan completed'
 
         echo "Running Trivy configuration scan..."
-        trivy fs --scanners config --format json --output $OUTPUT_DIR/raw_scans/trivy-config.json . || echo 'Trivy config scan completed'
+        trivy fs --scanners config --format json --output $WORKFLOW_OUTPUT_DIR/raw_scans/trivy-config.json . || echo 'Trivy config scan completed'
 
         # Run GitLeaks
         echo "Running GitLeaks secret detection..."
         if command -v gitleaks &> /dev/null; then
-          gitleaks detect --source . --report-format json --report-path $OUTPUT_DIR/raw_scans/gitleaks-secrets.json --no-git || echo 'GitLeaks scan completed'
+          gitleaks detect --source . --report-format json --report-path $WORKFLOW_OUTPUT_DIR/raw_scans/gitleaks-secrets.json --no-git || echo 'GitLeaks scan completed'
         else
-          echo '{"findings": []}' > $OUTPUT_DIR/raw_scans/gitleaks-secrets.json
+          echo '{"findings": []}' > $WORKFLOW_OUTPUT_DIR/raw_scans/gitleaks-secrets.json
           echo "⚠️  GitLeaks not available, skipping"
         fi
 
         # Run Semgrep
         echo "Running Semgrep SAST analysis..."
         if command -v semgrep &> /dev/null; then
-          semgrep --config=auto --json --output $OUTPUT_DIR/raw_scans/semgrep-sast.json . || echo 'Semgrep scan completed'
+          semgrep --config=auto --json --output $WORKFLOW_OUTPUT_DIR/raw_scans/semgrep-sast.json . || echo 'Semgrep scan completed'
         else
-          echo '{"results": []}' > $OUTPUT_DIR/raw_scans/semgrep-sast.json
+          echo '{"results": []}' > $WORKFLOW_OUTPUT_DIR/raw_scans/semgrep-sast.json
           echo "⚠️  Semgrep not available, skipping"
         fi
 
         # Create symlinks for workflow runner
-        ln -sf $OUTPUT_DIR/raw_scans/trivy-vulnerabilities.json trivy-vulnerabilities.json
-        ln -sf $OUTPUT_DIR/raw_scans/trivy-secrets.json trivy-secrets.json
-        ln -sf $OUTPUT_DIR/raw_scans/trivy-config.json trivy-config.json
-        ln -sf $OUTPUT_DIR/raw_scans/gitleaks-secrets.json gitleaks-secrets.json
-        ln -sf $OUTPUT_DIR/raw_scans/semgrep-sast.json semgrep-sast.json
+        ln -sf $WORKFLOW_OUTPUT_DIR/raw_scans/trivy-vulnerabilities.json trivy-vulnerabilities.json
+        ln -sf $WORKFLOW_OUTPUT_DIR/raw_scans/trivy-secrets.json trivy-secrets.json
+        ln -sf $WORKFLOW_OUTPUT_DIR/raw_scans/trivy-config.json trivy-config.json
+        ln -sf $WORKFLOW_OUTPUT_DIR/raw_scans/gitleaks-secrets.json gitleaks-secrets.json
+        ln -sf $WORKFLOW_OUTPUT_DIR/raw_scans/semgrep-sast.json semgrep-sast.json
 
-        echo "✅ Universal security scans completed. Results saved to: $OUTPUT_DIR/raw_scans/"
+        echo "✅ Universal security scans completed. Results saved to: $WORKFLOW_OUTPUT_DIR/raw_scans/"
 
     outputs:
       - name: "trivy_vulnerabilities"
@@ -267,7 +267,7 @@ steps:
       - |
         echo "🔍 Running language-specific security scans..."
 
-        mkdir -p $OUTPUT_DIR/raw_scans
+        mkdir -p $WORKFLOW_OUTPUT_DIR/raw_scans
 
         # Check environment detection for applicable tools
         if [ -f environment-detection.json ]; then
@@ -279,21 +279,21 @@ steps:
             # Bandit for Python SAST
             if command -v bandit &> /dev/null; then
               echo "Running Bandit Python security analysis..."
-              bandit -r . -f json -o $OUTPUT_DIR/raw_scans/bandit-python.json || echo 'Bandit scan completed'
+              bandit -r . -f json -o $WORKFLOW_OUTPUT_DIR/raw_scans/bandit-python.json || echo 'Bandit scan completed'
             else
-              echo '{"results": []}' > $OUTPUT_DIR/raw_scans/bandit-python.json
+              echo '{"results": []}' > $WORKFLOW_OUTPUT_DIR/raw_scans/bandit-python.json
             fi
 
             # Safety for Python dependency security
             if command -v safety &> /dev/null && [ -f requirements.txt ]; then
               echo "Running Safety Python dependency check..."
-              safety check --json --output $OUTPUT_DIR/raw_scans/safety-python.json || echo 'Safety scan completed'
+              safety check --json --output $WORKFLOW_OUTPUT_DIR/raw_scans/safety-python.json || echo 'Safety scan completed'
             else
-              echo '{"vulnerabilities": []}' > $OUTPUT_DIR/raw_scans/safety-python.json
+              echo '{"vulnerabilities": []}' > $WORKFLOW_OUTPUT_DIR/raw_scans/safety-python.json
             fi
           else
-            echo '{"results": []}' > $OUTPUT_DIR/raw_scans/bandit-python.json
-            echo '{"vulnerabilities": []}' > $OUTPUT_DIR/raw_scans/safety-python.json
+            echo '{"results": []}' > $WORKFLOW_OUTPUT_DIR/raw_scans/bandit-python.json
+            echo '{"vulnerabilities": []}' > $WORKFLOW_OUTPUT_DIR/raw_scans/safety-python.json
           fi
 
           # JavaScript/TypeScript security scans
@@ -303,12 +303,12 @@ steps:
             # npm audit if package.json exists
             if [ -f package.json ] && command -v npm &> /dev/null; then
               echo "Running npm audit..."
-              npm audit --json > $OUTPUT_DIR/raw_scans/npm-audit.json 2>/dev/null || echo '{"vulnerabilities": {}}' > $OUTPUT_DIR/raw_scans/npm-audit.json
+              npm audit --json > $WORKFLOW_OUTPUT_DIR/raw_scans/npm-audit.json 2>/dev/null || echo '{"vulnerabilities": {}}' > $WORKFLOW_OUTPUT_DIR/raw_scans/npm-audit.json
             else
-              echo '{"vulnerabilities": {}}' > $OUTPUT_DIR/raw_scans/npm-audit.json
+              echo '{"vulnerabilities": {}}' > $WORKFLOW_OUTPUT_DIR/raw_scans/npm-audit.json
             fi
           else
-            echo '{"vulnerabilities": {}}' > $OUTPUT_DIR/raw_scans/npm-audit.json
+            echo '{"vulnerabilities": {}}' > $WORKFLOW_OUTPUT_DIR/raw_scans/npm-audit.json
           fi
 
           # Go security scans
@@ -316,12 +316,12 @@ steps:
             echo "Running Go security scans..."
             if command -v gosec &> /dev/null; then
               echo "Running gosec Go security analysis..."
-              gosec -fmt json -out $OUTPUT_DIR/raw_scans/gosec-go.json ./... || echo 'Gosec scan completed'
+              gosec -fmt json -out $WORKFLOW_OUTPUT_DIR/raw_scans/gosec-go.json ./... || echo 'Gosec scan completed'
             else
-              echo '{"Issues": []}' > $OUTPUT_DIR/raw_scans/gosec-go.json
+              echo '{"Issues": []}' > $WORKFLOW_OUTPUT_DIR/raw_scans/gosec-go.json
             fi
           else
-            echo '{"Issues": []}' > $OUTPUT_DIR/raw_scans/gosec-go.json
+            echo '{"Issues": []}' > $WORKFLOW_OUTPUT_DIR/raw_scans/gosec-go.json
           fi
 
           # Ruby security scans
@@ -329,29 +329,29 @@ steps:
             echo "Running Ruby security scans..."
             if command -v brakeman &> /dev/null; then
               echo "Running Brakeman Ruby security analysis..."
-              brakeman -f json -o $OUTPUT_DIR/raw_scans/brakeman-ruby.json || echo 'Brakeman scan completed'
+              brakeman -f json -o $WORKFLOW_OUTPUT_DIR/raw_scans/brakeman-ruby.json || echo 'Brakeman scan completed'
             else
-              echo '{"warnings": []}' > $OUTPUT_DIR/raw_scans/brakeman-ruby.json
+              echo '{"warnings": []}' > $WORKFLOW_OUTPUT_DIR/raw_scans/brakeman-ruby.json
             fi
           else
-            echo '{"warnings": []}' > $OUTPUT_DIR/raw_scans/brakeman-ruby.json
+            echo '{"warnings": []}' > $WORKFLOW_OUTPUT_DIR/raw_scans/brakeman-ruby.json
           fi
 
         else
           echo "⚠️  Environment detection file not found, skipping language-specific scans"
-          echo '{"results": []}' > $OUTPUT_DIR/raw_scans/bandit-python.json
-          echo '{"vulnerabilities": []}' > $OUTPUT_DIR/raw_scans/safety-python.json
-          echo '{"vulnerabilities": {}}' > $OUTPUT_DIR/raw_scans/npm-audit.json
-          echo '{"Issues": []}' > $OUTPUT_DIR/raw_scans/gosec-go.json
-          echo '{"warnings": []}' > $OUTPUT_DIR/raw_scans/brakeman-ruby.json
+          echo '{"results": []}' > $WORKFLOW_OUTPUT_DIR/raw_scans/bandit-python.json
+          echo '{"vulnerabilities": []}' > $WORKFLOW_OUTPUT_DIR/raw_scans/safety-python.json
+          echo '{"vulnerabilities": {}}' > $WORKFLOW_OUTPUT_DIR/raw_scans/npm-audit.json
+          echo '{"Issues": []}' > $WORKFLOW_OUTPUT_DIR/raw_scans/gosec-go.json
+          echo '{"warnings": []}' > $WORKFLOW_OUTPUT_DIR/raw_scans/brakeman-ruby.json
         fi
 
         # Create symlinks for workflow runner
-        ln -sf $OUTPUT_DIR/raw_scans/bandit-python.json bandit-python.json
-        ln -sf $OUTPUT_DIR/raw_scans/safety-python.json safety-python.json
-        ln -sf $OUTPUT_DIR/raw_scans/npm-audit.json npm-audit.json
-        ln -sf $OUTPUT_DIR/raw_scans/gosec-go.json gosec-go.json
-        ln -sf $OUTPUT_DIR/raw_scans/brakeman-ruby.json brakeman-ruby.json
+        ln -sf $WORKFLOW_OUTPUT_DIR/raw_scans/bandit-python.json bandit-python.json
+        ln -sf $WORKFLOW_OUTPUT_DIR/raw_scans/safety-python.json safety-python.json
+        ln -sf $WORKFLOW_OUTPUT_DIR/raw_scans/npm-audit.json npm-audit.json
+        ln -sf $WORKFLOW_OUTPUT_DIR/raw_scans/gosec-go.json gosec-go.json
+        ln -sf $WORKFLOW_OUTPUT_DIR/raw_scans/brakeman-ruby.json brakeman-ruby.json
 
         echo "✅ Language-specific security scans completed"
 

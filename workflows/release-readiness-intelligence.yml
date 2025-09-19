@@ -12,16 +12,17 @@ steps:
     description: "Analyze git commit history and change patterns for risk assessment"
     commands:
       - |
-        # Use OUTPUT_DIR set by workflow runner (or fall back to default)
-        if [ -z "$OUTPUT_DIR" ]; then
-          OUTPUT_DIR=${CLAUDE_OUTPUT_DIR:-${HOME}/release-readiness-analysis}/$(basename $(pwd))_$(date +%Y%m%d_%H%M%S)
-          mkdir -p $OUTPUT_DIR
+        # Use WORKFLOW_OUTPUT_DIR set by workflow runner (or fall back to default)
+        if [ -z "$WORKFLOW_OUTPUT_DIR" ]; then
+          WORKFLOW_OUTPUT_DIR=${CLAUDE_OUTPUT_DIR:-${HOME}/release-readiness-analysis}/$(basename $(pwd))_$(date +%Y%m%d_%H%M%S)
+          mkdir -p "$WORKFLOW_OUTPUT_DIR" || { echo 'Error: Failed to create output directory'; exit 1; }
         fi
+        if [ ! -d "$WORKFLOW_OUTPUT_DIR" ]; then echo 'Error: Output directory does not exist'; exit 1; fi
 
         echo "🔍 Analyzing git history for release readiness assessment..."
 
         # Create git analysis report
-        GIT_ANALYSIS="$OUTPUT_DIR/git-analysis.json"
+        GIT_ANALYSIS="$WORKFLOW_OUTPUT_DIR/git-analysis.json"
         echo "{" > $GIT_ANALYSIS
         echo "  \"analysis_timestamp\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"," >> $GIT_ANALYSIS
         echo "  \"repository_path\": \"$(pwd)\"," >> $GIT_ANALYSIS
@@ -144,9 +145,9 @@ steps:
         echo "}" >> $GIT_ANALYSIS
 
         # Create symlink for workflow runner
-        ln -sf $OUTPUT_DIR/git-analysis.json git-analysis.json
+        ln -sf $WORKFLOW_OUTPUT_DIR/git-analysis.json git-analysis.json
 
-        echo "✅ Git history analysis completed. Results saved to: $OUTPUT_DIR/git-analysis.json"
+        echo "✅ Git history analysis completed. Results saved to: $WORKFLOW_OUTPUT_DIR/git-analysis.json"
 
     outputs:
       - name: "git_analysis"
@@ -160,10 +161,10 @@ steps:
       - |
         echo "📊 Analyzing CI/CD metrics and pipeline health..."
 
-        mkdir -p $OUTPUT_DIR/ci_analysis
+        mkdir -p "$WORKFLOW_OUTPUT_DIR/ci_analysis" || { echo 'Error: Failed to create ci_analysis directory'; exit 1; }
 
         # Create CI/CD analysis report
-        CI_ANALYSIS="$OUTPUT_DIR/ci_analysis/ci-metrics.json"
+        CI_ANALYSIS="$WORKFLOW_OUTPUT_DIR/ci_analysis/ci-metrics.json"
         echo "{" > $CI_ANALYSIS
         echo "  \"analysis_timestamp\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"," >> $CI_ANALYSIS
 
@@ -223,7 +224,7 @@ steps:
         echo "}" >> $CI_ANALYSIS
 
         # Create symlink for workflow runner
-        ln -sf $OUTPUT_DIR/ci_analysis/ci-metrics.json ci-metrics.json
+        ln -sf $WORKFLOW_OUTPUT_DIR/ci_analysis/ci-metrics.json ci-metrics.json
 
         echo "✅ CI/CD metrics analysis completed"
 
@@ -402,8 +403,8 @@ steps:
 
     outputs:
       - name: "readiness_assessment"
-        format: "html"
-        file: "deployment-readiness-assessment.html"
+        format: "markdown"
+        file: "deployment-readiness-assessment.md"
 
   - name: "generate_deployment_decision"
     type: "claude"
@@ -472,8 +473,49 @@ steps:
 
     outputs:
       - name: "deployment_decision"
+        format: "markdown"
+        file: "deployment-decision-summary.md"
+
+  - name: "generate_html_dashboard"
+    type: "shell"
+    description: "Convert markdown reports to professional HTML dashboard"
+    commands:
+      - |
+        # Use WORKFLOW_OUTPUT_DIR set by workflow runner
+        REPORT_DIR=${WORKFLOW_OUTPUT_DIR:-${CLAUDE_OUTPUT_DIR:-${HOME}/release-readiness-analysis}/$(basename $(pwd))_$(date +%Y%m%d_%H%M%S)}
+
+        # Find the universal HTML generator script - check multiple possible locations
+        SCRIPT_PATH=""
+        for path in \
+          "/Users/tim/gameplan.ai/claude-github/claude-code-action/scripts/generate-universal-html-report.js" \
+          "scripts/generate-universal-html-report.js" \
+          "../claude-code-action/scripts/generate-universal-html-report.js"; do
+          if [ -f "$path" ]; then
+            SCRIPT_PATH="$path"
+            break
+          fi
+        done
+
+        # Generate HTML dashboard using the universal generator
+        if [ -n "$SCRIPT_PATH" ]; then
+          node "$SCRIPT_PATH" "$REPORT_DIR" "$REPORT_DIR/release-readiness-dashboard.html" "release-readiness"
+          echo "✅ HTML dashboard generated at: $REPORT_DIR/release-readiness-dashboard.html"
+
+          # Also create a copy in the project directory for easy access
+          cp "$REPORT_DIR/release-readiness-dashboard.html" "./release-readiness-dashboard.html"
+          echo "📋 HTML dashboard also available at: ./release-readiness-dashboard.html"
+        else
+          echo "⚠️  HTML generator script not found, skipping HTML dashboard generation"
+          echo "Searched paths:"
+          echo "  - /Users/tim/gameplan.ai/claude-github/claude-code-action/scripts/generate-html-security-report.js"
+          echo "  - scripts/generate-html-security-report.js"
+          echo "  - ../claude-code-action/scripts/generate-html-security-report.js"
+        fi
+
+    outputs:
+      - name: "html_dashboard"
         format: "html"
-        file: "deployment-decision-summary.html"
+        file: "release-readiness-dashboard.html"
 
 # Scheduling and triggers
 triggers:

@@ -21,22 +21,23 @@ steps:
     type: "shell"
     description: "Run focused Trivy scan on most critical areas"
     commands:
-      # Use OUTPUT_DIR set by workflow runner (or fall back to default)
-      - "if [ -z \"$OUTPUT_DIR\" ]; then OUTPUT_DIR=${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/$(basename $(pwd))_$(date +%Y%m%d_%H%M%S); mkdir -p $OUTPUT_DIR; fi"
+      # Use WORKFLOW_OUTPUT_DIR set by workflow runner (or fall back to default)
+      - "if [ -z \"$WORKFLOW_OUTPUT_DIR\" ]; then WORKFLOW_OUTPUT_DIR=${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/$(basename $(pwd))_$(date +%Y%m%d_%H%M%S); mkdir -p \"$WORKFLOW_OUTPUT_DIR\" || { echo 'Error: Failed to create output directory'; exit 1; }; fi"
+      - "if [ ! -d \"$WORKFLOW_OUTPUT_DIR\" ]; then echo 'Error: Output directory does not exist'; exit 1; fi"
 
       # Quick vulnerability scan (most critical only)
-      - "trivy fs --severity CRITICAL,HIGH --format json --output $OUTPUT_DIR/trivy-critical.json . || echo 'Critical scan completed'"
+      - "trivy fs --severity CRITICAL,HIGH --format json --output \"$WORKFLOW_OUTPUT_DIR/trivy-critical.json\" . || echo 'Critical scan completed'"
 
       # Quick secret scan
-      - "trivy fs --scanners secret --format json --output $OUTPUT_DIR/trivy-secrets.json . || echo 'Secret scan completed'"
+      - "trivy fs --scanners secret --format json --output \"$WORKFLOW_OUTPUT_DIR/trivy-secrets.json\" . || echo 'Secret scan completed'"
 
       # Generate readable summary
-      - "trivy fs --severity CRITICAL,HIGH --format table > $OUTPUT_DIR/trivy-summary.txt || echo 'Summary generated'"
+      - "trivy fs --severity CRITICAL,HIGH --format table > \"$WORKFLOW_OUTPUT_DIR/trivy-summary.txt\" || echo 'Summary generated'"
 
       # Show quick stats
-      - "echo 'Scan completed at: '$(date) > $OUTPUT_DIR/trivy-stats.txt"
-      - "echo 'Critical/High vulnerabilities: '$(cat $OUTPUT_DIR/trivy-critical.json | grep -o '\"Severity\":\"\\(CRITICAL\\|HIGH\\)\"' | wc -l) >> $OUTPUT_DIR/trivy-stats.txt"
-      - "echo 'Secrets found: '$(cat $OUTPUT_DIR/trivy-secrets.json | grep -o '\"RuleID\":' | wc -l) >> $OUTPUT_DIR/trivy-stats.txt"
+      - "echo 'Scan completed at: '$(date) > \"$WORKFLOW_OUTPUT_DIR/trivy-stats.txt\""
+      - "echo 'Critical/High vulnerabilities: '$(cat \"$WORKFLOW_OUTPUT_DIR/trivy-critical.json\" | grep -o '\"Severity\":\"\\(CRITICAL\\|HIGH\\)\"' | wc -l) >> \"$WORKFLOW_OUTPUT_DIR/trivy-stats.txt\""
+      - "echo 'Secrets found: '$(cat \"$WORKFLOW_OUTPUT_DIR/trivy-secrets.json\" | grep -o '\"RuleID\":' | wc -l) >> \"$WORKFLOW_OUTPUT_DIR/trivy-stats.txt\""
 
     outputs:
       - name: "critical_vulns"

@@ -20,9 +20,9 @@ steps:
     commands:
       - |
         # Use OUTPUT_DIR set by workflow runner (or fall back to default)
-        if [ -z "$OUTPUT_DIR" ]; then
+        if [ -z "$WORKFLOW_OUTPUT_DIR" ]; then
           OUTPUT_DIR=${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/$(basename $(pwd))_$(date +%Y%m%d_%H%M%S)
-          mkdir -p $OUTPUT_DIR
+          mkdir -p $WORKFLOW_OUTPUT_DIR
         fi
 
         # Install Trivy if not available
@@ -35,32 +35,32 @@ steps:
         echo "🔍 Starting comprehensive security scan..."
 
         # Scan for vulnerabilities with fix information
-        trivy fs --format json --output $OUTPUT_DIR/vulnerabilities.json . || echo 'Vulnerability scan completed'
+        trivy fs --format json --output $WORKFLOW_OUTPUT_DIR/vulnerabilities.json . || echo 'Vulnerability scan completed'
 
         # Scan for secrets
-        trivy fs --scanners secret --format json --output $OUTPUT_DIR/secrets.json . || echo 'Secret scan completed'
+        trivy fs --scanners secret --format json --output $WORKFLOW_OUTPUT_DIR/secrets.json . || echo 'Secret scan completed'
 
         # Scan for misconfigurations
-        trivy fs --scanners config --format json --output $OUTPUT_DIR/misconfigurations.json . || echo 'Config scan completed'
+        trivy fs --scanners config --format json --output $WORKFLOW_OUTPUT_DIR/misconfigurations.json . || echo 'Config scan completed'
 
         # Scan dependencies specifically for package files
         for pkg_file in package.json requirements.txt Cargo.toml go.mod pom.xml; do
           if [ -f "$pkg_file" ]; then
             echo "📦 Scanning $pkg_file for fixable vulnerabilities..."
-            trivy fs --format json --output $OUTPUT_DIR/deps-${pkg_file}.json $pkg_file || echo "$pkg_file scan completed"
+            trivy fs --format json --output $WORKFLOW_OUTPUT_DIR/deps-${pkg_file}.json $pkg_file || echo "$pkg_file scan completed"
           fi
         done
 
         # Generate human-readable reports
-        trivy fs --format table --output $OUTPUT_DIR/vulnerability-summary.txt . || echo 'Summary generated'
+        trivy fs --format table --output $WORKFLOW_OUTPUT_DIR/vulnerability-summary.txt . || echo 'Summary generated'
 
         # Create symlinks for workflow runner
-        ln -sf $OUTPUT_DIR/vulnerabilities.json vulnerabilities.json
-        ln -sf $OUTPUT_DIR/secrets.json secrets.json
-        ln -sf $OUTPUT_DIR/misconfigurations.json misconfigurations.json
-        ln -sf $OUTPUT_DIR/vulnerability-summary.txt vulnerability-summary.txt
+        ln -sf $WORKFLOW_OUTPUT_DIR/vulnerabilities.json vulnerabilities.json
+        ln -sf $WORKFLOW_OUTPUT_DIR/secrets.json secrets.json
+        ln -sf $WORKFLOW_OUTPUT_DIR/misconfigurations.json misconfigurations.json
+        ln -sf $WORKFLOW_OUTPUT_DIR/vulnerability-summary.txt vulnerability-summary.txt
 
-        echo "✅ Security scan completed. Results saved to: $OUTPUT_DIR"
+        echo "✅ Security scan completed. Results saved to: $WORKFLOW_OUTPUT_DIR"
 
     outputs:
       - name: "vulnerabilities"
@@ -153,7 +153,7 @@ steps:
       - |
         if [ "${AUTOFIX_BACKUP:-true}" = "true" ]; then
           OUTPUT_DIR=${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/$(basename $(pwd))_$(date +%Y%m%d_%H%M%S)
-          BACKUP_DIR="$OUTPUT_DIR/backup-$(date +%Y%m%d_%H%M%S)"
+          BACKUP_DIR="$WORKFLOW_OUTPUT_DIR/backup-$(date +%Y%m%d_%H%M%S)"
           mkdir -p "$BACKUP_DIR"
 
           echo "📦 Creating backup before applying fixes..."
@@ -267,12 +267,12 @@ steps:
         echo "🔍 Verifying that security fixes were effective..."
 
         # Re-run Trivy scan to check if issues were resolved
-        trivy fs --format json --output $OUTPUT_DIR/post-fix-scan.json . || echo 'Post-fix scan completed'
-        trivy fs --format table --output $OUTPUT_DIR/post-fix-summary.txt . || echo 'Post-fix summary generated'
+        trivy fs --format json --output $WORKFLOW_OUTPUT_DIR/post-fix-scan.json . || echo 'Post-fix scan completed'
+        trivy fs --format table --output $WORKFLOW_OUTPUT_DIR/post-fix-summary.txt . || echo 'Post-fix summary generated'
 
         # Create symlinks for workflow runner
-        ln -sf $OUTPUT_DIR/post-fix-scan.json post-fix-scan.json
-        ln -sf $OUTPUT_DIR/post-fix-summary.txt post-fix-summary.txt
+        ln -sf $WORKFLOW_OUTPUT_DIR/post-fix-scan.json post-fix-scan.json
+        ln -sf $WORKFLOW_OUTPUT_DIR/post-fix-summary.txt post-fix-summary.txt
 
         echo "✅ Post-fix verification completed"
 

@@ -152,7 +152,7 @@ steps:
 
 triggers:
   schedule:
-    - cron: "0 17 * * 5"  # Friday at 5 PM
+    - cron: "0 17 * * 5" # Friday at 5 PM
 
   manual: true
 

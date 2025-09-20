@@ -4,7 +4,7 @@
 # Global auto-fix settings
 global:
   enabled: true
-  mode: "safe"  # safe, aggressive, audit-only
+  mode: "safe" # safe, aggressive, audit-only
   max_fixes_per_run: 10
   create_backup: true
   require_confirmation: false
@@ -13,8 +13,8 @@ global:
 dependency_fixes:
   enabled: true
   allowed_update_types:
-    - "patch"      # 1.2.3 → 1.2.4 (always safe)
-    - "minor"      # 1.2.x → 1.3.x (safe in most cases)
+    - "patch" # 1.2.3 → 1.2.4 (always safe)
+    - "minor" # 1.2.x → 1.3.x (safe in most cases)
     # - "major"    # 1.x → 2.x (disabled by default)
 
   package_managers:
@@ -123,21 +123,21 @@ iac_fixes:
 # Safety mechanisms
 safety:
   validation_checks:
-    - "syntax_validation"     # Ensure files remain valid after changes
+    - "syntax_validation" # Ensure files remain valid after changes
     - "dependency_resolution" # Check that dependencies can be resolved
-    - "basic_functionality"   # Run basic tests if available
+    - "basic_functionality" # Run basic tests if available
 
   rollback:
     enabled: true
     methods:
-      - "git_stash"           # Git stash before changes
-      - "file_backup"         # Copy files to backup directory
+      - "git_stash" # Git stash before changes
+      - "file_backup" # Copy files to backup directory
       - "package_lock_backup" # Backup lock files specifically
 
   limits:
-    max_file_changes: 20      # Maximum files to modify in one run
+    max_file_changes: 20 # Maximum files to modify in one run
     max_dependency_updates: 15 # Maximum packages to update
-    timeout_per_fix: 300      # 5 minutes per individual fix
+    timeout_per_fix: 300 # 5 minutes per individual fix
 
 # Reporting and notifications
 reporting:
@@ -155,7 +155,7 @@ reporting:
 # Integration settings
 integrations:
   github:
-    create_pull_request: false  # Set to true to auto-create PRs
+    create_pull_request: false # Set to true to auto-create PRs
     pr_title_template: "🔒 Auto-fix security vulnerabilities"
     pr_body_template: |
       ## Security Auto-Fix Summary
@@ -196,4 +196,5 @@ environments:
       allowed_update_types: ["patch"]
     safety:
       require_confirmation: true
-      validation_checks: ["syntax_validation", "dependency_resolution", "basic_functionality"]
+      validation_checks:
+        ["syntax_validation", "dependency_resolution", "basic_functionality"]

@@ -1,0 +1,321 @@
+name: "Trivy Quick Security Scan (Enhanced)"
+description: "Fast Trivy security scan with AI analysis using declarative file management"
+version: "1.0"
+
+# Enhanced file management configuration
+file_management:
+  strategy: "structured"
+  base_path: "${OUTPUT_DIR}"
+
+  # Define custom categories for this workflow
+  categories:
+    security_scans:
+      path: "scans/"
+      retention: "7d"
+      formats: ["json", "xml"]
+      compression: true
+      backup: false
+      cleanup: true
+
+    security_analysis:
+      path: "analysis/"
+      retention: "30d"
+      formats: ["markdown", "html"]
+      compression: false
+      backup: true
+      cleanup: false
+
+    execution_logs:
+      path: "logs/"
+      retention: "1d"
+      formats: ["txt", "log"]
+      compression: true
+      backup: false
+      cleanup: true
+
+    summary_reports:
+      path: "reports/"
+      retention: "90d"
+      formats: ["txt", "html"]
+      compression: false
+      backup: true
+      cleanup: false
+
+  # Path template for this workflow
+  path_templates:
+    structured: "${base_path}/${category}/${workflow_name}/${date}_${time}/"
+
+  # Lifecycle management
+  cleanup:
+    auto_cleanup: true
+    policies:
+      - category: "execution_logs"
+        retention: "1d"
+        action: "delete"
+      - category: "security_scans"
+        retention: "7d"
+        action: "compress"
+
+  # Symlink management
+  symlinks:
+    create_latest: true
+    create_named: ["current", "last-scan"]
+    cleanup_broken: true
+
+  # Metadata configuration
+  metadata:
+    generate_manifest: true
+    include_checksums: true
+    track_dependencies: true
+
+config:
+  timeout: 300 # 5 minutes for quick scan
+  retry_attempts: 1
+
+steps:
+  - name: "install_trivy"
+    type: "shell"
+    description: "Install Trivy scanner"
+
+    # File outputs for installation step
+    file_outputs:
+      - name: "trivy-install.log"
+        category: "execution_logs"
+        description: "Trivy installation log"
+        format: "txt"
+        required: false
+        validation:
+          min_size: 10
+          max_size: "1MB"
+
+    commands:
+      # Check if Trivy is already installed
+      - "if ! command -v trivy &> /dev/null; then echo 'Installing Trivy...' | tee \"${WF_OUTPUT_TRIVY_INSTALL_LOG}\"; curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /tmp/trivy 2>&1 | tee -a \"${WF_OUTPUT_TRIVY_INSTALL_LOG}\"; export PATH=$PATH:/tmp/trivy; else echo 'Trivy already installed' | tee \"${WF_OUTPUT_TRIVY_INSTALL_LOG}\"; fi"
+
+      # Verify installation
+      - "trivy version || /tmp/trivy/trivy version"
+
+  - name: "trivy_quick_scan"
+    type: "shell"
+    description: "Run focused Trivy scan on most critical areas"
+
+    # Declarative file outputs
+    file_outputs:
+      - name: "trivy-critical.json"
+        category: "security_scans"
+        description: "Critical and high severity vulnerabilities"
+        format: "json"
+        required: true
+        validation:
+          min_size: 50
+          max_size: "50MB"
+          format_check: true
+
+      - name: "trivy-secrets.json"
+        category: "security_scans"
+        description: "Secret scan results"
+        format: "json"
+        required: true
+        validation:
+          min_size: 50
+          max_size: "10MB"
+          format_check: true
+
+      - name: "trivy-summary.txt"
+        category: "summary_reports"
+        description: "Human-readable vulnerability summary"
+        format: "txt"
+        required: true
+        validation:
+          min_size: 100
+          max_size: "1MB"
+
+      - name: "trivy-stats.txt"
+        category: "summary_reports"
+        description: "Scan statistics and metrics"
+        format: "txt"
+        required: true
+        validation:
+          min_size: 50
+          max_size: "10KB"
+
+      - name: "scan-execution.log"
+        category: "execution_logs"
+        description: "Detailed scan execution log"
+        format: "log"
+        required: false
+        validation:
+          max_size: "5MB"
+
+    commands:
+      # Ensure all output directories exist and log execution
+      - 'echo "Starting Trivy security scan at $(date)" | tee "${WF_OUTPUT_SCAN_EXECUTION_LOG}"'
+
+      # Quick vulnerability scan (most critical only)
+      - 'echo "Running critical vulnerability scan..." | tee -a "${WF_OUTPUT_SCAN_EXECUTION_LOG}"'
+      - 'trivy fs --severity CRITICAL,HIGH --format json --output "${WF_OUTPUT_TRIVY_CRITICAL_JSON}" . 2>&1 | tee -a "${WF_OUTPUT_SCAN_EXECUTION_LOG}" || echo "Critical scan completed with warnings"'
+
+      # Quick secret scan
+      - 'echo "Running secret scan..." | tee -a "${WF_OUTPUT_SCAN_EXECUTION_LOG}"'
+      - 'trivy fs --scanners secret --format json --output "${WF_OUTPUT_TRIVY_SECRETS_JSON}" . 2>&1 | tee -a "${WF_OUTPUT_SCAN_EXECUTION_LOG}" || echo "Secret scan completed"'
+
+      # Generate readable summary
+      - 'echo "Generating summary report..." | tee -a "${WF_OUTPUT_SCAN_EXECUTION_LOG}"'
+      - 'trivy fs --severity CRITICAL,HIGH --format table > "${WF_OUTPUT_TRIVY_SUMMARY_TXT}" 2>&1 || echo "Summary generated"'
+
+      # Generate statistics
+      - 'echo "Generating scan statistics..." | tee -a "${WF_OUTPUT_SCAN_EXECUTION_LOG}"'
+      - 'echo "Scan completed at: $(date)" > "${WF_OUTPUT_TRIVY_STATS_TXT}"'
+      - "echo 'Critical/High vulnerabilities: '$(cat \"${WF_OUTPUT_TRIVY_CRITICAL_JSON}\" | grep -o '\"Severity\":\"\\(CRITICAL\\|HIGH\\)\"' | wc -l) >> \"${WF_OUTPUT_TRIVY_STATS_TXT}\""
+      - 'echo "Secrets found: $(cat \"${WF_OUTPUT_TRIVY_SECRETS_JSON}\" | grep -o ''"RuleID":'' | wc -l)" >> "${WF_OUTPUT_TRIVY_STATS_TXT}"'
+      - 'echo "Scan completed successfully" | tee -a "${WF_OUTPUT_SCAN_EXECUTION_LOG}"'
+
+  - name: "analyze_critical_findings"
+    type: "claude"
+    description: "AI analysis of critical Trivy findings"
+
+    # Input dependencies from previous step
+    file_inputs:
+      - step: "trivy_quick_scan"
+        file: "trivy-critical.json"
+        variable: "CRITICAL_VULNS_FILE"
+        required: true
+
+      - step: "trivy_quick_scan"
+        file: "trivy-secrets.json"
+        variable: "SECRETS_FILE"
+        required: true
+
+      - step: "trivy_quick_scan"
+        file: "trivy-stats.txt"
+        variable: "SCAN_STATS_FILE"
+        required: false
+
+    # Output specification
+    file_outputs:
+      - name: "trivy-critical-analysis.md"
+        category: "security_analysis"
+        description: "AI-generated security analysis and recommendations"
+        format: "markdown"
+        required: true
+        validation:
+          min_size: 1000
+          max_size: "1MB"
+          format_check: true
+
+      - name: "security-summary.html"
+        category: "summary_reports"
+        description: "Executive security summary in HTML format"
+        format: "html"
+        required: false
+        validation:
+          min_size: 500
+          max_size: "5MB"
+          format_check: true
+
+    prompt: |
+      Analyze the Trivy security scan results focusing on CRITICAL and HIGH severity findings:
+
+      ## Analysis Tasks:
+
+      1. **Critical Vulnerability Assessment**
+         - Review all CRITICAL and HIGH severity vulnerabilities from: ${CRITICAL_VULNS_FILE}
+         - Identify the most exploitable and impactful issues
+         - Assess immediate risk to the application
+
+      2. **Secret Detection Review**
+         - Analyze any secrets or credentials found in: ${SECRETS_FILE}
+         - Determine if they are real secrets or false positives
+         - Assess the risk level of any exposed secrets
+
+      3. **Scan Statistics Analysis**
+         - Review scan metrics from: ${SCAN_STATS_FILE}
+         - Provide context on scan coverage and completeness
+
+      4. **Immediate Action Items**
+         - List the top 3 most critical issues that need fixing today
+         - Provide specific remediation steps for each
+         - Estimate fix complexity (Easy/Medium/Hard)
+
+      5. **Quick Wins**
+         - Identify vulnerabilities that can be fixed quickly
+         - Suggest simple configuration changes
+         - Recommend immediate protective measures
+
+      ## Output Format:
+
+      Create a comprehensive security analysis in markdown format that includes:
+
+      ### 🚨 Critical Security Alert
+      - Overall risk level: [Low/Medium/High/Critical]
+      - Action required: [None/Monitor/Fix Soon/Fix Immediately]
+
+      ### 🔥 Top 3 Critical Issues
+      For each issue:
+      - **Vulnerability**: CVE or issue description
+      - **Risk**: Why this is dangerous
+      - **Fix**: Specific steps to resolve
+      - **Effort**: Time estimate to fix
+
+      ### 🛡️ Quick Security Wins
+      - List of easy fixes that provide immediate security improvement
+
+      ### 📊 Scan Summary
+      - Total vulnerabilities found
+      - Breakdown by severity
+      - Secrets analysis results
+      - Scan coverage and limitations
+
+      ### 🔧 Detailed Recommendations
+      - Comprehensive remediation plan
+      - Priority order for fixes
+      - Long-term security improvements
+
+      Keep the analysis focused, actionable, and suitable for immediate decision-making.
+
+    tools:
+      allowed: ["Read", "Grep"]
+
+# Enhanced triggers and notifications
+triggers:
+  manual: true
+
+  # Schedule-based triggers
+  schedule:
+    - cron: "0 2 * * *"  # Daily at 2 AM
+      description: "Daily security scan"
+
+  # Git-based triggers
+  git_events:
+    - push_to_main
+    - pull_request_created
+    - release_tag
+
+notifications:
+  on_success:
+    - type: "file"
+      path: "${WF_CATEGORY_SUMMARY_REPORTS}/trivy-quick-last-run.log"
+      template: |
+        Trivy Quick Security Scan completed successfully
+        Execution ID: ${execution_id}
+        Timestamp: ${timestamp}
+        Files created: ${files_created}
+        Categories: ${categories_used}
+
+    - type: "summary"
+      format: "console"
+
+  on_failure:
+    - type: "file"
+      path: "${WF_CATEGORY_EXECUTION_LOGS}/trivy-quick-error.log"
+
+  on_critical_findings:
+    - type: "alert"
+      condition: "critical_vulnerabilities > 0"
+      message: "Critical vulnerabilities found in ${workflow_name}"
+
+# Cleanup configuration
+cleanup:
+  keep_reports: 30 # Keep analysis reports for 30 days
+  temp_files: true
+  compress_old_scans: true

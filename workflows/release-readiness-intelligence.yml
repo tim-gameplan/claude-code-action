@@ -3,7 +3,7 @@ description: "AI-powered deployment risk assessment and readiness prediction to 
 version: "1.0"
 
 config:
-  timeout: 1800  # 30 minutes for comprehensive analysis
+  timeout: 1800 # 30 minutes for comprehensive analysis
   retry_attempts: 2
 
 steps:
@@ -541,5 +541,5 @@ notifications:
 
 # Cleanup
 cleanup:
-  keep_reports: 30  # Keep readiness reports for 30 days
+  keep_reports: 30 # Keep readiness reports for 30 days
   temp_files: true

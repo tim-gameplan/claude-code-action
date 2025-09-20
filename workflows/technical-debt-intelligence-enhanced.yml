@@ -3,7 +3,7 @@ description: "Advanced AI-powered technical debt analysis with SonarQube and Cod
 version: "2.0"
 
 config:
-  timeout: 3600  # 60 minutes for comprehensive analysis with external tools
+  timeout: 3600 # 60 minutes for comprehensive analysis with external tools
   retry_attempts: 2
 
 steps:
@@ -245,7 +245,8 @@ steps:
       Use all available MCP server tools to gather comprehensive technical debt intelligence.
 
     tools:
-      allowed: ["mcp__sonarqube__*", "mcp__codeclimate__*", "Read", "Grep", "Glob"]
+      allowed:
+        ["mcp__sonarqube__*", "mcp__codeclimate__*", "Read", "Grep", "Glob"]
 
     inputs:
       - step: "detect_codebase_environment"
@@ -587,5 +588,5 @@ notifications:
 
 # Cleanup
 cleanup:
-  keep_reports: 90  # Keep enhanced technical debt reports for 90 days
+  keep_reports: 90 # Keep enhanced technical debt reports for 90 days
   temp_files: true

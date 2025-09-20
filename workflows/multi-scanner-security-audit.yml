@@ -3,7 +3,7 @@ description: "Comprehensive security analysis using multiple free tools with AI-
 version: "1.0"
 
 config:
-  timeout: 1200  # 20 minutes for comprehensive multi-tool scan
+  timeout: 1200 # 20 minutes for comprehensive multi-tool scan
   retry_attempts: 2
 
 steps:
@@ -666,5 +666,5 @@ notifications:
 
 # Cleanup
 cleanup:
-  keep_reports: 30  # Keep reports for 30 days
+  keep_reports: 30 # Keep reports for 30 days
   temp_files: true

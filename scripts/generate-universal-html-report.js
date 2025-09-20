@@ -6,231 +6,278 @@
  * Usage: node generate-universal-html-report.js <scan-directory> [output-file] [workflow-type]
  */
 
-const fs = require('fs');
-const path = require('path');
+const fs = require("fs");
+const path = require("path");
 
 // Workflow configurations
 const WORKFLOW_CONFIGS = {
-    'security': {
-        title: '🛡️ Security Assessment Report',
-        subtitle: 'Trivy Security Scan Results',
-        primaryColor: '#667eea',
-        secondaryColor: '#764ba2',
-        dataFiles: ['filesystem-scan.json', 'secrets-scan.json', 'config-scan.json'],
-        analysisFiles: ['*analysis*.md', '*remediation*.md', '*dashboard*.md']
-    },
-    'release-readiness': {
-        title: '🚀 Release Readiness Report',
-        subtitle: 'Deployment Risk Assessment',
-        primaryColor: '#4299e1',
-        secondaryColor: '#63b3ed',
-        dataFiles: ['git-analysis.json', 'environment-detection.json'],
-        analysisFiles: ['*readiness*.md', '*decision*.md', '*deployment*.md']
-    },
-    'intelligence': {
-        title: '🧠 Intelligence Analysis Report',
-        subtitle: 'AI-Powered Code Analysis',
-        primaryColor: '#38a169',
-        secondaryColor: '#68d391',
-        dataFiles: ['*.json'],
-        analysisFiles: ['*.md']
-    }
+  security: {
+    title: "🛡️ Security Assessment Report",
+    subtitle: "Trivy Security Scan Results",
+    primaryColor: "#667eea",
+    secondaryColor: "#764ba2",
+    dataFiles: [
+      "filesystem-scan.json",
+      "secrets-scan.json",
+      "config-scan.json",
+    ],
+    analysisFiles: ["*analysis*.md", "*remediation*.md", "*dashboard*.md"],
+  },
+  "release-readiness": {
+    title: "🚀 Release Readiness Report",
+    subtitle: "Deployment Risk Assessment",
+    primaryColor: "#4299e1",
+    secondaryColor: "#63b3ed",
+    dataFiles: ["git-analysis.json", "environment-detection.json"],
+    analysisFiles: ["*readiness*.md", "*decision*.md", "*deployment*.md"],
+  },
+  intelligence: {
+    title: "🧠 Intelligence Analysis Report",
+    subtitle: "AI-Powered Code Analysis",
+    primaryColor: "#38a169",
+    secondaryColor: "#68d391",
+    dataFiles: ["*.json"],
+    analysisFiles: ["*.md"],
+  },
 };
 
 function formatMarkdownToHTML(markdown) {
-    if (!markdown) return '';
+  if (!markdown) return "";
 
-    return markdown
-        // Headers
-        .replace(/^### (.*$)/gm, '<h3>$1</h3>')
-        .replace(/^## (.*$)/gm, '<h2>$1</h2>')
-        .replace(/^# (.*$)/gm, '<h1>$1</h1>')
+  return (
+    markdown
+      // Headers
+      .replace(/^### (.*$)/gm, "<h3>$1</h3>")
+      .replace(/^## (.*$)/gm, "<h2>$1</h2>")
+      .replace(/^# (.*$)/gm, "<h1>$1</h1>")
 
-        // Bold and italic
-        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-        .replace(/\*(.*?)\*/g, '<em>$1</em>')
+      // Bold and italic
+      .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
+      .replace(/\*(.*?)\*/g, "<em>$1</em>")
 
-        // Code blocks
-        .replace(/```([\\s\\S]*?)```/g, '<pre style="background: #f4f4f4; padding: 15px; border-radius: 8px; overflow-x: auto;"><code>$1</code></pre>')
-        .replace(/`(.*?)`/g, '<code style="background: #f4f4f4; padding: 2px 6px; border-radius: 4px;">$1</code>')
+      // Code blocks
+      .replace(
+        /```([\\s\\S]*?)```/g,
+        '<pre style="background: #f4f4f4; padding: 15px; border-radius: 8px; overflow-x: auto;"><code>$1</code></pre>',
+      )
+      .replace(
+        /`(.*?)`/g,
+        '<code style="background: #f4f4f4; padding: 2px 6px; border-radius: 4px;">$1</code>',
+      )
 
-        // Lists
-        .replace(/^- (.*$)/gm, '<li>$1</li>')
-        .replace(/(<li>.*<\/li>)/g, '<ul>$1</ul>')
+      // Lists
+      .replace(/^- (.*$)/gm, "<li>$1</li>")
+      .replace(/(<li>.*<\/li>)/g, "<ul>$1</ul>")
 
-        // Status indicators
-        .replace(/✅/g, '<span style="color: #38a169;">✅</span>')
-        .replace(/⚠️/g, '<span style="color: #d69e2e;">⚠️</span>')
-        .replace(/❌/g, '<span style="color: #e53e3e;">❌</span>')
-        .replace(/🔥/g, '<span style="color: #dd6b20;">🔥</span>')
+      // Status indicators
+      .replace(/✅/g, '<span style="color: #38a169;">✅</span>')
+      .replace(/⚠️/g, '<span style="color: #d69e2e;">⚠️</span>')
+      .replace(/❌/g, '<span style="color: #e53e3e;">❌</span>')
+      .replace(/🔥/g, '<span style="color: #dd6b20;">🔥</span>')
 
-        // Line breaks
-        .replace(/\n\n/g, '</p><p>')
-        .replace(/^/, '<p>')
-        .replace(/$/, '</p>')
+      // Line breaks
+      .replace(/\n\n/g, "</p><p>")
+      .replace(/^/, "<p>")
+      .replace(/$/, "</p>")
 
-        // Clean up empty paragraphs
-        .replace(/<p><\/p>/g, '')
-        .replace(/<p>\s*<h/g, '<h')
-        .replace(/<\/h([1-6])>\s*<\/p>/g, '</h$1>')
-        .replace(/<p>\s*<ul>/g, '<ul>')
-        .replace(/<\/ul>\s*<\/p>/g, '</ul>')
-        .replace(/<p>\s*<pre>/g, '<pre>')
-        .replace(/<\/pre>\s*<\/p>/g, '</pre>');
+      // Clean up empty paragraphs
+      .replace(/<p><\/p>/g, "")
+      .replace(/<p>\s*<h/g, "<h")
+      .replace(/<\/h([1-6])>\s*<\/p>/g, "</h$1>")
+      .replace(/<p>\s*<ul>/g, "<ul>")
+      .replace(/<\/ul>\s*<\/p>/g, "</ul>")
+      .replace(/<p>\s*<pre>/g, "<pre>")
+      .replace(/<\/pre>\s*<\/p>/g, "</pre>")
+  );
 }
 
 function detectWorkflowType(scanDir) {
-    // Check for security-specific files
-    if (fs.existsSync(path.join(scanDir, 'filesystem-scan.json')) ||
-        fs.existsSync(path.join(scanDir, 'secrets-scan.json'))) {
-        return 'security';
-    }
+  // Check for security-specific files
+  if (
+    fs.existsSync(path.join(scanDir, "filesystem-scan.json")) ||
+    fs.existsSync(path.join(scanDir, "secrets-scan.json"))
+  ) {
+    return "security";
+  }
 
-    // Check for release-readiness files
-    if (fs.existsSync(path.join(scanDir, 'git-analysis.json')) ||
-        fs.readdirSync(scanDir).some(f => f.includes('readiness') || f.includes('deployment'))) {
-        return 'release-readiness';
-    }
+  // Check for release-readiness files
+  if (
+    fs.existsSync(path.join(scanDir, "git-analysis.json")) ||
+    fs
+      .readdirSync(scanDir)
+      .some((f) => f.includes("readiness") || f.includes("deployment"))
+  ) {
+    return "release-readiness";
+  }
 
-    // Default to intelligence
-    return 'intelligence';
+  // Default to intelligence
+  return "intelligence";
 }
 
 function readAnalysisFiles(scanDir, patterns) {
-    let combinedContent = '';
+  let combinedContent = "";
 
-    for (const pattern of patterns) {
-        const files = fs.readdirSync(scanDir).filter(f => {
-            const regex = new RegExp(pattern.replace('*', '.*'));
-            return f.match(regex) && f.endsWith('.md');
-        });
+  for (const pattern of patterns) {
+    const files = fs.readdirSync(scanDir).filter((f) => {
+      const regex = new RegExp(pattern.replace("*", ".*"));
+      return f.match(regex) && f.endsWith(".md");
+    });
 
-        for (const file of files) {
-            try {
-                const content = fs.readFileSync(path.join(scanDir, file), 'utf8');
-                combinedContent += `\\n\\n${content}`;
-            } catch (error) {
-                console.warn(`Warning: Could not read ${file}:`, error.message);
-            }
-        }
+    for (const file of files) {
+      try {
+        const content = fs.readFileSync(path.join(scanDir, file), "utf8");
+        combinedContent += `\\n\\n${content}`;
+      } catch (error) {
+        console.warn(`Warning: Could not read ${file}:`, error.message);
+      }
     }
+  }
 
-    return combinedContent;
+  return combinedContent;
 }
 
 function generateSecurityMetrics(scanDir) {
-    const metrics = {
-        vulnerabilities: 0,
-        secrets: 0,
-        configs: 0,
-        score: 10
-    };
+  const metrics = {
+    vulnerabilities: 0,
+    secrets: 0,
+    configs: 0,
+    score: 10,
+  };
 
-    // Count vulnerabilities
-    try {
-        if (fs.existsSync(path.join(scanDir, 'filesystem-scan.json'))) {
-            const vulnData = JSON.parse(fs.readFileSync(path.join(scanDir, 'filesystem-scan.json'), 'utf8'));
-            metrics.vulnerabilities = (vulnData.Results || []).reduce((acc, result) =>
-                acc + (result.Vulnerabilities ? result.Vulnerabilities.length : 0), 0);
-        }
-
-        if (fs.existsSync(path.join(scanDir, 'secrets-scan.json'))) {
-            const secretData = JSON.parse(fs.readFileSync(path.join(scanDir, 'secrets-scan.json'), 'utf8'));
-            metrics.secrets = (secretData.Results || []).reduce((acc, result) =>
-                acc + (result.Secrets ? result.Secrets.length : 0), 0);
-        }
-
-        if (fs.existsSync(path.join(scanDir, 'config-scan.json'))) {
-            const configData = JSON.parse(fs.readFileSync(path.join(scanDir, 'config-scan.json'), 'utf8'));
-            metrics.configs = (configData.Results || []).reduce((acc, result) =>
-                acc + (result.Misconfigurations ? result.Misconfigurations.length : 0), 0);
-        }
-
-        // Calculate security score
-        metrics.score -= metrics.vulnerabilities * 0.5;
-        metrics.score -= metrics.secrets * 1.0;
-        metrics.score -= metrics.configs * 0.2;
-        metrics.score = Math.max(0, Math.min(10, metrics.score));
-    } catch (error) {
-        console.warn('Warning: Could not calculate security metrics:', error.message);
+  // Count vulnerabilities
+  try {
+    if (fs.existsSync(path.join(scanDir, "filesystem-scan.json"))) {
+      const vulnData = JSON.parse(
+        fs.readFileSync(path.join(scanDir, "filesystem-scan.json"), "utf8"),
+      );
+      metrics.vulnerabilities = (vulnData.Results || []).reduce(
+        (acc, result) =>
+          acc + (result.Vulnerabilities ? result.Vulnerabilities.length : 0),
+        0,
+      );
     }
 
-    return metrics;
+    if (fs.existsSync(path.join(scanDir, "secrets-scan.json"))) {
+      const secretData = JSON.parse(
+        fs.readFileSync(path.join(scanDir, "secrets-scan.json"), "utf8"),
+      );
+      metrics.secrets = (secretData.Results || []).reduce(
+        (acc, result) => acc + (result.Secrets ? result.Secrets.length : 0),
+        0,
+      );
+    }
+
+    if (fs.existsSync(path.join(scanDir, "config-scan.json"))) {
+      const configData = JSON.parse(
+        fs.readFileSync(path.join(scanDir, "config-scan.json"), "utf8"),
+      );
+      metrics.configs = (configData.Results || []).reduce(
+        (acc, result) =>
+          acc +
+          (result.Misconfigurations ? result.Misconfigurations.length : 0),
+        0,
+      );
+    }
+
+    // Calculate security score
+    metrics.score -= metrics.vulnerabilities * 0.5;
+    metrics.score -= metrics.secrets * 1.0;
+    metrics.score -= metrics.configs * 0.2;
+    metrics.score = Math.max(0, Math.min(10, metrics.score));
+  } catch (error) {
+    console.warn(
+      "Warning: Could not calculate security metrics:",
+      error.message,
+    );
+  }
+
+  return metrics;
 }
 
 function generateReleaseReadinessMetrics(scanDir) {
-    const metrics = {
-        readinessScore: 7.5,
-        riskLevel: 'MODERATE',
-        deploymentRecommendation: 'PROCEED WITH CAUTION',
-        estimatedDuration: '15 minutes'
-    };
+  const metrics = {
+    readinessScore: 7.5,
+    riskLevel: "MODERATE",
+    deploymentRecommendation: "PROCEED WITH CAUTION",
+    estimatedDuration: "15 minutes",
+  };
 
-    try {
-        // Try to extract metrics from analysis files
-        const analysisContent = readAnalysisFiles(scanDir, ['*readiness*.md', '*decision*.md']);
+  try {
+    // Try to extract metrics from analysis files
+    const analysisContent = readAnalysisFiles(scanDir, [
+      "*readiness*.md",
+      "*decision*.md",
+    ]);
 
-        // Simple pattern matching for common metrics
-        const scoreMatch = analysisContent.match(/score[:\s]+([0-9.]+)/i);
-        if (scoreMatch) {
-            metrics.readinessScore = parseFloat(scoreMatch[1]);
-        }
-
-        const riskMatch = analysisContent.match(/risk[:\s]+(\\w+)/i);
-        if (riskMatch) {
-            metrics.riskLevel = riskMatch[1].toUpperCase();
-        }
-    } catch (error) {
-        console.warn('Warning: Could not extract release readiness metrics:', error.message);
+    // Simple pattern matching for common metrics
+    const scoreMatch = analysisContent.match(/score[:\s]+([0-9.]+)/i);
+    if (scoreMatch) {
+      metrics.readinessScore = parseFloat(scoreMatch[1]);
     }
 
-    return metrics;
+    const riskMatch = analysisContent.match(/risk[:\s]+(\\w+)/i);
+    if (riskMatch) {
+      metrics.riskLevel = riskMatch[1].toUpperCase();
+    }
+  } catch (error) {
+    console.warn(
+      "Warning: Could not extract release readiness metrics:",
+      error.message,
+    );
+  }
+
+  return metrics;
 }
 
-function generateUniversalHTMLReport(scanDir, outputFile = 'report.html', workflowType = null) {
-    // Auto-detect workflow type if not provided
-    if (!workflowType) {
-        workflowType = detectWorkflowType(scanDir);
-    }
+function generateUniversalHTMLReport(
+  scanDir,
+  outputFile = "report.html",
+  workflowType = null,
+) {
+  // Auto-detect workflow type if not provided
+  if (!workflowType) {
+    workflowType = detectWorkflowType(scanDir);
+  }
 
-    const config = WORKFLOW_CONFIGS[workflowType] || WORKFLOW_CONFIGS['intelligence'];
-    const timestamp = new Date().toISOString();
+  const config =
+    WORKFLOW_CONFIGS[workflowType] || WORKFLOW_CONFIGS["intelligence"];
+  const timestamp = new Date().toISOString();
 
-    // Read analysis content
-    const analysisContent = readAnalysisFiles(scanDir, config.analysisFiles);
+  // Read analysis content
+  const analysisContent = readAnalysisFiles(scanDir, config.analysisFiles);
 
-    // Generate metrics based on workflow type
-    let metrics = {};
-    let metricsHTML = '';
+  // Generate metrics based on workflow type
+  let metrics = {};
+  let metricsHTML = "";
 
-    if (workflowType === 'security') {
-        metrics = generateSecurityMetrics(scanDir);
-        metricsHTML = `
+  if (workflowType === "security") {
+    metrics = generateSecurityMetrics(scanDir);
+    metricsHTML = `
             <div class="metric-card">
-                <div class="metric-value ${metrics.score >= 8 ? 'score-excellent' : metrics.score >= 6 ? 'score-good' : 'score-warning'}">${metrics.score.toFixed(1)}/10</div>
+                <div class="metric-value ${metrics.score >= 8 ? "score-excellent" : metrics.score >= 6 ? "score-good" : "score-warning"}">${metrics.score.toFixed(1)}/10</div>
                 <div class="metric-label">Security Score</div>
             </div>
             <div class="metric-card">
-                <div class="metric-value ${metrics.vulnerabilities === 0 ? 'score-excellent' : 'score-warning'}">${metrics.vulnerabilities}</div>
+                <div class="metric-value ${metrics.vulnerabilities === 0 ? "score-excellent" : "score-warning"}">${metrics.vulnerabilities}</div>
                 <div class="metric-label">Vulnerabilities</div>
             </div>
             <div class="metric-card">
-                <div class="metric-value ${metrics.secrets === 0 ? 'score-excellent' : 'score-danger'}">${metrics.secrets}</div>
+                <div class="metric-value ${metrics.secrets === 0 ? "score-excellent" : "score-danger"}">${metrics.secrets}</div>
                 <div class="metric-label">Secrets Found</div>
             </div>
             <div class="metric-card">
-                <div class="metric-value ${metrics.configs === 0 ? 'score-excellent' : 'score-good'}">${metrics.configs}</div>
+                <div class="metric-value ${metrics.configs === 0 ? "score-excellent" : "score-good"}">${metrics.configs}</div>
                 <div class="metric-label">Config Issues</div>
             </div>`;
-    } else if (workflowType === 'release-readiness') {
-        metrics = generateReleaseReadinessMetrics(scanDir);
-        metricsHTML = `
+  } else if (workflowType === "release-readiness") {
+    metrics = generateReleaseReadinessMetrics(scanDir);
+    metricsHTML = `
             <div class="metric-card">
-                <div class="metric-value ${metrics.readinessScore >= 8 ? 'score-excellent' : metrics.readinessScore >= 6 ? 'score-good' : 'score-warning'}">${metrics.readinessScore}/10</div>
+                <div class="metric-value ${metrics.readinessScore >= 8 ? "score-excellent" : metrics.readinessScore >= 6 ? "score-good" : "score-warning"}">${metrics.readinessScore}/10</div>
                 <div class="metric-label">Readiness Score</div>
             </div>
             <div class="metric-card">
-                <div class="metric-value ${metrics.riskLevel === 'LOW' ? 'score-excellent' : metrics.riskLevel === 'MODERATE' ? 'score-good' : 'score-warning'}">${metrics.riskLevel}</div>
+                <div class="metric-value ${metrics.riskLevel === "LOW" ? "score-excellent" : metrics.riskLevel === "MODERATE" ? "score-good" : "score-warning"}">${metrics.riskLevel}</div>
                 <div class="metric-label">Risk Level</div>
             </div>
             <div class="metric-card">
@@ -241,9 +288,9 @@ function generateUniversalHTMLReport(scanDir, outputFile = 'report.html', workfl
                 <div class="metric-value score-excellent">${metrics.estimatedDuration}</div>
                 <div class="metric-label">Est. Duration</div>
             </div>`;
-    }
+  }
 
-    const html = `<!DOCTYPE html>
+  const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -303,32 +350,38 @@ function generateUniversalHTMLReport(scanDir, outputFile = 'report.html', workfl
 </body>
 </html>`;
 
-    const outputPath = path.resolve(outputFile);
-    fs.writeFileSync(outputPath, html, 'utf8');
-    console.log(`✅ Universal HTML report generated: ${outputPath}`);
-    console.log(`📊 Workflow Type: ${workflowType}`);
-    return outputPath;
+  const outputPath = path.resolve(outputFile);
+  fs.writeFileSync(outputPath, html, "utf8");
+  console.log(`✅ Universal HTML report generated: ${outputPath}`);
+  console.log(`📊 Workflow Type: ${workflowType}`);
+  return outputPath;
 }
 
 // CLI usage
 if (require.main === module) {
-    const args = process.argv.slice(2);
-    if (args.length === 0) {
-        console.error('Usage: node generate-universal-html-report.js <scan-directory> [output-file] [workflow-type]');
-        console.error('Workflow types: security, release-readiness, intelligence');
-        process.exit(1);
-    }
+  const args = process.argv.slice(2);
+  if (args.length === 0) {
+    console.error(
+      "Usage: node generate-universal-html-report.js <scan-directory> [output-file] [workflow-type]",
+    );
+    console.error("Workflow types: security, release-readiness, intelligence");
+    process.exit(1);
+  }
 
-    const scanDir = args[0];
-    const outputFile = args[1] || 'report.html';
-    const workflowType = args[2] || null; // Auto-detect if not provided
+  const scanDir = args[0];
+  const outputFile = args[1] || "report.html";
+  const workflowType = args[2] || null; // Auto-detect if not provided
 
-    if (!fs.existsSync(scanDir)) {
-        console.error(`Error: Scan directory does not exist: ${scanDir}`);
-        process.exit(1);
-    }
+  if (!fs.existsSync(scanDir)) {
+    console.error(`Error: Scan directory does not exist: ${scanDir}`);
+    process.exit(1);
+  }
 
-    generateUniversalHTMLReport(scanDir, outputFile, workflowType);
+  generateUniversalHTMLReport(scanDir, outputFile, workflowType);
 }
 
-module.exports = { generateUniversalHTMLReport, detectWorkflowType, WORKFLOW_CONFIGS };
+module.exports = {
+  generateUniversalHTMLReport,
+  detectWorkflowType,
+  WORKFLOW_CONFIGS,
+};

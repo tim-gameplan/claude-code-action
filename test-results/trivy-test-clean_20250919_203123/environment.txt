@@ -1,0 +1,6 @@
+=== ENVIRONMENT INFO ===
+Date: Fri Sep 19 20:31:24 CDT 2025
+PWD: /Users/tim/gameplan.ai/claude-github/claude-code-action/test-clean-repo
+Node Version: v23.4.0
+NPX Version: 10.9.2
+Git Status:

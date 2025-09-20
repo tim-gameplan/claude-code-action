@@ -9,11 +9,13 @@ The Claude Workflow System must be **configurable, reusable, and environment-agn
 ## 📁 **Rule 1: Output Management**
 
 ### **No Project-Specific Files**
+
 - ❌ **NEVER** create test reports, results, or analysis files inside the main project
 - ❌ **AVOID** hardcoded file paths or project-specific output locations
 - ❌ **PREVENT** accumulation of temporary or test artifacts in the codebase
 
 ### **Output Location Standards**
+
 ```yaml
 # ✅ GOOD: Configurable output locations
 outputs:
@@ -29,6 +31,7 @@ outputs:
 ```
 
 ### **Environment-Based Output**
+
 - ✅ **Use environment variables** for output directory configuration
 - ✅ **Support relative and absolute paths** based on execution context
 - ✅ **Default to user-specified locations** outside the project directory
@@ -38,6 +41,7 @@ outputs:
 ## ⚙️ **Rule 2: Configuration Hierarchy**
 
 ### **Configuration Precedence (Highest to Lowest)**
+
 1. **Command-line arguments** (`--output`, `--config`, etc.)
 2. **Environment variables** (`CLAUDE_OUTPUT_DIR`, `CLAUDE_CONFIG_FILE`)
 3. **Local configuration files** (`claude-config.yml`, `functions.yml`)
@@ -45,6 +49,7 @@ outputs:
 5. **System defaults** (temporary directories, standard locations)
 
 ### **Configuration File Structure**
+
 ```yaml
 # claude-config.yml - Template structure
 global:
@@ -72,11 +77,13 @@ providers:
 ## 🔧 **Rule 3: Workflow Modularity**
 
 ### **Atomic Workflow Components**
+
 - ✅ **Each workflow** must be independently executable
 - ✅ **Each step** must be reusable across different workflows
 - ✅ **Each function** must accept standard input/output interfaces
 
 ### **Workflow Composition Patterns**
+
 ```yaml
 # ✅ GOOD: Modular, reusable components
 name: "Security Analysis Workflow"
@@ -94,6 +101,7 @@ steps:
 ```
 
 ### **Function Library Structure**
+
 ```yaml
 # functions.yml - Reusable function definitions
 function_library:
@@ -118,11 +126,13 @@ function_library:
 ## 🌍 **Rule 4: Environment Neutrality**
 
 ### **No Environment Assumptions**
+
 - ❌ **NEVER** assume specific directory structures (`/Users/tim/...`)
 - ❌ **AVOID** hardcoded tool paths (`/opt/homebrew/bin/trivy`)
 - ❌ **PREVENT** platform-specific commands without alternatives
 
 ### **Environment Detection Patterns**
+
 ```bash
 # ✅ GOOD: Environment-agnostic tool detection
 detect_tool() {
@@ -137,6 +147,7 @@ TRIVY_PATH="/opt/homebrew/bin/trivy"
 ```
 
 ### **Cross-Platform Support**
+
 - ✅ **Support Windows, macOS, Linux** execution environments
 - ✅ **Use portable shell commands** and standard tools
 - ✅ **Provide installation scripts** for required dependencies
@@ -146,6 +157,7 @@ TRIVY_PATH="/opt/homebrew/bin/trivy"
 ## 📝 **Rule 5: Template-Based Content**
 
 ### **Prompt Templates**
+
 ```yaml
 # ✅ GOOD: Parameterized prompt templates
 prompt_template: |
@@ -162,6 +174,7 @@ prompt: "Analyze the Trivy results for claude-workflow-test project..."
 ```
 
 ### **Report Templates**
+
 ```yaml
 # report-templates/security-executive.yml
 template:
@@ -183,6 +196,7 @@ template:
 ## 🔄 **Rule 6: Extensibility Requirements**
 
 ### **Plugin Architecture**
+
 ```yaml
 # ✅ Plugin-based scanner integration
 scanners:
@@ -198,6 +212,7 @@ scanners:
 ```
 
 ### **Hook System**
+
 ```yaml
 # ✅ Lifecycle hooks for customization
 hooks:
@@ -216,6 +231,7 @@ hooks:
 ## 📊 **Rule 7: Data Standards**
 
 ### **Standard Input/Output Formats**
+
 ```yaml
 # ✅ Standardized data exchange
 data_standards:
@@ -233,6 +249,7 @@ data_standards:
 ```
 
 ### **Metadata Requirements**
+
 ```yaml
 # ✅ Consistent metadata structure
 metadata:
@@ -250,11 +267,13 @@ metadata:
 ## 🚨 **Rule 8: Error Handling & Recovery**
 
 ### **Graceful Degradation**
+
 - ✅ **Continue execution** when non-critical steps fail
 - ✅ **Provide meaningful error messages** with recovery suggestions
 - ✅ **Support partial results** when some components fail
 
 ### **Retry Logic**
+
 ```yaml
 # ✅ Configurable retry behavior
 retry_policy:
@@ -274,6 +293,7 @@ retry_policy:
 ## 🏗️ **Rule 9: Deployment Patterns**
 
 ### **Container Support**
+
 ```dockerfile
 # ✅ Containerized execution support
 FROM node:18-alpine
@@ -286,6 +306,7 @@ CMD ["workflows/default.yml", "."]
 ```
 
 ### **CI/CD Integration**
+
 ```yaml
 # ✅ Standard CI/CD workflow integration
 - name: Security Analysis
@@ -301,6 +322,7 @@ CMD ["workflows/default.yml", "."]
 ## 📋 **Rule 10: Documentation Standards**
 
 ### **Self-Documenting Workflows**
+
 ```yaml
 # ✅ Embedded documentation
 name: "Security Analysis Workflow"
@@ -323,6 +345,7 @@ parameters:
 ```
 
 ### **Usage Examples**
+
 ```yaml
 # ✅ Included usage examples
 examples:
@@ -340,18 +363,21 @@ examples:
 ## 🎯 **Implementation Priorities**
 
 ### **Phase 1: Core Standards** (Immediate)
+
 1. Remove all project-specific output files from the repository
 2. Implement environment variable-based configuration
 3. Standardize output location handling
 4. Create template-based prompt system
 
 ### **Phase 2: Modularity** (Short-term)
+
 1. Refactor workflows into reusable components
 2. Implement function library system
 3. Create plugin architecture for scanners
 4. Add hook system for customization
 
 ### **Phase 3: Extensibility** (Medium-term)
+
 1. Container support and CI/CD templates
 2. Cross-platform compatibility
 3. Advanced error handling and recovery

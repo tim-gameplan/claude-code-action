@@ -1,9 +1,9 @@
 #!/usr/bin/env tsx
 
-import { readFile, writeFile } from 'fs/promises';
-import { existsSync } from 'fs';
-import * as path from 'path';
-import { PathConfigurationValidator } from './path-validation.js';
+import { readFile, writeFile } from "fs/promises";
+import { existsSync } from "fs";
+import * as path from "path";
+import { PathConfigurationValidator } from "./path-validation.js";
 
 /**
  * Configuration Migration Tool
@@ -37,9 +37,12 @@ interface MigrationResult {
 }
 
 class MigrationError extends Error {
-  constructor(message: string, public issues: any[]) {
+  constructor(
+    message: string,
+    public issues: any[],
+  ) {
     super(message);
-    this.name = 'MigrationError';
+    this.name = "MigrationError";
   }
 }
 
@@ -52,23 +55,31 @@ export class PathConfigurationMigrator {
   /**
    * Migrate workflow YAML file
    */
-  async migrateWorkflow(workflowPath: string, options: MigrationOptions): Promise<MigrationResult> {
+  async migrateWorkflow(
+    workflowPath: string,
+    options: MigrationOptions,
+  ): Promise<MigrationResult> {
     // NO FALLBACKS - explicit migration or failure
     const validation = await this.validator.validateWorkflowFile(workflowPath);
 
     if (validation.hasCriticalIssues()) {
       throw new MigrationError(
         `Cannot migrate ${workflowPath}: Critical issues must be resolved manually`,
-        validation.issues
+        validation.issues,
       );
     }
 
-    const content = await readFile(workflowPath, 'utf-8');
-    const transformations = this.planWorkflowTransformations(content, workflowPath);
+    const content = await readFile(workflowPath, "utf-8");
+    const transformations = this.planWorkflowTransformations(
+      content,
+      workflowPath,
+    );
 
     if (options.verbose) {
-      console.log(`🔧 Planning ${transformations.length} transformations for ${workflowPath}:`);
-      transformations.forEach(t => {
+      console.log(
+        `🔧 Planning ${transformations.length} transformations for ${workflowPath}:`,
+      );
+      transformations.forEach((t) => {
         console.log(`  - ${t.description}`);
         console.log(`    Before: ${t.before}`);
         console.log(`    After:  ${t.after}`);
@@ -78,7 +89,7 @@ export class PathConfigurationMigrator {
     let migratedContent = content;
     if (!options.dryRun) {
       migratedContent = this.applyTransformations(content, transformations);
-      await writeFile(workflowPath, migratedContent, 'utf-8');
+      await writeFile(workflowPath, migratedContent, "utf-8");
       console.log(`✅ Migrated: ${workflowPath}`);
     } else {
       migratedContent = this.applyTransformations(content, transformations);
@@ -88,32 +99,38 @@ export class PathConfigurationMigrator {
     return {
       filePath: workflowPath,
       transformations,
-      warnings: validation.warnings.map(w => w.message),
+      warnings: validation.warnings.map((w) => w.message),
       success: true,
-      migratedContent
+      migratedContent,
     };
   }
 
   /**
    * Migrate batch configuration JSON file
    */
-  async migrateBatchConfig(batchPath: string, options: MigrationOptions): Promise<MigrationResult> {
-    const validation = await this.validator.validateBatchConfiguration(batchPath);
+  async migrateBatchConfig(
+    batchPath: string,
+    options: MigrationOptions,
+  ): Promise<MigrationResult> {
+    const validation =
+      await this.validator.validateBatchConfiguration(batchPath);
 
     if (validation.hasCriticalIssues()) {
       throw new MigrationError(
         `Cannot migrate ${batchPath}: Critical issues must be resolved manually`,
-        validation.issues
+        validation.issues,
       );
     }
 
-    const content = await readFile(batchPath, 'utf-8');
+    const content = await readFile(batchPath, "utf-8");
     const config = JSON.parse(content);
     const transformations = this.planBatchTransformations(config, batchPath);
 
     if (options.verbose) {
-      console.log(`🔧 Planning ${transformations.length} transformations for ${batchPath}:`);
-      transformations.forEach(t => {
+      console.log(
+        `🔧 Planning ${transformations.length} transformations for ${batchPath}:`,
+      );
+      transformations.forEach((t) => {
         console.log(`  - ${t.description}`);
         console.log(`    Before: ${t.before}`);
         console.log(`    After:  ${t.after}`);
@@ -122,12 +139,18 @@ export class PathConfigurationMigrator {
 
     let migratedContent = content;
     if (!options.dryRun) {
-      const migratedConfig = this.applyBatchTransformations(config, transformations);
+      const migratedConfig = this.applyBatchTransformations(
+        config,
+        transformations,
+      );
       migratedContent = JSON.stringify(migratedConfig, null, 2);
-      await writeFile(batchPath, migratedContent, 'utf-8');
+      await writeFile(batchPath, migratedContent, "utf-8");
       console.log(`✅ Migrated: ${batchPath}`);
     } else {
-      const migratedConfig = this.applyBatchTransformations(config, transformations);
+      const migratedConfig = this.applyBatchTransformations(
+        config,
+        transformations,
+      );
       migratedContent = JSON.stringify(migratedConfig, null, 2);
       console.log(`📋 Dry-run completed for: ${batchPath}`);
     }
@@ -135,88 +158,105 @@ export class PathConfigurationMigrator {
     return {
       filePath: batchPath,
       transformations,
-      warnings: validation.warnings.map(w => w.message),
+      warnings: validation.warnings.map((w) => w.message),
       success: true,
-      migratedContent
+      migratedContent,
     };
   }
 
   /**
    * Plan transformations for workflow file
    */
-  private planWorkflowTransformations(content: string, _filePath: string): Transformation[] {
+  private planWorkflowTransformations(
+    content: string,
+    _filePath: string,
+  ): Transformation[] {
     const transformations: Transformation[] = [];
-    const lines = content.split('\n');
+    const lines = content.split("\n");
 
     lines.forEach((line, index) => {
       const lineNumber = index + 1;
 
       // Transform legacy environment variable patterns
-      if (line.includes('$OUTPUT_DIR') || line.includes('${OUTPUT_DIR}')) {
+      if (line.includes("$OUTPUT_DIR") || line.includes("${OUTPUT_DIR}")) {
         transformations.push({
-          description: 'Replace legacy $OUTPUT_DIR with $WORKFLOW_OUTPUT_DIR',
+          description: "Replace legacy $OUTPUT_DIR with $WORKFLOW_OUTPUT_DIR",
           before: line.trim(),
-          after: line.replace(/\$\{?OUTPUT_DIR\}?/g, '$WORKFLOW_OUTPUT_DIR').trim(),
-          lineNumber
+          after: line
+            .replace(/\$\{?OUTPUT_DIR\}?/g, "$WORKFLOW_OUTPUT_DIR")
+            .trim(),
+          lineNumber,
         });
       }
 
-      if (line.includes('$CLAUDE_OUTPUT_DIR') || line.includes('${CLAUDE_OUTPUT_DIR}')) {
+      if (
+        line.includes("$CLAUDE_OUTPUT_DIR") ||
+        line.includes("${CLAUDE_OUTPUT_DIR}")
+      ) {
         transformations.push({
-          description: 'Replace legacy $CLAUDE_OUTPUT_DIR with $WORKFLOW_OUTPUT_DIR',
+          description:
+            "Replace legacy $CLAUDE_OUTPUT_DIR with $WORKFLOW_OUTPUT_DIR",
           before: line.trim(),
-          after: line.replace(/\$\{?CLAUDE_OUTPUT_DIR\}?/g, '$WORKFLOW_OUTPUT_DIR').trim(),
-          lineNumber
+          after: line
+            .replace(/\$\{?CLAUDE_OUTPUT_DIR\}?/g, "$WORKFLOW_OUTPUT_DIR")
+            .trim(),
+          lineNumber,
         });
       }
 
       // Remove complex path logic
       if (line.includes('if [ -z "$OUTPUT_DIR" ]')) {
         transformations.push({
-          description: 'Remove complex path resolution logic',
+          description: "Remove complex path resolution logic",
           before: line.trim(),
-          after: '# Path is automatically managed by Universal Path Manager',
-          lineNumber
+          after: "# Path is automatically managed by Universal Path Manager",
+          lineNumber,
         });
       }
 
       // Remove hardcoded fallback directories
-      if (line.includes('${HOME}/security-analysis') || line.includes('~/security-analysis')) {
+      if (
+        line.includes("${HOME}/security-analysis") ||
+        line.includes("~/security-analysis")
+      ) {
         transformations.push({
-          description: 'Remove hardcoded fallback directory',
+          description: "Remove hardcoded fallback directory",
           before: line.trim(),
-          after: '# Output directory is automatically managed',
-          lineNumber
+          after: "# Output directory is automatically managed",
+          lineNumber,
         });
       }
 
       // Remove symlink creation patterns
-      if (line.includes('ln -sf')) {
+      if (line.includes("ln -sf")) {
         transformations.push({
-          description: 'Remove manual symlink creation',
+          description: "Remove manual symlink creation",
           before: line.trim(),
-          after: '# Latest links are automatically managed by Universal Path Manager',
-          lineNumber
+          after:
+            "# Latest links are automatically managed by Universal Path Manager",
+          lineNumber,
         });
       }
 
       // Update timestamp generation
-      if (line.includes('$(date +%Y%m%d_%H%M%S)')) {
+      if (line.includes("$(date +%Y%m%d_%H%M%S)")) {
         transformations.push({
-          description: 'Use Universal Path Manager timestamp format',
+          description: "Use Universal Path Manager timestamp format",
           before: line.trim(),
-          after: line.replace(/\$\(date \+%Y%m%d_%H%M%S\)/g, '$WORKFLOW_TIMESTAMP').trim(),
-          lineNumber
+          after: line
+            .replace(/\$\(date \+%Y%m%d_%H%M%S\)/g, "$WORKFLOW_TIMESTAMP")
+            .trim(),
+          lineNumber,
         });
       }
 
       // Update mkdir patterns
-      if (line.includes('mkdir -p $OUTPUT_DIR')) {
+      if (line.includes("mkdir -p $OUTPUT_DIR")) {
         transformations.push({
-          description: 'Simplify directory creation',
+          description: "Simplify directory creation",
           before: line.trim(),
-          after: 'mkdir -p $WORKFLOW_OUTPUT_DIR',
-          lineNumber
+          after: "mkdir -p $WORKFLOW_OUTPUT_DIR",
+          lineNumber,
         });
       }
     });
@@ -227,15 +267,19 @@ export class PathConfigurationMigrator {
   /**
    * Plan transformations for batch configuration
    */
-  private planBatchTransformations(config: any, filePath: string): Transformation[] {
+  private planBatchTransformations(
+    config: any,
+    filePath: string,
+  ): Transformation[] {
     const transformations: Transformation[] = [];
 
     // Remove deprecated output_base field
     if (config.defaults && config.defaults.output_base) {
       transformations.push({
-        description: 'Remove deprecated output_base field',
+        description: "Remove deprecated output_base field",
         before: `"output_base": "${config.defaults.output_base}"`,
-        after: '// Output paths are automatically managed by Universal Path Manager'
+        after:
+          "// Output paths are automatically managed by Universal Path Manager",
       });
     }
 
@@ -246,7 +290,7 @@ export class PathConfigurationMigrator {
           transformations.push({
             description: `Remove deprecated output_dir from project ${project.name}`,
             before: `"output_dir": "${project.output_dir}"`,
-            after: '// Output directory is automatically managed'
+            after: "// Output directory is automatically managed",
           });
         }
       });
@@ -255,9 +299,9 @@ export class PathConfigurationMigrator {
     // Update timestamp format
     if (config.defaults && config.defaults.timestamp_format) {
       transformations.push({
-        description: 'Update to Universal Path Manager timestamp format',
+        description: "Update to Universal Path Manager timestamp format",
         before: `"timestamp_format": "${config.defaults.timestamp_format}"`,
-        after: '// Timestamp format is standardized by Universal Path Manager'
+        after: "// Timestamp format is standardized by Universal Path Manager",
       });
     }
 
@@ -267,10 +311,13 @@ export class PathConfigurationMigrator {
   /**
    * Apply transformations to workflow content
    */
-  private applyTransformations(content: string, transformations: Transformation[]): string {
+  private applyTransformations(
+    content: string,
+    transformations: Transformation[],
+  ): string {
     let result = content;
 
-    transformations.forEach(transformation => {
+    transformations.forEach((transformation) => {
       result = result.replace(transformation.before, transformation.after);
     });
 
@@ -280,7 +327,10 @@ export class PathConfigurationMigrator {
   /**
    * Apply transformations to batch configuration
    */
-  private applyBatchTransformations(config: any, transformations: Transformation[]): any {
+  private applyBatchTransformations(
+    config: any,
+    transformations: Transformation[],
+  ): any {
     const result = JSON.parse(JSON.stringify(config)); // Deep clone
 
     // Remove deprecated fields
@@ -289,7 +339,8 @@ export class PathConfigurationMigrator {
       delete result.defaults.timestamp_format;
 
       // Add Universal Path Manager compatibility note
-      result.defaults._note = 'Output paths are automatically managed by Universal Path Manager';
+      result.defaults._note =
+        "Output paths are automatically managed by Universal Path Manager";
     }
 
     // Remove output_dir from projects
@@ -316,11 +367,17 @@ class MigrationOrchestrator {
 
     if (options.workflow) {
       // Migrate specific workflow
-      const result = await this.migrator.migrateWorkflow(options.workflow, options);
+      const result = await this.migrator.migrateWorkflow(
+        options.workflow,
+        options,
+      );
       results.push(result);
     } else if (options.batch) {
       // Migrate specific batch configuration
-      const result = await this.migrator.migrateBatchConfig(options.batch, options);
+      const result = await this.migrator.migrateBatchConfig(
+        options.batch,
+        options,
+      );
       results.push(result);
     } else if (options.all) {
       // Migrate all configurations
@@ -328,14 +385,16 @@ class MigrationOrchestrator {
       const batchResults = await this.migrateAllBatchConfigs(options);
       results.push(...workflowResults, ...batchResults);
     } else {
-      throw new Error('Must specify --workflow, --batch, or --all');
+      throw new Error("Must specify --workflow, --batch, or --all");
     }
 
     return results;
   }
 
-  private async migrateAllWorkflows(options: MigrationOptions): Promise<MigrationResult[]> {
-    const workflowsDir = path.resolve('workflows');
+  private async migrateAllWorkflows(
+    options: MigrationOptions,
+  ): Promise<MigrationResult[]> {
+    const workflowsDir = path.resolve("workflows");
     const results: MigrationResult[] = [];
 
     if (!existsSync(workflowsDir)) {
@@ -344,9 +403,11 @@ class MigrationOrchestrator {
     }
 
     try {
-      const fs = await import('fs/promises');
+      const fs = await import("fs/promises");
       const files = await fs.readdir(workflowsDir);
-      const ymlFiles = files.filter(file => file.endsWith('.yml') || file.endsWith('.yaml'));
+      const ymlFiles = files.filter(
+        (file) => file.endsWith(".yml") || file.endsWith(".yaml"),
+      );
 
       for (const file of ymlFiles) {
         const filePath = path.join(workflowsDir, file);
@@ -359,7 +420,7 @@ class MigrationOrchestrator {
             filePath,
             transformations: [],
             warnings: [],
-            success: false
+            success: false,
           });
         }
       }
@@ -370,8 +431,10 @@ class MigrationOrchestrator {
     return results;
   }
 
-  private async migrateAllBatchConfigs(options: MigrationOptions): Promise<MigrationResult[]> {
-    const configDir = path.resolve('config');
+  private async migrateAllBatchConfigs(
+    options: MigrationOptions,
+  ): Promise<MigrationResult[]> {
+    const configDir = path.resolve("config");
     const results: MigrationResult[] = [];
 
     if (!existsSync(configDir)) {
@@ -380,16 +443,19 @@ class MigrationOrchestrator {
     }
 
     try {
-      const fs = await import('fs/promises');
+      const fs = await import("fs/promises");
       const files = await fs.readdir(configDir);
-      const batchFiles = files.filter(file =>
-        file.includes('batch') && file.endsWith('.json')
+      const batchFiles = files.filter(
+        (file) => file.includes("batch") && file.endsWith(".json"),
       );
 
       for (const file of batchFiles) {
         const filePath = path.join(configDir, file);
         try {
-          const result = await this.migrator.migrateBatchConfig(filePath, options);
+          const result = await this.migrator.migrateBatchConfig(
+            filePath,
+            options,
+          );
           results.push(result);
         } catch (error) {
           console.error(`❌ Failed to migrate ${filePath}: ${error}`);
@@ -397,7 +463,7 @@ class MigrationOrchestrator {
             filePath,
             transformations: [],
             warnings: [],
-            success: false
+            success: false,
           });
         }
       }
@@ -413,24 +479,30 @@ class MigrationOrchestrator {
  * Migration results reporter
  */
 class MigrationReporter {
-  static formatResults(results: MigrationResult[], options: MigrationOptions): void {
-    console.log('\n🔧 CONFIGURATION MIGRATION RESULTS');
-    console.log('=====================================\n');
+  static formatResults(
+    results: MigrationResult[],
+    options: MigrationOptions,
+  ): void {
+    console.log("\n🔧 CONFIGURATION MIGRATION RESULTS");
+    console.log("=====================================\n");
 
-    const successful = results.filter(r => r.success);
-    const failed = results.filter(r => !r.success);
-    const totalTransformations = successful.reduce((acc, r) => acc + r.transformations.length, 0);
+    const successful = results.filter((r) => r.success);
+    const failed = results.filter((r) => !r.success);
+    const totalTransformations = successful.reduce(
+      (acc, r) => acc + r.transformations.length,
+      0,
+    );
 
     console.log(`📊 Summary:`);
     console.log(`   Files processed: ${results.length}`);
     console.log(`   Successfully migrated: ${successful.length}`);
     console.log(`   Failed: ${failed.length}`);
     console.log(`   Total transformations: ${totalTransformations}`);
-    console.log(`   Mode: ${options.dryRun ? 'DRY RUN' : 'APPLIED'}\n`);
+    console.log(`   Mode: ${options.dryRun ? "DRY RUN" : "APPLIED"}\n`);
 
     if (successful.length > 0) {
-      console.log('✅ SUCCESSFUL MIGRATIONS:\n');
-      successful.forEach(result => {
+      console.log("✅ SUCCESSFUL MIGRATIONS:\n");
+      successful.forEach((result) => {
         console.log(`  ${result.filePath}:`);
         console.log(`    Transformations: ${result.transformations.length}`);
         if (result.warnings.length > 0) {
@@ -438,31 +510,33 @@ class MigrationReporter {
         }
 
         if (options.verbose) {
-          result.transformations.forEach(t => {
+          result.transformations.forEach((t) => {
             console.log(`      - ${t.description}`);
           });
         }
-        console.log('');
+        console.log("");
       });
     }
 
     if (failed.length > 0) {
-      console.log('❌ FAILED MIGRATIONS:\n');
-      failed.forEach(result => {
+      console.log("❌ FAILED MIGRATIONS:\n");
+      failed.forEach((result) => {
         console.log(`  ${result.filePath}: Migration failed`);
       });
-      console.log('');
+      console.log("");
     }
 
     // Next steps
     if (options.dryRun && successful.length > 0) {
-      console.log('📋 NEXT STEPS:');
-      console.log('Review the planned transformations above, then run:');
-      console.log('  npx tsx src/utils/migrate-configurations.ts --apply --all\n');
+      console.log("📋 NEXT STEPS:");
+      console.log("Review the planned transformations above, then run:");
+      console.log(
+        "  npx tsx src/utils/migrate-configurations.ts --apply --all\n",
+      );
     } else if (!options.dryRun && successful.length > 0) {
-      console.log('🎉 MIGRATION COMPLETE!');
-      console.log('Run validation to confirm migration success:');
-      console.log('  npx tsx src/utils/validate-configurations.ts --all\n');
+      console.log("🎉 MIGRATION COMPLETE!");
+      console.log("Run validation to confirm migration success:");
+      console.log("  npx tsx src/utils/validate-configurations.ts --all\n");
     }
   }
 }
@@ -478,40 +552,40 @@ function parseArgs(): MigrationOptions {
     const arg = args[i];
 
     switch (arg) {
-      case '--workflow':
-      case '-w':
+      case "--workflow":
+      case "-w":
         options.workflow = args[++i];
         break;
-      case '--batch':
-      case '-b':
+      case "--batch":
+      case "-b":
         options.batch = args[++i];
         break;
-      case '--all':
-      case '-a':
+      case "--all":
+      case "-a":
         options.all = true;
         break;
-      case '--dry-run':
-      case '-d':
+      case "--dry-run":
+      case "-d":
         options.dryRun = true;
         break;
-      case '--apply':
+      case "--apply":
         options.dryRun = false;
         break;
-      case '--verbose':
-      case '-v':
+      case "--verbose":
+      case "-v":
         options.verbose = true;
         break;
-      case '--force':
-      case '-f':
+      case "--force":
+      case "-f":
         options.force = true;
         break;
-      case '--help':
-      case '-h':
+      case "--help":
+      case "-h":
         showHelp();
         process.exit(0);
         break;
       default:
-        if (!arg?.startsWith('-')) {
+        if (!arg?.startsWith("-")) {
           // Assume it's a workflow file if no flag specified
           options.workflow = arg;
         }
@@ -584,8 +658,8 @@ async function main(): Promise<void> {
     }
 
     if (!options.workflow && !options.batch && !options.all) {
-      console.error('❌ Must specify --workflow, --batch, or --all');
-      console.error('Use --help for usage information');
+      console.error("❌ Must specify --workflow, --batch, or --all");
+      console.error("Use --help for usage information");
       process.exit(1);
     }
 
@@ -595,11 +669,10 @@ async function main(): Promise<void> {
     MigrationReporter.formatResults(results, options);
 
     // Exit with error code if any migrations failed
-    const failedCount = results.filter(r => !r.success).length;
+    const failedCount = results.filter((r) => !r.success).length;
     if (failedCount > 0) {
       process.exit(1);
     }
-
   } catch (error) {
     console.error(`❌ Migration failed: ${error}`);
     process.exit(1);
@@ -611,13 +684,6 @@ if (require.main === module) {
   main();
 }
 
-export {
-  MigrationOrchestrator,
-  MigrationReporter
-};
+export { MigrationOrchestrator, MigrationReporter };
 
-export type {
-  MigrationOptions,
-  MigrationResult,
-  Transformation
-};
+export type { MigrationOptions, MigrationResult, Transformation };

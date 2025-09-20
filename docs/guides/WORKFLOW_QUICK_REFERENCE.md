@@ -7,6 +7,7 @@
 ## 🚀 **Available Workflows**
 
 ### **Basic Security Scanning**
+
 ```bash
 # Single-tool Trivy scan
 npx tsx src/workflow-runner.ts workflows/trivy-security-scan.yml /path/to/project
@@ -16,18 +17,21 @@ npx tsx src/workflow-runner.ts workflows/trivy-quick-scan.yml /path/to/project
 ```
 
 ### **🆕 Multi-Scanner Security Audit** (Showcase)
+
 ```bash
 # Comprehensive multi-tool analysis with AI correlation
 npx tsx src/workflow-runner.ts workflows/multi-scanner-security-audit.yml /path/to/project
 ```
 
 **Features:**
+
 - **Universal Tools**: Trivy, GitLeaks, Semgrep
 - **Language-Specific**: Auto-detects Python (Bandit/Safety), Go (Gosec), Ruby (Brakeman), JS (npm audit)
 - **AI Intelligence**: Cross-tool correlation, deduplication, risk scoring
 - **Executive Reporting**: Business metrics, ROI analysis, compliance mapping
 
 ### **🆕 Technical Debt Intelligence** (AI-Powered)
+
 ```bash
 # Basic technical debt analysis
 npx tsx src/workflow-runner.ts workflows/technical-debt-intelligence.yml /path/to/project
@@ -37,12 +41,14 @@ npx tsx src/workflow-runner.ts workflows/technical-debt-intelligence-enhanced.ym
 ```
 
 **Features:**
+
 - **Comprehensive Debt Quantification**: Multi-dimensional debt scoring and business impact assessment
 - **External Tool Integration**: SonarQube and CodeClimate via MCP servers
 - **AI-Powered Analysis**: Cross-tool correlation, risk assessment, and remediation strategies
 - **Business Intelligence**: ROI analysis, velocity impact, and strategic recommendations
 
 ### **Auto-Fix Workflows**
+
 ```bash
 # Security scan with intelligent auto-remediation
 npx tsx src/workflow-runner.ts workflows/trivy-security-scan-autofix.yml /path/to/project
@@ -56,6 +62,7 @@ npx tsx src/workflow-runner.ts workflows/trivy-security-scan-autofix.yml /path/t
 ## 🎯 **Quick Interface Scripts**
 
 ### **🆕 Security Suite (Recommended)**
+
 ```bash
 # Full security suite: multi-scanner analysis + intelligent auto-fix
 ./claude-security-suite /path/to/project
@@ -73,6 +80,7 @@ npx tsx src/workflow-runner.ts workflows/trivy-security-scan-autofix.yml /path/t
 ```
 
 ### **Ultra-Simple**
+
 ```bash
 ./claude-quick scan                    # Basic security scan
 ./claude-quick scan --open             # Scan and open results
@@ -81,6 +89,7 @@ npx tsx src/workflow-runner.ts workflows/trivy-security-scan-autofix.yml /path/t
 ```
 
 ### **Configurable**
+
 ```bash
 ./claude-run security-scan             # Run predefined workflow
 ./claude-run multi-scanner-audit       # Multi-tool analysis
@@ -88,6 +97,7 @@ npx tsx src/workflow-runner.ts workflows/trivy-security-scan-autofix.yml /path/t
 ```
 
 ### **Custom Functions**
+
 ```bash
 ./run-function security                # Security analysis
 ./run-function compliance              # Compliance assessment
@@ -97,6 +107,7 @@ npx tsx src/workflow-runner.ts workflows/trivy-security-scan-autofix.yml /path/t
 ## 📊 **Output Organization**
 
 All workflows create organized, timestamped outputs:
+
 ```
 ~/security-analysis/
 ├── project-name_2024-12-16T14-30-22/    # Single run
@@ -162,6 +173,7 @@ cd /path/to/project
 ## 📈 **Expected Results**
 
 ### **Security Suite Output**
+
 - **Environment Detection**: Languages, frameworks, infrastructure files
 - **Raw Scans**: 8-12 individual tool outputs depending on detected languages
 - **AI Analysis**: Correlation report with deduplication and risk scoring
@@ -171,11 +183,13 @@ cd /path/to/project
 - **Before/After Comparison**: Security improvement metrics and remaining issues
 
 ### **Performance**
+
 - **Analysis Only**: 2-15 minutes depending on project size
 - **Full Suite (Analysis + Auto-Fix)**: 5-30 minutes depending on findings
 - **Auto-Fix Only**: 1-5 minutes for most common fixes
 
 ### **Output Quality**
+
 - **False Positive Rate**: ~2-5% (AI filtering)
 - **Coverage**: 90%+ of common vulnerability types
 - **Actionability**: Specific fix instructions with effort estimates

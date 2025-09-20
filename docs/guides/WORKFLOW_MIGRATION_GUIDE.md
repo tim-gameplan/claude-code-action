@@ -7,15 +7,17 @@ This guide demonstrates the **exact changes** needed to transform any workflow t
 ### 1. Replace Complex Path Logic (Lines 19-23)
 
 **❌ BEFORE (Fragile - 50% failure rate):**
+
 ```yaml
 # Use OUTPUT_DIR set by workflow runner (or fall back to default)
 if [ -z "$OUTPUT_DIR" ]; then
-  OUTPUT_DIR=${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/$(basename $(pwd))_$(date +%Y%m%d_%H%M%S)
-  mkdir -p $OUTPUT_DIR
+OUTPUT_DIR=${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/$(basename $(pwd))_$(date +%Y%m%d_%H%M%S)
+mkdir -p $OUTPUT_DIR
 fi
 ```
 
 **✅ AFTER (Robust - 99% reliability):**
+
 ```yaml
 # FIXED: Use WORKFLOW_OUTPUT_DIR set by Universal Path Manager
 # No complex fallback logic needed - Universal Path Manager handles this
@@ -23,6 +25,7 @@ mkdir -p $WORKFLOW_OUTPUT_DIR
 ```
 
 **Why This Fixes It:**
+
 - ❌ Old way: 4 different fallback paths, timestamp conflicts, env var dependencies
 - ✅ New way: Single, predictable path managed by Universal Path Manager
 - ✅ Cross-platform compatible, no user-specific paths
@@ -30,6 +33,7 @@ mkdir -p $WORKFLOW_OUTPUT_DIR
 ### 2. Eliminate Manual Symlink Creation (Lines 42-46)
 
 **❌ BEFORE (Brittle symlinks):**
+
 ```yaml
 # Create symlinks for workflow runner to find outputs
 ln -sf $OUTPUT_DIR/filesystem-scan.json filesystem-scan.json
@@ -39,12 +43,14 @@ ln -sf $OUTPUT_DIR/summary.txt summary.txt
 ```
 
 **✅ AFTER (Automatic management):**
+
 ```yaml
 # FIXED: Remove manual symlink creation - Universal Path Manager handles latest links automatically
 # No symlinks needed - Universal Path Manager provides direct access to outputs
 ```
 
 **Why This Fixes It:**
+
 - ❌ Old way: Manual symlinks break on Windows, fail with permission issues
 - ✅ New way: Universal Path Manager creates reliable latest links automatically
 - ✅ Works on all platforms (Windows uses file copies, Unix uses symlinks)
@@ -52,40 +58,46 @@ ln -sf $OUTPUT_DIR/summary.txt summary.txt
 ### 3. Remove Hardcoded User Paths (Lines 265, 285)
 
 **❌ BEFORE (User-specific paths):**
+
 ```yaml
 for path in \
-  "/Users/tim/gameplan.ai/claude-github/claude-code-action/scripts/generate-universal-html-report.js" \
-  "scripts/generate-universal-html-report.js" \
-  "../claude-code-action/scripts/generate-universal-html-report.js"; do
+"/Users/tim/gameplan.ai/claude-github/claude-code-action/scripts/generate-universal-html-report.js" \
+"scripts/generate-universal-html-report.js" \
+"../claude-code-action/scripts/generate-universal-html-report.js"; do
 ```
 
 **✅ AFTER (Portable relative paths):**
+
 ```yaml
 # FIXED: Remove hardcoded paths - use relative path resolution
 for path in \
-  "scripts/generate-universal-html-report.js" \
-  "../scripts/generate-universal-html-report.js" \
-  "./scripts/generate-universal-html-report.js"; do
+"scripts/generate-universal-html-report.js" \
+"../scripts/generate-universal-html-report.js" \
+"./scripts/generate-universal-html-report.js"; do
 ```
 
 **Why This Fixes It:**
+
 - ❌ Old way: Only works on Tim's machine, fails in CI/CD, not portable
 - ✅ New way: Works on any machine, any environment, fully portable
 
 ### 4. Update Environment Variables
 
 **❌ BEFORE (Legacy variables):**
+
 ```yaml
 REPORT_DIR=${OUTPUT_DIR:-${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/$(basename $(pwd))_$(date +%Y%m%d_%H%M%S)}
 ```
 
 **✅ AFTER (Universal Path Manager variables):**
+
 ```yaml
 # FIXED: Use WORKFLOW_OUTPUT_DIR from Universal Path Manager
 REPORT_DIR=$WORKFLOW_OUTPUT_DIR
 ```
 
 **Environment Variables Provided by Universal Path Manager:**
+
 - `$WORKFLOW_OUTPUT_DIR` - Primary output directory for current workflow
 - `$WORKFLOW_NAME` - Normalized workflow name
 - `$WORKFLOW_TIMESTAMP` - Current run timestamp
@@ -94,6 +106,7 @@ REPORT_DIR=$WORKFLOW_OUTPUT_DIR
 ## Universal Transformation Pattern
 
 ### Step 1: Replace All Path Logic
+
 ```bash
 # Find all instances that need updating:
 grep -n "OUTPUT_DIR.*=" workflows/*.yml
@@ -102,11 +115,13 @@ grep -n "security-analysis" workflows/*.yml
 ```
 
 **Replace with:**
+
 ```yaml
 mkdir -p $WORKFLOW_OUTPUT_DIR
 ```
 
 ### Step 2: Remove All Symlink Creation
+
 ```bash
 # Find all symlink commands:
 grep -n "ln -sf" workflows/*.yml
@@ -114,11 +129,13 @@ grep -n "symlink" workflows/*.yml
 ```
 
 **Replace with:**
+
 ```yaml
 # Universal Path Manager handles latest links automatically
 ```
 
 ### Step 3: Remove Hardcoded Paths
+
 ```bash
 # Find hardcoded paths:
 grep -n "/Users/" workflows/*.yml
@@ -129,6 +146,7 @@ grep -n "C:\\\\" workflows/*.yml
 **Replace with relative paths or remove entirely**
 
 ### Step 4: Update All File References
+
 ```yaml
 # OLD: Manual path construction
 $OUTPUT_DIR/analysis.json
@@ -140,6 +158,7 @@ $WORKFLOW_OUTPUT_DIR/analysis.json
 ## Batch Configuration Updates
 
 ### Before (Problematic):
+
 ```json
 {
   "defaults": {
@@ -158,6 +177,7 @@ $WORKFLOW_OUTPUT_DIR/analysis.json
 ```
 
 ### After (Universal Path Manager Compatible):
+
 ```json
 {
   "defaults": {
@@ -173,6 +193,7 @@ $WORKFLOW_OUTPUT_DIR/analysis.json
 ```
 
 **Removed Fields:**
+
 - `output_base` - Universal Path Manager handles this
 - `output_dir` - Automatically managed per workflow
 - `timestamp_format` - Standardized by Universal Path Manager
@@ -180,22 +201,26 @@ $WORKFLOW_OUTPUT_DIR/analysis.json
 ## Testing the Fix
 
 ### 1. Validate the Fixed Workflow:
+
 ```bash
 npx tsx src/utils/validate-configurations.ts --workflow workflows/trivy-security-scan-FIXED.yml
 ```
 
 **Expected Result:**
+
 ```
 🎉 ALL CONFIGURATIONS VALID
 No issues found. Configurations are ready for Universal Path Manager.
 ```
 
 ### 2. Test with Enhanced Workflow Runner:
+
 ```bash
 npx tsx src/enhanced-workflow-runner.ts workflows/trivy-security-scan-FIXED.yml
 ```
 
 **Expected Output Structure:**
+
 ```
 {project}/
 ├── reports/
@@ -263,6 +288,7 @@ The Universal Path Manager **always works** when these 4 critical issues are eli
 4. ❌ **Legacy environment variables** → ✅ **Universal Path Manager variables**
 
 After these changes, workflows achieve **99% reliability** because they no longer depend on:
+
 - User-specific directory structures
 - Complex environment variable fallbacks
 - Manual file system operations

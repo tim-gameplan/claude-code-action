@@ -36,32 +36,32 @@ type PreparedConfig = {
 function extractClaudeResponse(output: string): string {
   try {
     // Split output into lines and parse JSON messages
-    const lines = output.split('\n').filter(line => line.trim());
-    let responseText = '';
+    const lines = output.split("\n").filter((line) => line.trim());
+    let responseText = "";
 
     for (const line of lines) {
       try {
         const json = JSON.parse(line);
 
         // Look for assistant messages with text content
-        if (json.type === 'assistant' && json.message && json.message.content) {
+        if (json.type === "assistant" && json.message && json.message.content) {
           const content = json.message.content;
 
           // Handle both array and string content formats
           if (Array.isArray(content)) {
             for (const item of content) {
-              if (item.type === 'text' && item.text) {
-                responseText += item.text + '\n';
+              if (item.type === "text" && item.text) {
+                responseText += item.text + "\n";
               }
             }
-          } else if (typeof content === 'string') {
-            responseText += content + '\n';
+          } else if (typeof content === "string") {
+            responseText += content + "\n";
           }
         }
 
         // Also check for final result if available
-        if (json.type === 'result' && json.result) {
-          responseText += json.result + '\n';
+        if (json.type === "result" && json.result) {
+          responseText += json.result + "\n";
         }
       } catch (e) {
         // Skip non-JSON lines
@@ -69,10 +69,10 @@ function extractClaudeResponse(output: string): string {
       }
     }
 
-    return responseText.trim() || 'No response content found';
+    return responseText.trim() || "No response content found";
   } catch (e) {
-    console.warn('Failed to extract Claude response:', e);
-    return 'Error extracting response content';
+    console.warn("Failed to extract Claude response:", e);
+    return "Error extracting response content";
   }
 }
 
@@ -112,7 +112,10 @@ export function prepareRunConfig(
   };
 }
 
-export async function runClaude(promptPath: string, options: ClaudeOptions): Promise<string> {
+export async function runClaude(
+  promptPath: string,
+  options: ClaudeOptions,
+): Promise<string> {
   const config = prepareRunConfig(promptPath, options);
 
   // Create a named pipe

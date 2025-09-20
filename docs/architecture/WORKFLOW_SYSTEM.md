@@ -5,7 +5,9 @@ This repository now supports **both GitHub Action integration AND standalone wor
 ## 🎯 **Two Modes of Operation**
 
 ### 1. **GitHub Action Mode** (Original)
+
 Use within GitHub workflows for PR/issue automation
+
 ```yaml
 - uses: anthropic-ai/claude-code-action@main
   with:
@@ -14,7 +16,9 @@ Use within GitHub workflows for PR/issue automation
 ```
 
 ### 2. **Standalone Workflow Mode** (New)
+
 Execute YAML-defined workflows locally or in any environment
+
 ```bash
 npx tsx src/workflow-runner.ts workflows/security-scan.yml .
 ```
@@ -26,6 +30,7 @@ npx tsx src/workflow-runner.ts workflows/security-scan.yml .
 ### **Quick Start - Three Interface Levels**
 
 #### **Level 1: Ultra Simple**
+
 ```bash
 ./claude-quick scan                    # Security scan
 ./claude-quick quality                 # Code quality analysis
@@ -33,12 +38,14 @@ npx tsx src/workflow-runner.ts workflows/security-scan.yml .
 ```
 
 #### **Level 2: Configurable**
+
 ```bash
 ./claude-run security-scan --output ./reports --format pdf
 ./claude-run code-quality --config my-config.yml
 ```
 
 #### **Level 3: Custom Functions**
+
 ```bash
 ./run-function security                # Predefined security analysis
 ./run-function api-security            # API-focused security
@@ -84,6 +91,7 @@ steps:
 ### **Configuration Files**
 
 #### **`claude-config.yml` - Global Configuration**
+
 ```yaml
 global:
   output_directory: "./analysis-results"
@@ -98,6 +106,7 @@ functions:
 ```
 
 #### **`functions.yml` - Custom Functions**
+
 ```yaml
 quick_functions:
   my-security:
@@ -117,6 +126,7 @@ quick_functions:
 ## 📁 **Output Organization**
 
 ### **Automatic Organization**
+
 ```
 ./analysis-results/
 ├── security_20241216_143022/
@@ -129,6 +139,7 @@ quick_functions:
 ```
 
 ### **Custom Output Control**
+
 ```bash
 # Custom directory
 ./claude-quick scan --output ./my-reports
@@ -147,6 +158,7 @@ quick_functions:
 ### **Environment Integration**
 
 #### **Local Development**
+
 ```bash
 # Daily security check
 ./claude-quick scan --summary
@@ -156,6 +168,7 @@ quick_functions:
 ```
 
 #### **CI/CD Integration**
+
 ```bash
 # CI pipeline
 npx tsx src/workflow-runner.ts workflows/ci-security.yml .
@@ -165,6 +178,7 @@ npx tsx src/workflow-runner.ts workflows/ci-security.yml .
 ```
 
 #### **Multi-Environment Support**
+
 - **Anthropic API**: Direct API access
 - **Google Vertex AI**: `CLAUDE_CODE_USE_VERTEX=1`
 - **AWS Bedrock**: Configure via environment variables
@@ -172,6 +186,7 @@ npx tsx src/workflow-runner.ts workflows/ci-security.yml .
 ### **Workflow Composition**
 
 #### **Sequential Steps**
+
 ```yaml
 steps:
   - name: "static_analysis"
@@ -193,13 +208,14 @@ steps:
 ```
 
 #### **Conditional Execution**
+
 ```yaml
 triggers:
   file_changes:
     - "package*.json"
     - "requirements*.txt"
   schedule:
-    - cron: "0 2 * * 1"  # Weekly Monday 2 AM
+    - cron: "0 2 * * 1" # Weekly Monday 2 AM
 ```
 
 ---
@@ -207,11 +223,13 @@ triggers:
 ## 🔧 **Installation & Setup**
 
 ### **Dependencies**
+
 ```bash
 bun install                    # Install dependencies
 ```
 
 ### **Environment Variables**
+
 ```bash
 # Anthropic API
 export ANTHROPIC_API_KEY="your-api-key"
@@ -227,6 +245,7 @@ export CLAUDE_CODE_USE_BEDROCK=1
 ```
 
 ### **Tool Requirements**
+
 - **Node.js** 18+ or Bun runtime
 - **Claude CLI** (`npm install -g @anthropic-ai/claude-3-5-sonnet`)
 - **Security Tools** (optional): Trivy, ESLint, etc.
@@ -236,6 +255,7 @@ export CLAUDE_CODE_USE_BEDROCK=1
 ## 📊 **Use Cases & Examples**
 
 ### **Security Analysis**
+
 ```bash
 # Quick security scan
 ./claude-quick scan
@@ -248,6 +268,7 @@ export CLAUDE_CODE_USE_BEDROCK=1
 ```
 
 ### **Code Quality**
+
 ```bash
 # Code quality analysis
 ./claude-quick quality
@@ -260,6 +281,7 @@ export CLAUDE_CODE_USE_BEDROCK=1
 ```
 
 ### **Documentation**
+
 ```bash
 # Generate documentation
 ./claude-quick docs
@@ -276,18 +298,21 @@ export CLAUDE_CODE_USE_BEDROCK=1
 ## 🎯 **Benefits of Hybrid Approach**
 
 ### **GitHub Action Benefits**
+
 - ✅ **Automated PR/Issue processing**
 - ✅ **GitHub ecosystem integration**
 - ✅ **Team collaboration features**
 - ✅ **Built-in authentication**
 
 ### **Standalone Workflow Benefits**
+
 - ✅ **Local development workflows**
 - ✅ **CI/CD pipeline integration**
 - ✅ **Custom environment deployment**
 - ✅ **Flexible YAML configuration**
 
 ### **Combined Power**
+
 - 🚀 **Use the same workflows** in GitHub Actions AND locally
 - 🚀 **Consistent analysis** across all environments
 - 🚀 **Team standardization** with shared YAML definitions
@@ -300,11 +325,13 @@ export CLAUDE_CODE_USE_BEDROCK=1
 Existing GitHub Action users can now:
 
 1. **Run the same analysis locally**:
+
    ```bash
    ./claude-quick scan  # Same as your GitHub Action
    ```
 
 2. **Test workflows before committing**:
+
    ```bash
    npx tsx src/workflow-runner.ts workflows/pr-review.yml .
    ```

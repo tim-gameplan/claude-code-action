@@ -7,18 +7,21 @@ This directory contains clean, standardized batch configuration files that work 
 ### 🚀 Production Ready Configurations
 
 - **`batch-all-niprgpt-CLEAN.json`** - Complete analysis suite for niprgpt project
+
   - Target: `/Users/tim/gameplan.ai/nprgpt/open-webui`
   - Output: `/Users/tim/_demonstration/nprgpt/consolidated-reports-02`
   - Workflows: Security, release readiness, code quality, technical debt
   - Execution: Parallel processing enabled
 
 - **`batch-security-quick.json`** - Fast security scans for CI/CD
+
   - Target: Current directory (.)
   - Output: `./reports/security-quick`
   - Workflows: Quick Trivy scan, release readiness
   - Execution: Parallel processing, 300s timeout
 
 - **`batch-comprehensive-analysis.json`** - Complete development intelligence
+
   - Target: Current directory (.)
   - Output: `./reports/comprehensive-analysis`
   - Workflows: Security, multi-scanner, code quality, technical debt, documentation
@@ -64,21 +67,25 @@ All configurations use the **clean format** with Universal Path Manager support:
 ## Usage Examples
 
 ### Quick Security Scan
+
 ```bash
 npx tsx src/enhanced-workflow-runner.ts -b config/batch-security-quick.json --quiet
 ```
 
 ### Comprehensive Analysis (Silent Mode)
+
 ```bash
 npx tsx src/enhanced-workflow-runner.ts -b config/batch-comprehensive-analysis.json --silent --log-file=./analysis.log
 ```
 
 ### Parallel Processing with Debug Output
+
 ```bash
 npx tsx src/enhanced-workflow-runner.ts -b config/batch-markitdown-complete.json --parallel --verbose
 ```
 
 ### Custom Target Directory
+
 ```bash
 # Edit the source_dir in the config file or create a custom config
 npx tsx src/enhanced-workflow-runner.ts -b config/batch-security-quick.json --target /path/to/your/project
@@ -108,6 +115,7 @@ Legacy batch configurations (using the old `projects`/`defaults` format) have be
 ## Path Management
 
 The Enhanced Workflow Runner automatically:
+
 - Creates output directories if they don't exist
 - Sets environment variables (`WORKFLOW_OUTPUT_DIR`, `REPORTS_ROOT`)
 - Generates timestamped subdirectories for each run

@@ -1,6 +1,7 @@
 # Workflow Path Management (WPM) Implementation Plan
 
 ## Overview
+
 - **Epic ID**: IO-WPM-ARCH-EPIC
 - **Task ID**: IO-WPM-IMPL-FEAT
 - **Phase**: 1 (Foundation Infrastructure)
@@ -11,6 +12,7 @@
 ## Business Justification
 
 ### **Problem Statement**
+
 Current workflow path management system has critical reliability issues that block advanced workflow development:
 
 1. **Path Resolution Failures**: Workflows fail due to hardcoded paths (`/Users/tim/security-analysis/open-webui_20250918_082713/`)
@@ -20,6 +22,7 @@ Current workflow path management system has critical reliability issues that blo
 5. **Workflow Brittleness**: New workflows inherit path issues, creating maintenance overhead
 
 ### **Current Impact Analysis**
+
 - ❌ **50% workflow step failure rate** due to path issues
 - ❌ **Files hidden in `/var/folders/` temporary locations** reducing accessibility
 - ❌ **Symlink creation failures** breaking workflow dependencies
@@ -27,6 +30,7 @@ Current workflow path management system has critical reliability issues that blo
 - ❌ **Developer friction** debugging path issues instead of building features
 
 ### **Expected ROI**
+
 - ✅ **95% workflow reliability improvement** (eliminate path-related failures)
 - ✅ **60% reduction in debugging time** for workflow development
 - ✅ **100% output accessibility** (all files in predictable, accessible locations)
@@ -34,12 +38,14 @@ Current workflow path management system has critical reliability issues that blo
 - ✅ **Cross-platform workflow portability** (macOS, Linux, Windows)
 
 ### **Success Metrics**
+
 - **Technical**: Zero path-related workflow failures
 - **Operational**: 100% output files accessible in `reports/` directory
 - **Developer Experience**: <5 minutes to understand and implement path strategy
 - **Reliability**: 99% workflow completion rate across all environments
 
 ### **Risk Assessment**
+
 - **Technical Risk**: Low (well-defined problem scope, existing partial solutions)
 - **Business Risk**: High if not fixed (blocks all advanced workflow development)
 - **Timeline Risk**: Medium (dependencies on existing workflow configurations)
@@ -49,6 +55,7 @@ Current workflow path management system has critical reliability issues that blo
 ### **System Components**
 
 #### **1. Universal Path Manager (`UniversalPathManager`)**
+
 ```typescript
 interface PathManager {
   // Resolve output directories with environment-aware fallbacks
@@ -58,17 +65,25 @@ interface PathManager {
   ensureDirectoryStructure(basePath: string): Promise<void>;
 
   // Standardize file naming across workflows
-  generateStandardFileName(workflowName: string, outputType: string, extension: string): string;
+  generateStandardFileName(
+    workflowName: string,
+    outputType: string,
+    extension: string,
+  ): string;
 
   // Cross-platform path normalization
   normalizePath(inputPath: string): string;
 
   // Cleanup and consolidation utilities
-  consolidateOutputs(sourceDirs: string[], targetDir: string): Promise<ConsolidationResult>;
+  consolidateOutputs(
+    sourceDirs: string[],
+    targetDir: string,
+  ): Promise<ConsolidationResult>;
 }
 ```
 
 #### **2. Enhanced Directory Strategy**
+
 ```yaml
 Standard Directory Structure:
   {project-root}/
@@ -85,6 +100,7 @@ Standard Directory Structure:
 ```
 
 #### **3. Output File Standardization**
+
 ```yaml
 File Naming Convention:
   Pattern: "{workflow-name}-{output-type}-{timestamp}.{extension}"
@@ -94,14 +110,15 @@ File Naming Convention:
     - "technical-debt-analyzer-roi-analysis-20250918T082713.json"
 
 Output Categories:
-  EXECUTIVE:    C-level dashboards and summaries
-  TECHNICAL:    Detailed technical findings
-  OPERATIONAL:  Deployment and operational guides
-  RAW_DATA:     Source data and scan results
-  METADATA:     Workflow execution metadata
+  EXECUTIVE: C-level dashboards and summaries
+  TECHNICAL: Detailed technical findings
+  OPERATIONAL: Deployment and operational guides
+  RAW_DATA: Source data and scan results
+  METADATA: Workflow execution metadata
 ```
 
 #### **4. Environment Configuration Matrix**
+
 ```yaml
 Environment Detection:
   Local Development:
@@ -121,6 +138,7 @@ Environment Detection:
 ```
 
 ### **Integration Points**
+
 - **Enhanced Workflow Runner**: Core execution engine requiring path updates
 - **Batch Processing System**: Multi-project workflow orchestration
 - **MCP Servers**: File operation and output generation tools
@@ -128,11 +146,13 @@ Environment Detection:
 - **Report Generation Scripts**: HTML/PDF generation utilities
 
 ### **MCP Server Requirements**
+
 - **Enhanced GitHub File Operations Server**: Updated with robust path handling
 - **Workflow Coordination Server**: New MCP server for cross-workflow state management
 - **Report Consolidation Server**: Automated report aggregation and formatting
 
 ### **Infrastructure Needs**
+
 - **No additional infrastructure** (utilizes existing filesystem and workflow execution environment)
 - **Enhanced error handling and logging** for path-related operations
 - **Cross-platform testing environment** for validation
@@ -142,6 +162,7 @@ Environment Detection:
 ### **Phase 1: Foundation Infrastructure (Week 1)**
 
 #### **IO-WPM-IMPL-TASK-001: Universal Path Manager Implementation**
+
 - **Duration**: 2-3 days
 - **Description**: Create core `UniversalPathManager` class with cross-platform path resolution
 - **Deliverables**:
@@ -155,6 +176,7 @@ Environment Detection:
   - [ ] Validates path accessibility before use
 
 #### **IO-WPM-IMPL-TASK-002: Enhanced Workflow Runner Path Integration**
+
 - **Duration**: 2-3 days
 - **Description**: Update `enhanced-workflow-runner.ts` to use Universal Path Manager
 - **Deliverables**:
@@ -168,6 +190,7 @@ Environment Detection:
   - [ ] Path resolution errors logged with recovery suggestions
 
 #### **IO-WPM-IMPL-TASK-003: File Naming Standardization**
+
 - **Duration**: 1-2 days
 - **Description**: Implement consistent file naming across all workflow types
 - **Deliverables**:
@@ -183,6 +206,7 @@ Environment Detection:
 ### **Phase 2: Configuration & Batch Processing (Week 1-2)**
 
 #### **IO-WPM-IMPL-TASK-004: Batch Configuration Path Normalization**
+
 - **Duration**: 1 day
 - **Description**: Update all batch configuration files to use standardized path patterns
 - **Deliverables**:
@@ -196,6 +220,7 @@ Environment Detection:
   - [ ] Backward compatibility with existing configs
 
 #### **IO-WPM-IMPL-TASK-005: Environment Detection & Configuration**
+
 - **Duration**: 2 days
 - **Description**: Implement environment-aware path configuration
 - **Deliverables**:
@@ -209,6 +234,7 @@ Environment Detection:
   - [ ] Comprehensive error handling
 
 #### **IO-WPM-IMPL-TASK-006: Output Consolidation System**
+
 - **Duration**: 2-3 days
 - **Description**: Build automated system for consolidating workflow outputs
 - **Deliverables**:
@@ -224,6 +250,7 @@ Environment Detection:
 ### **Phase 3: Validation & Documentation (Week 2)**
 
 #### **IO-WPM-IMPL-TASK-007: Comprehensive Testing Suite**
+
 - **Duration**: 2-3 days
 - **Description**: Build comprehensive test coverage for all path scenarios
 - **Deliverables**:
@@ -237,6 +264,7 @@ Environment Detection:
   - [ ] Performance benchmarks for path operations
 
 #### **IO-WPM-IMPL-TASK-008: Documentation & Migration Guide**
+
 - **Duration**: 1-2 days
 - **Description**: Create comprehensive documentation for the new path strategy
 - **Deliverables**:
@@ -252,6 +280,7 @@ Environment Detection:
 ## Acceptance Criteria
 
 ### **Functional Requirements**
+
 - [ ] **Zero path-related workflow failures** in test suite execution
 - [ ] **100% output accessibility** - all files in predictable locations
 - [ ] **Cross-platform compatibility** - works on macOS, Linux, Windows
@@ -260,18 +289,21 @@ Environment Detection:
 - [ ] **Error recovery** - graceful handling of path-related errors
 
 ### **Performance Requirements**
+
 - [ ] **Path resolution time** < 50ms per operation
 - [ ] **Directory creation** < 100ms for complex structures
 - [ ] **File consolidation** < 5 seconds for typical workflow outputs
 - [ ] **Memory usage** < 50MB additional overhead for path management
 
 ### **Integration Requirements**
+
 - [ ] **Backward compatibility** with existing workflow configurations
 - [ ] **MCP server integration** without breaking changes
 - [ ] **CI/CD pipeline integration** with artifact collection
 - [ ] **Report generation** seamless integration with output files
 
 ### **Documentation Requirements**
+
 - [ ] **Technical documentation** for Universal Path Manager API
 - [ ] **Migration guide** for updating existing workflows
 - [ ] **Best practices guide** for new workflow development
@@ -280,17 +312,20 @@ Environment Detection:
 ## Dependencies
 
 ### **Upstream Dependencies** (Must be completed first)
+
 - ✅ **Current workflow runner analysis** - Understanding existing implementation
 - ✅ **Path issue identification** - Catalog of current problems
 - ✅ **Configuration audit** - Review of all batch and workflow configs
 
 ### **Downstream Dependencies** (Depends on this implementation)
+
 - 📋 **Advanced workflow development** - All new workflow initiatives
 - 📋 **MCP server enhancements** - File operation improvements
 - 📋 **CI/CD pipeline optimization** - Reliable artifact collection
 - 📋 **Report consolidation system** - Cross-workflow reporting
 
 ### **External Dependencies**
+
 - **Node.js filesystem APIs** - Core file system operations
 - **TypeScript** - Type safety for path operations
 - **Existing workflow YAML definitions** - Workflow configuration format
@@ -298,24 +333,28 @@ Environment Detection:
 ## Testing Strategy
 
 ### **Unit Testing**
+
 - **Path Resolution**: Test all path resolution scenarios (relative, absolute, cross-platform)
 - **Directory Creation**: Validate directory structure creation with proper permissions
 - **File Naming**: Ensure naming convention consistency and conflict resolution
 - **Error Handling**: Test graceful failure scenarios and recovery mechanisms
 
 ### **Integration Testing**
+
 - **Workflow Execution**: Run existing workflows with new path management
 - **Batch Processing**: Execute multi-project batch workflows
 - **Cross-Platform**: Test on macOS, Linux, Windows development environments
 - **MCP Integration**: Validate MCP server file operations with new paths
 
 ### **Performance Testing**
+
 - **Path Resolution Speed**: Benchmark path resolution operations
 - **Directory Creation Performance**: Test large directory structure creation
 - **File Consolidation Speed**: Measure consolidation performance with large outputs
 - **Memory Usage**: Monitor memory consumption during batch processing
 
 ### **User Acceptance Testing**
+
 - **Developer Experience**: Validate ease of use for workflow developers
 - **Configuration Migration**: Test existing workflow migration process
 - **Error Message Quality**: Ensure error messages are actionable and clear
@@ -324,6 +363,7 @@ Environment Detection:
 ## Deployment Plan
 
 ### **Environment Strategy**
+
 ```yaml
 Development Environment:
   - Local testing with sample workflows
@@ -342,6 +382,7 @@ Production Environment:
 ```
 
 ### **Rollout Plan**
+
 1. **Week 1**: Implement core path management utilities
 2. **Week 1-2**: Update enhanced workflow runner and batch processing
 3. **Week 2**: Comprehensive testing and validation
@@ -349,6 +390,7 @@ Production Environment:
 5. **Week 3**: Gradual deployment with monitoring
 
 ### **Rollback Strategy**
+
 - **Configuration Backup**: Preserve existing batch configurations
 - **Version Control**: Tag working version before deployment
 - **Feature Flags**: Enable/disable new path management per workflow
@@ -356,6 +398,7 @@ Production Environment:
 - **Quick Rollback**: One-command rollback to previous implementation
 
 ### **Monitoring**
+
 - **Success Metrics**: Workflow completion rates and path resolution success
 - **Performance Metrics**: Path operation timing and memory usage
 - **Error Tracking**: Path-related error categorization and frequency
@@ -364,18 +407,21 @@ Production Environment:
 ## Documentation Requirements
 
 ### **Technical Documentation**
+
 - [ ] **Universal Path Manager API Reference** - Complete API documentation
 - [ ] **Architecture Decision Records** - Rationale for path strategy decisions
 - [ ] **Integration Patterns** - How to integrate with new workflows
 - [ ] **Performance Characteristics** - Benchmarks and optimization notes
 
 ### **User Documentation**
+
 - [ ] **Quick Start Guide** - Getting started with new path management
 - [ ] **Migration Guide** - Step-by-step upgrade instructions
 - [ ] **Configuration Reference** - All configuration options and examples
 - [ ] **Best Practices** - Recommended patterns for workflow development
 
 ### **Operational Documentation**
+
 - [ ] **Troubleshooting Guide** - Common issues and resolution steps
 - [ ] **Monitoring and Alerting** - How to monitor path management health
 - [ ] **Backup and Recovery** - Data protection and recovery procedures
@@ -384,18 +430,21 @@ Production Environment:
 ## Success Metrics & KPIs
 
 ### **Technical Metrics**
+
 - **Workflow Success Rate**: Target 99% (from current ~50%)
 - **Path Resolution Speed**: < 50ms per operation
 - **File Accessibility**: 100% outputs in expected locations
 - **Cross-Platform Compatibility**: 100% feature parity across platforms
 
 ### **Operational Metrics**
+
 - **Developer Productivity**: 60% reduction in path-related debugging time
 - **Configuration Complexity**: < 5 minutes to understand path setup
 - **Error Resolution Time**: < 10 minutes average time to resolve path issues
 - **Documentation Effectiveness**: < 2 support requests per week for path issues
 
 ### **Business Metrics**
+
 - **Workflow Development Velocity**: 40% faster new workflow implementation
 - **Maintenance Overhead**: 80% reduction in path-related maintenance tasks
 - **Platform Reliability**: Zero critical path-related incidents

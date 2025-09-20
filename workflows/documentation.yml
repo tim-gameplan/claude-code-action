@@ -162,7 +162,7 @@ steps:
 triggers:
   manual: true
   schedule:
-    - cron: "0 6 * * 1"  # Monday at 6 AM
+    - cron: "0 6 * * 1" # Monday at 6 AM
 
 notifications:
   on_success:

@@ -3,13 +3,13 @@ description: "Comprehensive security scanning with intelligent auto-remediation 
 version: "1.0"
 
 config:
-  timeout: 900  # 15 minutes for scan + fixes
+  timeout: 900 # 15 minutes for scan + fixes
   retry_attempts: 2
 
 # Auto-fix configuration
 autofix:
   enabled: "${AUTOFIX_ENABLED:-true}"
-  mode: "${AUTOFIX_MODE:-safe}"  # safe, aggressive, audit-only
+  mode: "${AUTOFIX_MODE:-safe}" # safe, aggressive, audit-only
   backup: "${AUTOFIX_BACKUP:-true}"
   max_changes: "${AUTOFIX_MAX_CHANGES:-10}"
 
@@ -367,6 +367,6 @@ notifications:
 
 # Cleanup configuration
 cleanup:
-  keep_reports: 30  # Keep reports for 30 days
-  keep_backups: 7   # Keep backups for 7 days
+  keep_reports: 30 # Keep reports for 30 days
+  keep_backups: 7 # Keep backups for 7 days
   temp_files: true

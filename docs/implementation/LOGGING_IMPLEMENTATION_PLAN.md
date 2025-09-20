@@ -1,4 +1,5 @@
 # 🚀 Logging Enhancement Implementation Plan
+
 ## Enhanced Workflow Runner - Production-Ready Logging System
 
 **Project Goal**: Transform verbose console output into a flexible, professional logging system with file persistence, component filtering, and user-friendly output modes.
@@ -10,6 +11,7 @@
 ## 📋 Executive Summary
 
 ### **Current Pain Points**
+
 - 60+ unstructured console.log statements creating information overload
 - No file logging capability for debugging or audit trails
 - Inability to filter output by component or severity level
@@ -17,7 +19,9 @@
 - No progress indicators for long-running batch operations
 
 ### **Solution Overview**
+
 Implement a comprehensive logging system with:
+
 - **Structured log levels** (ERROR, WARN, INFO, DEBUG, TRACE)
 - **Component-based filtering** (workflow, claude, shell-output, etc.)
 - **Multiple output formats** (minimal, summary, detailed, json)
@@ -25,6 +29,7 @@ Implement a comprehensive logging system with:
 - **Progress indicators** for better UX during batch operations
 
 ### **Expected Benefits**
+
 - **90% reduction** in terminal noise during batch operations
 - **Complete audit trail** through persistent file logging
 - **Faster debugging** through component-specific filtering
@@ -38,6 +43,7 @@ Implement a comprehensive logging system with:
 ### **Core Components**
 
 #### 1. **Logger Class** (`src/utils/logger.ts`)
+
 ```typescript
 interface LoggerOptions {
   level: LogLevel;
@@ -51,25 +57,26 @@ interface LoggerOptions {
 
 class WorkflowLogger {
   // Core logging methods
-  error(component: LogComponent, message: string, data?: any): void
-  warn(component: LogComponent, message: string, data?: any): void
-  info(component: LogComponent, message: string, data?: any): void
-  debug(component: LogComponent, message: string, data?: any): void
-  trace(component: LogComponent, message: string, data?: any): void
+  error(component: LogComponent, message: string, data?: any): void;
+  warn(component: LogComponent, message: string, data?: any): void;
+  info(component: LogComponent, message: string, data?: any): void;
+  debug(component: LogComponent, message: string, data?: any): void;
+  trace(component: LogComponent, message: string, data?: any): void;
 
   // Convenience methods
-  startStep(stepName: string): void
-  completeStep(stepName: string): void
-  showProgress(current: number, total: number, label: string): void
+  startStep(stepName: string): void;
+  completeStep(stepName: string): void;
+  showProgress(current: number, total: number, label: string): void;
 
   // Output management
-  toFile(entry: LogEntry): void
-  toTerminal(entry: LogEntry): void
-  format(entry: LogEntry): string
+  toFile(entry: LogEntry): void;
+  toTerminal(entry: LogEntry): void;
+  format(entry: LogEntry): string;
 }
 ```
 
 #### 2. **Log Entry Structure**
+
 ```typescript
 interface LogEntry {
   timestamp: Date;
@@ -86,6 +93,7 @@ interface LogEntry {
 ```
 
 #### 3. **Output Formatters**
+
 ```typescript
 interface OutputFormatter {
   formatTerminal(entry: LogEntry): string;
@@ -97,6 +105,7 @@ interface OutputFormatter {
 ### **Integration Points**
 
 #### **Command Line Interface**
+
 ```bash
 # Log level control
 --log-level=error|warn|info|debug|trace
@@ -122,6 +131,7 @@ interface OutputFormatter {
 ```
 
 #### **Environment Variables**
+
 ```bash
 WORKFLOW_LOG_LEVEL=debug
 WORKFLOW_LOG_FILE=/path/to/logs/
@@ -136,6 +146,7 @@ WORKFLOW_QUIET_MODE=true
 ### **Phase 1: Foundation (Week 1, 8-12 hours)**
 
 #### **Day 1-2: Core Infrastructure**
+
 - [ ] Create `src/utils/logger.ts` with base Logger class
 - [ ] Implement LogLevel, LogComponent enums
 - [ ] Create LogEntry interface and basic formatting
@@ -143,17 +154,20 @@ WORKFLOW_QUIET_MODE=true
 - [ ] Write unit tests for core logging functionality
 
 **Deliverables:**
+
 - Working Logger class with basic functionality
 - Command-line option parsing
 - Unit test suite covering core features
 
 #### **Day 3: File Logging System**
+
 - [ ] Implement file writing with automatic directory creation
 - [ ] Add timestamped log file generation (`logs/workflow-YYYY-MM-DD-HH-mm-ss.log`)
 - [ ] Create log rotation and cleanup mechanisms
 - [ ] Add file-specific formatting (structured vs. human-readable)
 
 **Deliverables:**
+
 - File logging system with automatic naming
 - Log file rotation and cleanup
 - Separate terminal vs. file formatting
@@ -161,23 +175,27 @@ WORKFLOW_QUIET_MODE=true
 ### **Phase 2: User Experience (Week 2, 10-14 hours)**
 
 #### **Day 1: Output Modes**
+
 - [ ] Implement minimal/summary/detailed output formats
 - [ ] Create progress indicator system for long operations
 - [ ] Add component-based filtering logic
 - [ ] Implement quiet/verbose mode behaviors
 
 **Deliverables:**
+
 - Multiple output format options
 - Progress indicators for batch operations
 - Component filtering system
 
 #### **Day 2-3: Smart Filtering**
+
 - [ ] Implement shell command output filtering
 - [ ] Add success/error-only modes
 - [ ] Create contextual logging (workflow/step awareness)
 - [ ] Add JSON output format for automation
 
 **Deliverables:**
+
 - Intelligent output filtering
 - JSON format for CI/CD integration
 - Context-aware logging
@@ -185,23 +203,27 @@ WORKFLOW_QUIET_MODE=true
 ### **Phase 3: Integration (Week 3, 12-16 hours)**
 
 #### **Day 1-2: Code Migration**
+
 - [ ] Replace console.log statements in enhanced-workflow-runner.ts
 - [ ] Update workflow execution logging
 - [ ] Migrate batch processing output
 - [ ] Convert shell command logging
 
 **Files to Update:**
+
 - `src/enhanced-workflow-runner.ts` (primary target)
 - `src/standalone-run-claude.ts` (if applicable)
 - `src/utils/universal-path-manager.ts` (component logging)
 
 #### **Day 3: Testing & Validation**
+
 - [ ] Test with single workflow execution
 - [ ] Validate batch processing with multiple workflows
 - [ ] Performance impact assessment
 - [ ] Memory usage validation for file logging
 
 **Test Scenarios:**
+
 - Single workflow run with different log levels
 - Batch processing with 5+ workflows
 - Long-running operations (>10 minutes)
@@ -210,18 +232,21 @@ WORKFLOW_QUIET_MODE=true
 ### **Phase 4: Polish & Documentation (Week 4, 6-8 hours)**
 
 #### **Day 1: Advanced Features**
+
 - [ ] Implement log file compression for large batches
 - [ ] Add log analysis utilities (error summaries, timing analysis)
 - [ ] Create dashboard-style progress output
 - [ ] Add configuration file support for logging preferences
 
 #### **Day 2: Documentation & Examples**
+
 - [ ] Update CLAUDE.md with logging options
 - [ ] Create usage examples for common scenarios
 - [ ] Add troubleshooting guide for logging issues
 - [ ] Document performance characteristics
 
 **Documentation Deliverables:**
+
 - Complete command-line reference
 - Usage examples for different scenarios
 - Troubleshooting guide
@@ -234,6 +259,7 @@ WORKFLOW_QUIET_MODE=true
 ### **Step 1: Create Logger Infrastructure**
 
 #### **1.1: Core Logger Class**
+
 ```typescript
 // src/utils/logger.ts
 export enum LogLevel {
@@ -241,28 +267,29 @@ export enum LogLevel {
   WARN = 1,
   INFO = 2,
   DEBUG = 3,
-  TRACE = 4
+  TRACE = 4,
 }
 
 export enum LogComponent {
-  WORKFLOW = 'workflow',
-  PATH_MANAGER = 'path-manager',
-  CLAUDE = 'claude',
-  SHELL = 'shell-output',
-  BATCH = 'batch',
-  VALIDATION = 'validation',
-  SYSTEM = 'system'
+  WORKFLOW = "workflow",
+  PATH_MANAGER = "path-manager",
+  CLAUDE = "claude",
+  SHELL = "shell-output",
+  BATCH = "batch",
+  VALIDATION = "validation",
+  SYSTEM = "system",
 }
 
 export enum OutputFormat {
-  MINIMAL = 'minimal',
-  SUMMARY = 'summary',
-  DETAILED = 'detailed',
-  JSON = 'json'
+  MINIMAL = "minimal",
+  SUMMARY = "summary",
+  DETAILED = "detailed",
+  JSON = "json",
 }
 ```
 
 #### **1.2: Configuration Management**
+
 ```typescript
 interface LoggerConfig {
   level: LogLevel;
@@ -272,13 +299,14 @@ interface LoggerConfig {
   logFile?: string;
   showProgress: boolean;
   terminalOutput: boolean;
-  shellLogsMode: 'all' | 'errors-only' | 'none';
+  shellLogsMode: "all" | "errors-only" | "none";
 }
 ```
 
 ### **Step 2: Command Line Integration**
 
 #### **2.1: Argument Parsing**
+
 ```typescript
 // Add to existing argument parsing in enhanced-workflow-runner.ts
 interface CLIOptions {
@@ -297,6 +325,7 @@ interface CLIOptions {
 ```
 
 #### **2.2: Option Processing**
+
 ```typescript
 function parseLoggingOptions(args: CLIOptions): LoggerConfig {
   // Convert CLI arguments to LoggerConfig
@@ -308,6 +337,7 @@ function parseLoggingOptions(args: CLIOptions): LoggerConfig {
 ### **Step 3: Output Formatting**
 
 #### **3.1: Terminal Formatters**
+
 ```typescript
 class TerminalFormatter {
   static minimal(entry: LogEntry): string {
@@ -328,6 +358,7 @@ class TerminalFormatter {
 ```
 
 #### **3.2: File Formatters**
+
 ```typescript
 class FileFormatter {
   static structured(entry: LogEntry): string {
@@ -338,7 +369,7 @@ class FileFormatter {
       component: entry.component,
       message: entry.message,
       data: entry.data,
-      context: entry.context
+      context: entry.context,
     });
   }
 
@@ -352,6 +383,7 @@ class FileFormatter {
 ### **Step 4: Progress Indicators**
 
 #### **4.1: Progress Bar Implementation**
+
 ```typescript
 class ProgressIndicator {
   private current: number = 0;
@@ -367,19 +399,25 @@ class ProgressIndicator {
     // Update progress bar display
     const percentage = Math.round((current / this.total) * 100);
     const bar = this.createBar(percentage);
-    process.stdout.write(`\r${this.label} ${bar} ${percentage}% ${statusText || ''}`);
+    process.stdout.write(
+      `\r${this.label} ${bar} ${percentage}% ${statusText || ""}`,
+    );
   }
 
   complete(finalMessage?: string): void {
-    process.stdout.write(`\n✅ ${finalMessage || 'Complete'}\n`);
+    process.stdout.write(`\n✅ ${finalMessage || "Complete"}\n`);
   }
 }
 ```
 
 #### **4.2: Workflow Integration**
+
 ```typescript
 // Replace verbose step logging with progress updates
-const progress = new ProgressIndicator(workflow.steps.length, 'Processing workflow');
+const progress = new ProgressIndicator(
+  workflow.steps.length,
+  "Processing workflow",
+);
 for (let i = 0; i < workflow.steps.length; i++) {
   progress.update(i, `Step: ${workflow.steps[i].name}`);
   await this.executeStep(workflow.steps[i]);
@@ -390,17 +428,22 @@ progress.complete(`Workflow ${workflow.name} completed`);
 ### **Step 5: Migration Strategy**
 
 #### **5.1: Console.log Replacement Pattern**
+
 ```typescript
 // Before
 console.log(`🚀 Starting workflow: ${this.config.name}`);
-console.log(`📋 Description: ${this.config.description || 'N/A'}`);
+console.log(`📋 Description: ${this.config.description || "N/A"}`);
 
 // After
 logger.info(LogComponent.WORKFLOW, `Starting workflow: ${this.config.name}`);
-logger.debug(LogComponent.WORKFLOW, `Description: ${this.config.description || 'N/A'}`);
+logger.debug(
+  LogComponent.WORKFLOW,
+  `Description: ${this.config.description || "N/A"}`,
+);
 ```
 
 #### **5.2: Error Handling Enhancement**
+
 ```typescript
 // Before
 console.error(`❌ Step failed: ${error}`);
@@ -409,11 +452,12 @@ console.error(`❌ Step failed: ${error}`);
 logger.error(LogComponent.WORKFLOW, `Step failed: ${step.name}`, {
   error: error.message,
   stepIndex: i,
-  workflowName: this.config.name
+  workflowName: this.config.name,
 });
 ```
 
 #### **5.3: Shell Command Logging**
+
 ```typescript
 // Before
 console.log(`🔧 Executing: ${command}`);
@@ -424,9 +468,9 @@ if (stdout.trim()) {
 // After
 logger.debug(LogComponent.SHELL, `Executing command`, { command });
 if (stdout.trim()) {
-  logger.trace(LogComponent.SHELL, 'Command output', {
+  logger.trace(LogComponent.SHELL, "Command output", {
     command: command.substring(0, 100),
-    output: stdout.trim()
+    output: stdout.trim(),
   });
 }
 ```
@@ -436,6 +480,7 @@ if (stdout.trim()) {
 ## 🧪 Testing Strategy
 
 ### **Unit Tests**
+
 - [ ] Logger class functionality
 - [ ] Output formatters
 - [ ] Component filtering logic
@@ -443,6 +488,7 @@ if (stdout.trim()) {
 - [ ] Progress indicator behavior
 
 ### **Integration Tests**
+
 - [ ] Single workflow execution with different log levels
 - [ ] Batch processing with parallel execution
 - [ ] Error scenarios and failure handling
@@ -450,6 +496,7 @@ if (stdout.trim()) {
 - [ ] Performance impact measurement
 
 ### **User Acceptance Tests**
+
 - [ ] Quiet mode for batch operations
 - [ ] Debug mode for troubleshooting
 - [ ] File log analysis for post-execution review
@@ -460,18 +507,21 @@ if (stdout.trim()) {
 ## 📊 Success Metrics
 
 ### **Quantitative Goals**
+
 - **Terminal Output Reduction**: 90% fewer lines in quiet mode
 - **File Log Completeness**: 100% capture of all significant events
 - **Performance Impact**: <5% overhead for file logging
 - **Memory Usage**: <10MB additional memory for logging buffers
 
 ### **Qualitative Goals**
+
 - **User Experience**: Clean, informative progress during batch operations
 - **Debugging Efficiency**: Faster issue identification through component filtering
 - **Audit Capability**: Complete traceability of workflow execution
 - **Automation Friendly**: JSON output suitable for CI/CD integration
 
 ### **Validation Criteria**
+
 - [ ] Batch processing produces clean terminal output
 - [ ] All execution details captured in log files
 - [ ] Component filtering effectively isolates issues
@@ -483,18 +533,21 @@ if (stdout.trim()) {
 ## 🚀 Migration Path
 
 ### **Backward Compatibility**
+
 - Default behavior maintains current console output (detailed mode)
 - New options are opt-in to avoid breaking existing scripts
 - Environment variables provide non-intrusive configuration
 - Gradual migration path for existing automation
 
 ### **Rollout Strategy**
+
 1. **Developer Testing**: Internal validation with representative workloads
 2. **Beta Release**: Opt-in logging with existing console fallback
 3. **Stable Release**: New logging as default with legacy mode available
 4. **Deprecation**: Phase out old console-heavy output over 2-3 releases
 
 ### **Risk Mitigation**
+
 - Comprehensive error handling in logging system to prevent cascade failures
 - Fallback to console output if file logging fails
 - Performance monitoring to detect overhead issues
@@ -505,6 +558,7 @@ if (stdout.trim()) {
 ## 💡 Future Enhancements
 
 ### **Advanced Features (Post-MVP)**
+
 - Log aggregation and analysis tools
 - Real-time log streaming to external systems
 - Interactive filtering during execution
@@ -512,6 +566,7 @@ if (stdout.trim()) {
 - Security-aware logging (credential redaction)
 
 ### **Integration Opportunities**
+
 - Prometheus metrics export
 - ELK stack compatibility
 - Slack/Discord notifications for batch completion
@@ -522,12 +577,14 @@ if (stdout.trim()) {
 ## 📖 Documentation Plan
 
 ### **User Documentation**
+
 - [ ] Command-line reference with examples
 - [ ] Common usage scenarios and best practices
 - [ ] Troubleshooting guide for logging issues
 - [ ] Configuration file format and options
 
 ### **Developer Documentation**
+
 - [ ] Logger API reference
 - [ ] Extension points for custom formatters
 - [ ] Performance considerations and optimization tips
@@ -539,4 +596,4 @@ if (stdout.trim()) {
 **Primary Deliverable**: Production-ready logging system
 **Success Measure**: Clean batch operation output with complete audit trails
 
-*This implementation plan provides a roadmap for transforming the enhanced workflow runner into a professional-grade tool suitable for production batch operations while maintaining full debugging capabilities.*
+_This implementation plan provides a roadmap for transforming the enhanced workflow runner into a professional-grade tool suitable for production batch operations while maintaining full debugging capabilities._

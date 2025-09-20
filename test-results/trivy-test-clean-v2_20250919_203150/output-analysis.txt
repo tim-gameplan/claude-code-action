@@ -1,0 +1,4 @@
+=== OUTPUT FILE ANALYSIS ===
+Output Directory: /Users/tim/gameplan.ai/claude-github/claude-code-action/test-results/trivy-test-clean-v2_20250919_203150/workflow-output
+File Count:        0
+

@@ -19,7 +19,7 @@ export async function setupClaudeCodeSettings(
 
   let settings: Record<string, unknown> = {};
   try {
-    const existingSettings = await readFile(settingsPath, 'utf-8');
+    const existingSettings = await readFile(settingsPath, "utf-8");
     if (existingSettings.trim()) {
       settings = JSON.parse(existingSettings);
       console.log(`Loaded existing settings`);

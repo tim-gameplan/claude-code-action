@@ -1,8 +1,8 @@
 #!/usr/bin/env tsx
 
-import * as path from 'path';
-import * as fs from 'fs/promises';
-import { existsSync } from 'fs';
+import * as path from "path";
+import * as fs from "fs/promises";
+import { existsSync } from "fs";
 
 /**
  * Universal Path Manager
@@ -12,10 +12,10 @@ import { existsSync } from 'fs';
  */
 
 export enum Environment {
-  Local = 'local',
-  CI = 'ci',
-  Container = 'container',
-  Windows = 'windows'
+  Local = "local",
+  CI = "ci",
+  Container = "container",
+  Windows = "windows",
 }
 
 export interface EnvironmentConfig {
@@ -33,9 +33,12 @@ export interface PathWarning {
 }
 
 export class PathManagerError extends Error {
-  constructor(message: string, public code: string) {
+  constructor(
+    message: string,
+    public code: string,
+  ) {
     super(message);
-    this.name = 'PathManagerError';
+    this.name = "PathManagerError";
   }
 }
 
@@ -85,41 +88,56 @@ export class UniversalPathManager {
    * Get workflow output directory
    * SIMPLIFIED: Supports both auto-generated and explicit paths
    */
-  getWorkflowOutputDir(workflowName: string, explicitOutputDir?: string): string {
+  getWorkflowOutputDir(
+    workflowName: string,
+    explicitOutputDir?: string,
+  ): string {
     if (explicitOutputDir) {
       // Use explicit output directory from configuration
       if (!path.isAbsolute(explicitOutputDir)) {
         throw new PathManagerError(
           `Output directory must be absolute path: ${explicitOutputDir}`,
-          'INVALID_OUTPUT_PATH'
+          "INVALID_OUTPUT_PATH",
         );
       }
 
-      console.log(`📂 Path Manager: Using explicit output → ${explicitOutputDir}`);
+      console.log(
+        `📂 Path Manager: Using explicit output → ${explicitOutputDir}`,
+      );
+      console.log(
+        `✅ Path validation: ${this.validatePath(explicitOutputDir)}`,
+      );
       return explicitOutputDir;
     }
 
     // STRICT: Validate workflow name for auto-generated paths
-    if (!workflowName || workflowName.trim() === '') {
+    if (!workflowName || workflowName.trim() === "") {
       throw new PathManagerError(
-        'Workflow name cannot be empty. Check workflow configuration.',
-        'INVALID_WORKFLOW_NAME'
+        "Workflow name cannot be empty. Check workflow configuration.",
+        "INVALID_WORKFLOW_NAME",
       );
     }
 
     if (this.containsInvalidCharacters(workflowName)) {
       throw new PathManagerError(
         `Workflow name "${workflowName}" contains invalid characters. Use alphanumeric, hyphens, and underscores only.`,
-        'INVALID_WORKFLOW_NAME'
+        "INVALID_WORKFLOW_NAME",
       );
     }
 
     const timestamp = this.generateTimestamp();
     const normalizedName = this.normalizeWorkflowName(workflowName);
-    const outputDir = path.join(this.projectRoot, 'reports', normalizedName, timestamp);
+    const outputDir = path.join(
+      this.projectRoot,
+      "reports",
+      normalizedName,
+      timestamp,
+    );
 
     // Log explicit path decisions for transparency
-    console.log(`📂 Path Manager: ${normalizedName} → ${path.relative(this.projectRoot, outputDir)}`);
+    console.log(
+      `📂 Path Manager: ${normalizedName} → ${path.relative(this.projectRoot, outputDir)}`,
+    );
 
     return outputDir;
   }
@@ -127,8 +145,15 @@ export class UniversalPathManager {
   /**
    * Get standardized report file path
    */
-  getReportPath(workflowName: string, fileName: string, explicitOutputDir?: string): string {
-    const outputDir = this.getWorkflowOutputDir(workflowName, explicitOutputDir);
+  getReportPath(
+    workflowName: string,
+    fileName: string,
+    explicitOutputDir?: string,
+  ): string {
+    const outputDir = this.getWorkflowOutputDir(
+      workflowName,
+      explicitOutputDir,
+    );
     const normalizedFileName = this.normalizeFileName(fileName);
     return path.join(outputDir, normalizedFileName);
   }
@@ -136,15 +161,24 @@ export class UniversalPathManager {
   /**
    * Get "latest" link path for easy access to most recent results
    */
-  getLatestLinkPath(workflowName: string, fileName: string, explicitOutputDir?: string): string {
+  getLatestLinkPath(
+    workflowName: string,
+    fileName: string,
+    explicitOutputDir?: string,
+  ): string {
     if (explicitOutputDir) {
       // For explicit output directories, create latest in same parent
-      const latestDir = path.join(path.dirname(explicitOutputDir), 'latest');
+      const latestDir = path.join(path.dirname(explicitOutputDir), "latest");
       return path.join(latestDir, this.normalizeFileName(fileName));
     }
 
     const normalizedWorkflow = this.normalizeWorkflowName(workflowName);
-    const latestDir = path.join(this.projectRoot, 'reports', normalizedWorkflow, 'latest');
+    const latestDir = path.join(
+      this.projectRoot,
+      "reports",
+      normalizedWorkflow,
+      "latest",
+    );
     return path.join(latestDir, this.normalizeFileName(fileName));
   }
 
@@ -152,7 +186,7 @@ export class UniversalPathManager {
    * Get reports root directory
    */
   getReportsRoot(): string {
-    return path.join(this.projectRoot, 'reports');
+    return path.join(this.projectRoot, "reports");
   }
 
   /**
@@ -168,20 +202,61 @@ export class UniversalPathManager {
    * Get consolidated run log path for easy access
    */
   getConsolidatedRunLogPath(outputDir: string): string {
-    return path.join(outputDir, 'run-log.log');
+    return path.join(outputDir, "run-log.log");
   }
 
   /**
    * Ensure directory exists
    */
   async ensureDirectoryExists(dirPath: string): Promise<void> {
+    console.log(`🔍 Path Manager: Checking directory → ${dirPath}`);
+
     try {
-      await fs.mkdir(dirPath, { recursive: true });
+      if (!existsSync(dirPath)) {
+        console.log(`📁 Path Manager: Creating directory → ${dirPath}`);
+        await fs.mkdir(dirPath, { recursive: true });
+        console.log(`✅ Path Manager: Directory created successfully`);
+      } else {
+        console.log(`✅ Path Manager: Directory exists → ${dirPath}`);
+      }
+
+      // Verify permissions
+      await fs.access(dirPath, fs.constants.W_OK);
+      console.log(`✅ Path Manager: Write permissions confirmed`);
     } catch (error) {
+      if (error.code === "EACCES") {
+        console.log(`❌ Path Manager: Write permission denied → ${dirPath}`);
+        throw new PathManagerError(
+          `Write permission denied: ${dirPath}`,
+          "PERMISSION_DENIED",
+        );
+      }
       throw new PathManagerError(
         `Failed to create directory: ${dirPath}. Error: ${error}`,
-        'DIRECTORY_CREATION_FAILED'
+        "DIRECTORY_CREATION_FAILED",
       );
+    }
+  }
+
+  /**
+   * Validate path accessibility and permissions
+   */
+  private validatePath(dirPath: string): string {
+    try {
+      // Check if parent directory exists
+      const parentDir = path.dirname(dirPath);
+      if (!existsSync(parentDir)) {
+        return `Parent directory does not exist: ${parentDir}`;
+      }
+
+      // Check if path already exists
+      if (existsSync(dirPath)) {
+        return `Path exists and accessible`;
+      } else {
+        return `Path does not exist but parent is accessible`;
+      }
+    } catch (error) {
+      return `Path validation failed: ${error.message}`;
     }
   }
 
@@ -207,20 +282,31 @@ export class UniversalPathManager {
         await fs.copyFile(sourcePath, linkPath);
       }
 
-      console.log(`🔗 Latest link created: ${path.relative(this.projectRoot, linkPath)}`);
+      console.log(
+        `🔗 Latest link created: ${path.relative(this.projectRoot, linkPath)}`,
+      );
     } catch (error) {
       // Non-fatal error - warn but don't fail the workflow
-      this.warn('LATEST_LINK_FAILED',
-        `Failed to create latest link from ${sourcePath} to ${linkPath}: ${error}`);
+      this.warn(
+        "LATEST_LINK_FAILED",
+        `Failed to create latest link from ${sourcePath} to ${linkPath}: ${error}`,
+      );
     }
   }
 
   /**
    * Clean up old reports based on retention policy
    */
-  async cleanupOldReports(workflowName: string, retentionDays: number = 30): Promise<void> {
+  async cleanupOldReports(
+    workflowName: string,
+    retentionDays: number = 30,
+  ): Promise<void> {
     const normalizedWorkflow = this.normalizeWorkflowName(workflowName);
-    const workflowDir = path.join(this.projectRoot, 'reports', normalizedWorkflow);
+    const workflowDir = path.join(
+      this.projectRoot,
+      "reports",
+      normalizedWorkflow,
+    );
 
     if (!existsSync(workflowDir)) {
       return; // Nothing to clean up
@@ -228,10 +314,12 @@ export class UniversalPathManager {
 
     try {
       const entries = await fs.readdir(workflowDir, { withFileTypes: true });
-      const cutoffDate = new Date(Date.now() - (retentionDays * 24 * 60 * 60 * 1000));
+      const cutoffDate = new Date(
+        Date.now() - retentionDays * 24 * 60 * 60 * 1000,
+      );
 
       for (const entry of entries) {
-        if (entry.isDirectory() && entry.name !== 'latest') {
+        if (entry.isDirectory() && entry.name !== "latest") {
           // Check if directory name matches timestamp pattern
           if (this.isTimestampDirectory(entry.name)) {
             const dirPath = path.join(workflowDir, entry.name);
@@ -245,8 +333,10 @@ export class UniversalPathManager {
         }
       }
     } catch (error) {
-      this.warn('CLEANUP_FAILED',
-        `Failed to cleanup old reports for ${workflowName}: ${error}`);
+      this.warn(
+        "CLEANUP_FAILED",
+        `Failed to cleanup old reports for ${workflowName}: ${error}`,
+      );
     }
   }
 
@@ -263,29 +353,39 @@ export class UniversalPathManager {
   private validateConfiguration(): void {
     // Check for legacy environment variables
     if (process.env.CLAUDE_OUTPUT_DIR) {
-      this.warn('LEGACY_ENV_VAR',
-        'CLAUDE_OUTPUT_DIR is deprecated. Remove from environment and use Universal Path Manager.');
+      this.warn(
+        "LEGACY_ENV_VAR",
+        "CLAUDE_OUTPUT_DIR is deprecated. Remove from environment and use Universal Path Manager.",
+      );
     }
 
     if (process.env.OUTPUT_DIR) {
-      this.warn('LEGACY_ENV_VAR',
-        'OUTPUT_DIR should not be set manually. Universal Path Manager handles this automatically.');
+      this.warn(
+        "LEGACY_ENV_VAR",
+        "OUTPUT_DIR should not be set manually. Universal Path Manager handles this automatically.",
+      );
     }
 
     // Validate project structure
     if (!this.isValidProjectStructure()) {
       throw new PathManagerError(
-        'Invalid project structure detected. Run migration tool first.',
-        'PATH_VALIDATION_FAILED'
+        "Invalid project structure detected. Run migration tool first.",
+        "PATH_VALIDATION_FAILED",
       );
     }
 
     // Validate path length constraints
-    const testPath = path.join(this.projectRoot, 'reports', 'test-workflow-name', '2025-01-18T14-30-15', 'test-analysis-report.md');
+    const testPath = path.join(
+      this.projectRoot,
+      "reports",
+      "test-workflow-name",
+      "2025-01-18T14-30-15",
+      "test-analysis-report.md",
+    );
     if (testPath.length > this.environmentConfig.maxPathLength) {
       throw new PathManagerError(
         `Project path too long for this platform. Maximum: ${this.environmentConfig.maxPathLength}, actual: ${testPath.length}`,
-        'PATH_TOO_LONG'
+        "PATH_TOO_LONG",
       );
     }
   }
@@ -294,9 +394,9 @@ export class UniversalPathManager {
    * Detect execution environment
    */
   private detectEnvironment(): Environment {
-    if (process.env.CI === 'true') return Environment.CI;
-    if (process.env.DOCKER_CONTAINER === 'true') return Environment.Container;
-    if (process.platform === 'win32') return Environment.Windows;
+    if (process.env.CI === "true") return Environment.CI;
+    if (process.env.DOCKER_CONTAINER === "true") return Environment.Container;
+    if (process.platform === "win32") return Environment.Windows;
     return Environment.Local;
   }
 
@@ -307,38 +407,39 @@ export class UniversalPathManager {
     switch (this.environment) {
       case Environment.Windows:
         return {
-          pathSeparator: '\\',
-          homeDirectory: process.env.USERPROFILE || 'C:\\Users\\Unknown',
-          tempDirectory: process.env.TEMP || 'C:\\Temp',
+          pathSeparator: "\\",
+          homeDirectory: process.env.USERPROFILE || "C:\\Users\\Unknown",
+          tempDirectory: process.env.TEMP || "C:\\Temp",
           maxPathLength: 260,
-          supportsSymlinks: false
+          supportsSymlinks: false,
         };
 
       case Environment.CI:
         return {
-          pathSeparator: '/',
-          homeDirectory: process.env.HOME || '/home/runner',
-          tempDirectory: process.env.TMPDIR || '/tmp',
+          pathSeparator: "/",
+          homeDirectory: process.env.HOME || "/home/runner",
+          tempDirectory: process.env.TMPDIR || "/tmp",
           maxPathLength: 4096,
-          supportsSymlinks: true
+          supportsSymlinks: true,
         };
 
       case Environment.Container:
         return {
-          pathSeparator: '/',
-          homeDirectory: process.env.HOME || '/root',
-          tempDirectory: process.env.TMPDIR || '/tmp',
+          pathSeparator: "/",
+          homeDirectory: process.env.HOME || "/root",
+          tempDirectory: process.env.TMPDIR || "/tmp",
           maxPathLength: 4096,
-          supportsSymlinks: true
+          supportsSymlinks: true,
         };
 
       default: // Local
         return {
           pathSeparator: path.sep,
-          homeDirectory: process.env.HOME || process.env.USERPROFILE || '/home/unknown',
-          tempDirectory: process.env.TMPDIR || process.env.TEMP || '/tmp',
+          homeDirectory:
+            process.env.HOME || process.env.USERPROFILE || "/home/unknown",
+          tempDirectory: process.env.TMPDIR || process.env.TEMP || "/tmp",
           maxPathLength: 4096,
-          supportsSymlinks: process.platform !== 'win32'
+          supportsSymlinks: process.platform !== "win32",
         };
     }
   }
@@ -347,9 +448,7 @@ export class UniversalPathManager {
    * Generate cross-platform timestamp
    */
   private generateTimestamp(): string {
-    return new Date().toISOString()
-      .replace(/[:.]/g, '-')
-      .slice(0, 19); // YYYY-MM-DDTHH-mm-ss
+    return new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19); // YYYY-MM-DDTHH-mm-ss
   }
 
   /**
@@ -358,9 +457,9 @@ export class UniversalPathManager {
   private normalizeWorkflowName(workflowName: string): string {
     return workflowName
       .toLowerCase()
-      .replace(/[^a-z0-9\-_]/g, '-')
-      .replace(/-+/g, '-')
-      .replace(/^-|-$/g, '');
+      .replace(/[^a-z0-9\-_]/g, "-")
+      .replace(/-+/g, "-")
+      .replace(/^-|-$/g, "");
   }
 
   /**
@@ -373,9 +472,9 @@ export class UniversalPathManager {
 
     const normalizedName = name
       .toLowerCase()
-      .replace(/[^a-z0-9\-_.]/g, '-')
-      .replace(/-+/g, '-')
-      .replace(/^-|-$/g, '');
+      .replace(/[^a-z0-9\-_.]/g, "-")
+      .replace(/-+/g, "-")
+      .replace(/^-|-$/g, "");
 
     return normalizedName + ext;
   }
@@ -399,7 +498,7 @@ export class UniversalPathManager {
       }
 
       // Test write permissions by attempting to create reports directory
-      const reportsDir = path.join(this.projectRoot, 'reports');
+      const reportsDir = path.join(this.projectRoot, "reports");
       if (!existsSync(reportsDir)) {
         // Will be created when needed, but check parent is writable
         fs.access(this.projectRoot, fs.constants.W_OK);
@@ -441,8 +540,8 @@ export function createPathManager(projectRoot?: string): UniversalPathManager {
  * Environment variable names managed by Universal Path Manager
  */
 export const PATH_MANAGER_ENV_VARS = {
-  WORKFLOW_OUTPUT_DIR: 'WORKFLOW_OUTPUT_DIR',
-  WORKFLOW_NAME: 'WORKFLOW_NAME',
-  WORKFLOW_TIMESTAMP: 'WORKFLOW_TIMESTAMP',
-  REPORTS_ROOT: 'REPORTS_ROOT'
+  WORKFLOW_OUTPUT_DIR: "WORKFLOW_OUTPUT_DIR",
+  WORKFLOW_NAME: "WORKFLOW_NAME",
+  WORKFLOW_TIMESTAMP: "WORKFLOW_TIMESTAMP",
+  REPORTS_ROOT: "REPORTS_ROOT",
 } as const;

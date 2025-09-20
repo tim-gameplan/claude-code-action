@@ -1,0 +1,10 @@
+=== WORKFLOW TEST SUMMARY ===
+Test Name: trivy-test-clean-v2
+Workflow: workflows/trivy-quick-scan.yml
+Target Directory: /Users/tim/gameplan.ai/claude-github/claude-code-action/test-clean-repo
+Execution Time: 1 seconds
+Success: false
+Files Created:        0
+Output Files:        0
+Test Session: /Users/tim/gameplan.ai/claude-github/claude-code-action/test-results/trivy-test-clean-v2_20250919_203150
+Timestamp: 20250919_203150

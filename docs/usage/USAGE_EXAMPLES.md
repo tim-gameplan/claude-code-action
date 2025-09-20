@@ -5,6 +5,7 @@ This document demonstrates proper usage patterns following the system design rul
 ## 🎯 **Environment-Based Configuration**
 
 ### **Setting Up Your Environment**
+
 ```bash
 # Configure output location (outside project directory)
 export CLAUDE_OUTPUT_DIR="/Users/yourname/security-reports"
@@ -20,6 +21,7 @@ export CLAUDE_TIMEOUT="300"
 ```
 
 ### **Local Configuration**
+
 ```bash
 # Copy template to your configuration
 cp claude-config.template.yml ~/.claude/config.yml
@@ -32,6 +34,7 @@ export CLAUDE_CONFIG_FILE="./claude-config.local.yml"
 ## 🚀 **Running Workflows**
 
 ### **Using Environment Variables**
+
 ```bash
 # Output to specific directory
 CLAUDE_OUTPUT_DIR="/tmp/analysis-$(date +%Y%m%d)" ./claude-quick scan
@@ -44,6 +47,7 @@ PROJECT_NAME="my-api-service" ./claude-run security-scan
 ```
 
 ### **Using Command Line Options**
+
 ```bash
 # Custom output location
 ./claude-quick scan --output "/Users/yourname/security-reports"
@@ -58,6 +62,7 @@ PROJECT_NAME="my-api-service" ./claude-run security-scan
 ## 📁 **Output Organization Examples**
 
 ### **Default Behavior** (Following Rules)
+
 ```bash
 # Command:
 ./claude-quick scan
@@ -72,6 +77,7 @@ PROJECT_NAME="my-api-service" ./claude-run security-scan
 ```
 
 ### **Custom Output Location**
+
 ```bash
 # Command:
 export CLAUDE_OUTPUT_DIR="/Users/yourname/project-reports"
@@ -92,6 +98,7 @@ export CLAUDE_OUTPUT_DIR="/Users/yourname/project-reports"
 ## ⚙️ **Configuration Patterns**
 
 ### **Team Configuration**
+
 ```yaml
 # team-security-config.yml
 global:
@@ -99,8 +106,8 @@ global:
   project_name: "${CI_PROJECT_NAME:-unknown-project}"
 
 defaults:
-  format: "json"  # For CI/CD integration
-  timeout: 600    # Longer timeout for CI
+  format: "json" # For CI/CD integration
+  timeout: 600 # Longer timeout for CI
 
 workflows:
   security_scan:
@@ -116,6 +123,7 @@ notifications:
 ```
 
 ### **Development Configuration**
+
 ```yaml
 # dev-config.yml
 global:
@@ -124,7 +132,7 @@ global:
 
 defaults:
   format: "markdown"
-  timeout: 180    # Faster for development
+  timeout: 180 # Faster for development
 
 workflows:
   quick_security:
@@ -135,6 +143,7 @@ workflows:
 ## 🔄 **CI/CD Integration Examples**
 
 ### **GitHub Actions**
+
 ```yaml
 name: Security Analysis
 on: [push, pull_request]
@@ -160,6 +169,7 @@ jobs:
 ```
 
 ### **GitLab CI**
+
 ```yaml
 security_analysis:
   script:
@@ -178,6 +188,7 @@ security_analysis:
 ## 🐳 **Container Usage**
 
 ### **Docker**
+
 ```dockerfile
 FROM node:18-alpine
 
@@ -201,6 +212,7 @@ CMD ["workflows/security-scan.yml", "/workspace"]
 ```
 
 ### **Running Container**
+
 ```bash
 # Mount workspace and output directory
 docker run -v $(pwd):/workspace -v ~/reports:/output \
@@ -212,6 +224,7 @@ docker run -v $(pwd):/workspace -v ~/reports:/output \
 ## 🎛️ **Advanced Configuration**
 
 ### **Multi-Environment Setup**
+
 ```bash
 # Production environment
 export CLAUDE_CONFIG_FILE="./configs/production.yml"
@@ -230,6 +243,7 @@ export CLAUDE_TIMEOUT="600"
 ```
 
 ### **Custom Scanner Integration**
+
 ```yaml
 # custom-scanner-config.yml
 scanners:
@@ -251,6 +265,7 @@ scanners:
 ## 📋 **Best Practices**
 
 ### **✅ DO: Environment-Based Configuration**
+
 ```bash
 # Good: Uses environment variables
 export CLAUDE_OUTPUT_DIR="/team/security-reports"
@@ -261,6 +276,7 @@ export PROJECT_NAME="${CI_PROJECT_NAME:-$(basename $(pwd))}"
 ```
 
 ### **❌ DON'T: Hardcoded Paths**
+
 ```bash
 # Bad: Hardcoded output location
 ./claude-run security-scan --output "./reports/my-specific-scan"
@@ -270,6 +286,7 @@ export PROJECT_NAME="${CI_PROJECT_NAME:-$(basename $(pwd))}"
 ```
 
 ### **✅ DO: Reusable Workflows**
+
 ```yaml
 # Good: Parameterized workflow
 name: "Security Analysis"
@@ -283,6 +300,7 @@ steps:
 ```
 
 ### **❌ DON'T: One-off Workflows**
+
 ```yaml
 # Bad: Hardcoded, specific workflow
 name: "My Project Security Scan"
@@ -294,6 +312,7 @@ steps:
 ## 🎯 **Template Usage**
 
 ### **Creating New Workflows**
+
 ```bash
 # Copy template workflow
 cp workflows/templates/security-template.yml workflows/my-security-scan.yml
@@ -303,6 +322,7 @@ sed -i 's/${TEMPLATE_NAME}/my-security-scan/g' workflows/my-security-scan.yml
 ```
 
 ### **Creating Team Configurations**
+
 ```bash
 # Copy base configuration template
 cp claude-config.template.yml team-config.yml

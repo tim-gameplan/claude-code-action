@@ -5,6 +5,7 @@
 **Objective**: Create a robust, cross-platform path management system that eliminates the current 50% workflow failure rate due to path-related issues and provides a foundation for all future workflow development.
 
 **Impact**:
+
 - 🎯 99% workflow reliability (from current ~50%)
 - 🚀 Zero configuration overhead for new workflows
 - 🔧 60% reduction in debugging time
@@ -24,6 +25,7 @@
 ### Workflow Pattern Analysis
 
 **12 Active Workflows Analyzed:**
+
 - **Security Workflows** (4): trivy-security-scan, trivy-quick-scan, multi-scanner-security-audit, security-scan
 - **Intelligence Workflows** (3): release-readiness-intelligence, technical-debt-intelligence, technical-debt-intelligence-enhanced
 - **Quality Workflows** (2): code-quality, documentation
@@ -31,6 +33,7 @@
 - **Specialized Workflows** (1): trivy-security-scan-autofix
 
 **Common Output Patterns:**
+
 - JSON scan results: `{workflow}-scan.json`, `{type}-analysis.json`
 - Markdown reports: `{workflow}-analysis.md`, `{workflow}-dashboard.md`
 - HTML dashboards: `{workflow}-report.html`
@@ -54,7 +57,11 @@
 interface PathManager {
   // Core path resolution
   getWorkflowOutputDir(workflowName: string, projectPath: string): string;
-  getReportPath(workflowName: string, fileName: string, projectPath: string): string;
+  getReportPath(
+    workflowName: string,
+    fileName: string,
+    projectPath: string,
+  ): string;
 
   // Environment detection
   detectEnvironment(): Environment;
@@ -110,7 +117,7 @@ export class UniversalPathManager {
   getWorkflowOutputDir(workflowName: string): string {
     const timestamp = this.generateTimestamp();
     const normalizedName = this.normalizeWorkflowName(workflowName);
-    return path.join(this.projectRoot, 'reports', normalizedName, timestamp);
+    return path.join(this.projectRoot, "reports", normalizedName, timestamp);
   }
 
   // Standardized report file paths
@@ -121,16 +128,14 @@ export class UniversalPathManager {
 
   // Cross-platform timestamp generation
   private generateTimestamp(): string {
-    return new Date().toISOString()
-      .replace(/[:.]/g, '-')
-      .slice(0, 19); // YYYY-MM-DDTHH-mm-ss
+    return new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19); // YYYY-MM-DDTHH-mm-ss
   }
 
   // Environment detection for different execution contexts
   private detectEnvironment(): Environment {
     if (process.env.CI) return Environment.CI;
     if (process.env.DOCKER_CONTAINER) return Environment.Container;
-    if (process.platform === 'win32') return Environment.Windows;
+    if (process.platform === "win32") return Environment.Windows;
     return Environment.Local;
   }
 }
@@ -160,23 +165,23 @@ interface EnvironmentConfig {
 ```typescript
 interface NamingConvention {
   // Raw data files
-  scanResults: '{workflow}-{scanType}-{timestamp}.json';
+  scanResults: "{workflow}-{scanType}-{timestamp}.json";
 
   // AI analysis outputs
-  analysis: '{workflow}-analysis-{timestamp}.md';
-  remediation: '{workflow}-remediation-plan-{timestamp}.md';
-  dashboard: '{workflow}-dashboard-{timestamp}.md';
+  analysis: "{workflow}-analysis-{timestamp}.md";
+  remediation: "{workflow}-remediation-plan-{timestamp}.md";
+  dashboard: "{workflow}-dashboard-{timestamp}.md";
 
   // Visual reports
-  htmlReport: '{workflow}-report-{timestamp}.html';
+  htmlReport: "{workflow}-report-{timestamp}.html";
 
   // Summary files
-  summary: '{workflow}-summary-{timestamp}.md';
+  summary: "{workflow}-summary-{timestamp}.md";
 
   // Latest links (symlinks or copies)
-  latestScanResults: '{workflow}-scan-results-latest.json';
-  latestAnalysis: '{workflow}-analysis-latest.md';
-  latestReport: '{workflow}-report-latest.html';
+  latestScanResults: "{workflow}-scan-results-latest.json";
+  latestAnalysis: "{workflow}-analysis-latest.md";
+  latestReport: "{workflow}-report-latest.html";
 }
 ```
 
@@ -187,6 +192,7 @@ interface NamingConvention {
 **Location**: `src/enhanced-workflow-runner.ts`
 
 **Replace Lines 108-116** with:
+
 ```typescript
 constructor(
   config: WorkflowConfig,
@@ -207,19 +213,28 @@ constructor(
 #### Task 2.2: Update Output File Handling
 
 **Replace Lines 264-288** with:
+
 ```typescript
 // Save Claude response using Universal Path Manager
 if (step.outputs) {
   for (const output of step.outputs) {
-    const outputPath = this.pathManager.getReportPath(this.config.name, output.file);
+    const outputPath = this.pathManager.getReportPath(
+      this.config.name,
+      output.file,
+    );
     await this.pathManager.ensureDirectoryExists(path.dirname(outputPath));
-    await writeFile(outputPath, claudeResponse, 'utf-8');
+    await writeFile(outputPath, claudeResponse, "utf-8");
 
     // Create "latest" symlink for easy access
-    const latestPath = this.pathManager.getLatestLinkPath(this.config.name, output.file);
+    const latestPath = this.pathManager.getLatestLinkPath(
+      this.config.name,
+      output.file,
+    );
     await this.pathManager.createLatestLink(outputPath, latestPath);
 
-    console.log(`📄 Output saved: ${path.relative(this.workingDir, outputPath)}`);
+    console.log(
+      `📄 Output saved: ${path.relative(this.workingDir, outputPath)}`,
+    );
   }
 }
 ```
@@ -229,6 +244,7 @@ if (step.outputs) {
 #### Task 3.1: Create Standard Path Variables
 
 **New Environment Variables** (automatically set by UniversalPathManager):
+
 ```bash
 WORKFLOW_OUTPUT_DIR    # Primary output directory for current workflow
 WORKFLOW_NAME          # Normalized workflow name
@@ -241,14 +257,16 @@ REPORTS_ROOT           # {project}/reports/ directory
 **Replace hardcoded paths** in all workflow files:
 
 **Before** (trivy-security-scan.yml:19-23):
+
 ```yaml
 if [ -z "$OUTPUT_DIR" ]; then
-  OUTPUT_DIR=${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/$(basename $(pwd))_$(date +%Y%m%d_%H%M%S)
-  mkdir -p $OUTPUT_DIR
+OUTPUT_DIR=${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/$(basename $(pwd))_$(date +%Y%m%d_%H%M%S)
+mkdir -p $OUTPUT_DIR
 fi
 ```
 
 **After**:
+
 ```yaml
 # OUTPUT_DIR is automatically set by Universal Path Manager
 mkdir -p $WORKFLOW_OUTPUT_DIR
@@ -257,6 +275,7 @@ mkdir -p $WORKFLOW_OUTPUT_DIR
 #### Task 3.3: Eliminate Symlink Dependencies
 
 **Replace** complex symlink logic:
+
 ```yaml
 # Remove these lines from all workflows:
 ln -sf $OUTPUT_DIR/filesystem-scan.json filesystem-scan.json
@@ -276,7 +295,7 @@ interface UniversalBatchConfig {
   defaults: {
     workflow: string;
     parallel?: boolean;
-    outputStrategy: 'separate' | 'consolidated';
+    outputStrategy: "separate" | "consolidated";
     retention: {
       days: number;
       maxRuns: number;
@@ -302,6 +321,7 @@ interface UniversalProjectConfig {
 **Replace hardcoded paths** in `config/batch-all-niprgpt.json`:
 
 **Before**:
+
 ```json
 {
   "defaults": {
@@ -319,6 +339,7 @@ interface UniversalProjectConfig {
 ```
 
 **After**:
+
 ```json
 {
   "defaults": {
@@ -341,15 +362,17 @@ interface UniversalProjectConfig {
 **Location**: `scripts/generate-universal-html-report.js`
 
 **Replace hardcoded script path searches (lines 264-272)** with:
+
 ```javascript
 // Use Universal Path Manager to locate reports
-const pathManager = require('../src/utils/universal-path-manager');
+const pathManager = require("../src/utils/universal-path-manager");
 const reportDir = pathManager.getWorkflowOutputDir(workflowName, projectPath);
 ```
 
 #### Task 5.2: Update Security Suite Scripts
 
 **Update all scripts** in `scripts/` directory to use Universal Path Manager:
+
 - `claude-security-suite`
 - `claude-autofix`
 - `generate-html-security-report.js`
@@ -361,6 +384,7 @@ const reportDir = pathManager.getWorkflowOutputDir(workflowName, projectPath);
 ### Core Principle: **Fail Fast, Warn Clearly**
 
 Instead of fallbacks that hide issues, the Universal Path Manager will:
+
 1. **Validate configurations explicitly** before execution
 2. **Provide clear warnings** for any problematic configurations
 3. **Fail fast** with actionable error messages
@@ -378,23 +402,35 @@ class PathConfigurationValidator {
 
     // Check for hardcoded paths
     if (this.containsHardcodedPaths(workflowPath)) {
-      issues.push(new ValidationIssue('HARDCODED_PATH',
-        `Workflow contains hardcoded paths that must be migrated`,
-        workflowPath));
+      issues.push(
+        new ValidationIssue(
+          "HARDCODED_PATH",
+          `Workflow contains hardcoded paths that must be migrated`,
+          workflowPath,
+        ),
+      );
     }
 
     // Check for legacy environment variables
     if (this.usesLegacyEnvVars(workflowPath)) {
-      warnings.push(new ValidationWarning('LEGACY_ENV_VARS',
-        `Workflow uses legacy environment variables like $OUTPUT_DIR`,
-        workflowPath));
+      warnings.push(
+        new ValidationWarning(
+          "LEGACY_ENV_VARS",
+          `Workflow uses legacy environment variables like $OUTPUT_DIR`,
+          workflowPath,
+        ),
+      );
     }
 
     // Check for symlink dependencies
     if (this.hasSymlinkDependencies(workflowPath)) {
-      issues.push(new ValidationIssue('SYMLINK_DEPENDENCY',
-        `Workflow relies on fragile symlink patterns`,
-        workflowPath));
+      issues.push(
+        new ValidationIssue(
+          "SYMLINK_DEPENDENCY",
+          `Workflow relies on fragile symlink patterns`,
+          workflowPath,
+        ),
+      );
     }
 
     return new ValidationResult(issues, warnings);
@@ -438,22 +474,28 @@ npx tsx src/utils/validate-path-migration.ts
 
 ```typescript
 class PathConfigurationMigrator {
-  migrateWorkflow(workflowPath: string, options: MigrationOptions): MigrationResult {
+  migrateWorkflow(
+    workflowPath: string,
+    options: MigrationOptions,
+  ): MigrationResult {
     // NO FALLBACKS - explicit migration or failure
-    const validation = this.validator.validateWorkflowConfiguration(workflowPath);
+    const validation =
+      this.validator.validateWorkflowConfiguration(workflowPath);
 
     if (validation.hasCriticalIssues()) {
       throw new MigrationError(
         `Cannot migrate ${workflowPath}: Critical issues must be resolved manually`,
-        validation.issues
+        validation.issues,
       );
     }
 
     // Explicit transformations with clear logging
     const transformations = this.planTransformations(workflowPath);
-    console.log(`🔧 Applying ${transformations.length} transformations to ${workflowPath}:`);
+    console.log(
+      `🔧 Applying ${transformations.length} transformations to ${workflowPath}:`,
+    );
 
-    transformations.forEach(t => {
+    transformations.forEach((t) => {
       console.log(`  - ${t.description}`);
       console.log(`    Before: ${t.before}`);
       console.log(`    After:  ${t.after}`);
@@ -483,46 +525,57 @@ export class UniversalPathManager {
   private validateConfiguration(): void {
     // Check for legacy environment variables
     if (process.env.CLAUDE_OUTPUT_DIR) {
-      this.warn('LEGACY_ENV_VAR',
-        'CLAUDE_OUTPUT_DIR is deprecated. Remove from environment and use Universal Path Manager.');
+      this.warn(
+        "LEGACY_ENV_VAR",
+        "CLAUDE_OUTPUT_DIR is deprecated. Remove from environment and use Universal Path Manager.",
+      );
     }
 
     if (process.env.OUTPUT_DIR) {
-      this.warn('LEGACY_ENV_VAR',
-        'OUTPUT_DIR should not be set manually. Universal Path Manager handles this automatically.');
+      this.warn(
+        "LEGACY_ENV_VAR",
+        "OUTPUT_DIR should not be set manually. Universal Path Manager handles this automatically.",
+      );
     }
 
     // Validate project structure
     if (!this.isValidProjectStructure()) {
       throw new PathManagerError(
-        'Invalid project structure detected. Run migration tool first.',
-        'PATH_VALIDATION_FAILED'
+        "Invalid project structure detected. Run migration tool first.",
+        "PATH_VALIDATION_FAILED",
       );
     }
   }
 
   getWorkflowOutputDir(workflowName: string): string {
     // NO FALLBACKS - explicit validation
-    if (!workflowName || workflowName.trim() === '') {
+    if (!workflowName || workflowName.trim() === "") {
       throw new PathManagerError(
-        'Workflow name cannot be empty. Check workflow configuration.',
-        'INVALID_WORKFLOW_NAME'
+        "Workflow name cannot be empty. Check workflow configuration.",
+        "INVALID_WORKFLOW_NAME",
       );
     }
 
     if (this.containsInvalidCharacters(workflowName)) {
       throw new PathManagerError(
         `Workflow name "${workflowName}" contains invalid characters. Use alphanumeric, hyphens, and underscores only.`,
-        'INVALID_WORKFLOW_NAME'
+        "INVALID_WORKFLOW_NAME",
       );
     }
 
     const timestamp = this.generateTimestamp();
     const normalizedName = this.normalizeWorkflowName(workflowName);
-    const outputDir = path.join(this.projectRoot, 'reports', normalizedName, timestamp);
+    const outputDir = path.join(
+      this.projectRoot,
+      "reports",
+      normalizedName,
+      timestamp,
+    );
 
     // Log explicit path decisions
-    console.log(`📂 Path Manager: ${normalizedName} → ${path.relative(this.projectRoot, outputDir)}`);
+    console.log(
+      `📂 Path Manager: ${normalizedName} → ${path.relative(this.projectRoot, outputDir)}`,
+    );
 
     return outputDir;
   }
@@ -574,7 +627,7 @@ constructor(
 
 #### Task 3.2: Batch Configuration Validation
 
-```typescript
+````typescript
 async function processBatchConfig(batchFile: string, parallel: boolean = false): Promise<void> {
   // STRICT: Validate batch config before processing any projects
   const validator = new BatchConfigValidator();
@@ -648,7 +701,7 @@ class ValidationResult {
     return `${this.issues.length} critical issues, ${this.warnings.length} warnings`;
   }
 }
-```
+````
 
 ### Pre-Migration Validation Commands
 
@@ -674,38 +727,41 @@ npx tsx src/utils/migrate-configurations.ts --apply --workflow workflows/trivy-s
 ```typescript
 class PathValidationErrors {
   static readonly HARDCODED_USER_PATH = {
-    code: 'HARDCODED_USER_PATH',
-    message: 'Contains user-specific absolute paths (e.g., /Users/username/)',
+    code: "HARDCODED_USER_PATH",
+    message: "Contains user-specific absolute paths (e.g., /Users/username/)",
     severity: ValidationSeverity.CRITICAL,
-    suggestion: 'Use relative paths or environment variables'
+    suggestion: "Use relative paths or environment variables",
   };
 
   static readonly LEGACY_ENV_VAR = {
-    code: 'LEGACY_ENV_VAR',
-    message: 'Uses deprecated environment variables ($OUTPUT_DIR, $CLAUDE_OUTPUT_DIR)',
+    code: "LEGACY_ENV_VAR",
+    message:
+      "Uses deprecated environment variables ($OUTPUT_DIR, $CLAUDE_OUTPUT_DIR)",
     severity: ValidationSeverity.WARNING,
-    suggestion: 'Remove manual environment variable usage - Universal Path Manager handles this'
+    suggestion:
+      "Remove manual environment variable usage - Universal Path Manager handles this",
   };
 
   static readonly SYMLINK_DEPENDENCY = {
-    code: 'SYMLINK_DEPENDENCY',
-    message: 'Relies on fragile symlink creation patterns',
+    code: "SYMLINK_DEPENDENCY",
+    message: "Relies on fragile symlink creation patterns",
     severity: ValidationSeverity.CRITICAL,
-    suggestion: 'Remove symlink creation - Universal Path Manager provides direct access'
+    suggestion:
+      "Remove symlink creation - Universal Path Manager provides direct access",
   };
 
   static readonly INCONSISTENT_NAMING = {
-    code: 'INCONSISTENT_NAMING',
-    message: 'Uses non-standard file naming patterns',
+    code: "INCONSISTENT_NAMING",
+    message: "Uses non-standard file naming patterns",
     severity: ValidationSeverity.WARNING,
-    suggestion: 'Follow Universal Path Manager naming conventions'
+    suggestion: "Follow Universal Path Manager naming conventions",
   };
 
   static readonly MISSING_OUTPUT_SPEC = {
-    code: 'MISSING_OUTPUT_SPEC',
-    message: 'Workflow step lacks proper output specification',
+    code: "MISSING_OUTPUT_SPEC",
+    message: "Workflow step lacks proper output specification",
     severity: ValidationSeverity.CRITICAL,
-    suggestion: 'Add outputs section with proper file specifications'
+    suggestion: "Add outputs section with proper file specifications",
   };
 }
 ```
@@ -717,30 +773,34 @@ class PathValidationErrors {
 ### Validation Testing
 
 ```typescript
-describe('Path Configuration Validation', () => {
-  test('detects hardcoded user paths in workflows', () => {
+describe("Path Configuration Validation", () => {
+  test("detects hardcoded user paths in workflows", () => {
     const validator = new PathConfigurationValidator();
-    const result = validator.validateWorkflowFile('test-fixtures/workflow-with-hardcoded-paths.yml');
+    const result = validator.validateWorkflowFile(
+      "test-fixtures/workflow-with-hardcoded-paths.yml",
+    );
 
     expect(result.hasCriticalIssues()).toBe(true);
-    expect(result.issues[0].code).toBe('HARDCODED_USER_PATH');
-    expect(result.issues[0].location).toContain('line 21');
+    expect(result.issues[0].code).toBe("HARDCODED_USER_PATH");
+    expect(result.issues[0].location).toContain("line 21");
   });
 
-  test('detects legacy environment variable usage', () => {
+  test("detects legacy environment variable usage", () => {
     const validator = new PathConfigurationValidator();
-    const result = validator.validateWorkflowFile('test-fixtures/workflow-with-legacy-env.yml');
+    const result = validator.validateWorkflowFile(
+      "test-fixtures/workflow-with-legacy-env.yml",
+    );
 
     expect(result.hasWarnings()).toBe(true);
-    expect(result.warnings[0].code).toBe('LEGACY_ENV_VAR');
+    expect(result.warnings[0].code).toBe("LEGACY_ENV_VAR");
   });
 
-  test('rejects configuration with critical issues', () => {
-    const pathManager = new UniversalPathManager('/project');
+  test("rejects configuration with critical issues", () => {
+    const pathManager = new UniversalPathManager("/project");
 
     expect(() => {
       pathManager.validateWorkflowConfig(invalidConfig);
-    }).toThrow('Critical path configuration issues detected');
+    }).toThrow("Critical path configuration issues detected");
   });
 });
 ```
@@ -748,44 +808,46 @@ describe('Path Configuration Validation', () => {
 ### Strict Path Manager Testing
 
 ```typescript
-describe('UniversalPathManager (Strict Mode)', () => {
-  test('throws error for empty workflow name', () => {
-    const pathManager = new UniversalPathManager('/project');
+describe("UniversalPathManager (Strict Mode)", () => {
+  test("throws error for empty workflow name", () => {
+    const pathManager = new UniversalPathManager("/project");
 
     expect(() => {
-      pathManager.getWorkflowOutputDir('');
-    }).toThrow('Workflow name cannot be empty');
+      pathManager.getWorkflowOutputDir("");
+    }).toThrow("Workflow name cannot be empty");
   });
 
-  test('throws error for invalid characters in workflow name', () => {
-    const pathManager = new UniversalPathManager('/project');
+  test("throws error for invalid characters in workflow name", () => {
+    const pathManager = new UniversalPathManager("/project");
 
     expect(() => {
-      pathManager.getWorkflowOutputDir('my/invalid\\workflow*name');
-    }).toThrow('contains invalid characters');
+      pathManager.getWorkflowOutputDir("my/invalid\\workflow*name");
+    }).toThrow("contains invalid characters");
   });
 
-  test('warns about legacy environment variables', () => {
-    process.env.CLAUDE_OUTPUT_DIR = '/legacy/path';
-    const consoleSpy = jest.spyOn(console, 'warn');
+  test("warns about legacy environment variables", () => {
+    process.env.CLAUDE_OUTPUT_DIR = "/legacy/path";
+    const consoleSpy = jest.spyOn(console, "warn");
 
-    new UniversalPathManager('/project');
+    new UniversalPathManager("/project");
 
     expect(consoleSpy).toHaveBeenCalledWith(
-      expect.stringContaining('CLAUDE_OUTPUT_DIR is deprecated')
+      expect.stringContaining("CLAUDE_OUTPUT_DIR is deprecated"),
     );
 
     delete process.env.CLAUDE_OUTPUT_DIR;
   });
 
-  test('generates consistent paths without fallbacks', () => {
-    const pathManager = new UniversalPathManager('/project');
-    const outputDir = pathManager.getWorkflowOutputDir('security-scan');
+  test("generates consistent paths without fallbacks", () => {
+    const pathManager = new UniversalPathManager("/project");
+    const outputDir = pathManager.getWorkflowOutputDir("security-scan");
 
-    expect(outputDir).toMatch(/^\/project\/reports\/security-scan\/\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}$/);
+    expect(outputDir).toMatch(
+      /^\/project\/reports\/security-scan\/\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}$/,
+    );
     // No fallback patterns should be present
-    expect(outputDir).not.toContain('security-analysis');
-    expect(outputDir).not.toContain(process.env.HOME || '');
+    expect(outputDir).not.toContain("security-analysis");
+    expect(outputDir).not.toContain(process.env.HOME || "");
   });
 });
 ```
@@ -793,28 +855,39 @@ describe('UniversalPathManager (Strict Mode)', () => {
 ### Migration Tool Testing
 
 ```typescript
-describe('Configuration Migration', () => {
-  test('refuses to migrate files with critical issues', () => {
+describe("Configuration Migration", () => {
+  test("refuses to migrate files with critical issues", () => {
     const migrator = new PathConfigurationMigrator();
 
     expect(() => {
-      migrator.migrateWorkflow('test-fixtures/workflow-with-hardcoded-paths.yml', { dryRun: false });
-    }).toThrow('Critical issues must be resolved manually');
+      migrator.migrateWorkflow(
+        "test-fixtures/workflow-with-hardcoded-paths.yml",
+        { dryRun: false },
+      );
+    }).toThrow("Critical issues must be resolved manually");
   });
 
-  test('generates clear transformation plan', () => {
+  test("generates clear transformation plan", () => {
     const migrator = new PathConfigurationMigrator();
-    const result = migrator.migrateWorkflow('test-fixtures/workflow-with-warnings.yml', { dryRun: true });
+    const result = migrator.migrateWorkflow(
+      "test-fixtures/workflow-with-warnings.yml",
+      { dryRun: true },
+    );
 
     expect(result.transformations).toHaveLength(3);
-    expect(result.transformations[0].description).toBe('Remove legacy environment variable usage');
-    expect(result.transformations[0].before).toContain('$OUTPUT_DIR');
-    expect(result.transformations[0].after).toContain('$WORKFLOW_OUTPUT_DIR');
+    expect(result.transformations[0].description).toBe(
+      "Remove legacy environment variable usage",
+    );
+    expect(result.transformations[0].before).toContain("$OUTPUT_DIR");
+    expect(result.transformations[0].after).toContain("$WORKFLOW_OUTPUT_DIR");
   });
 
-  test('validates configuration after migration', () => {
+  test("validates configuration after migration", () => {
     const migrator = new PathConfigurationMigrator();
-    const result = migrator.migrateWorkflow('test-fixtures/workflow-clean.yml', { dryRun: false });
+    const result = migrator.migrateWorkflow(
+      "test-fixtures/workflow-clean.yml",
+      { dryRun: false },
+    );
 
     // Post-migration validation should pass
     const validator = new PathConfigurationValidator();
@@ -828,33 +901,39 @@ describe('Configuration Migration', () => {
 ### Integration Testing (No Fallbacks)
 
 ```typescript
-describe('Workflow Integration (Strict Mode)', () => {
-  test('fails fast when workflow contains unmigrated configurations', async () => {
-    const legacyConfig = loadWorkflowConfig('test-fixtures/legacy-workflow.yml');
+describe("Workflow Integration (Strict Mode)", () => {
+  test("fails fast when workflow contains unmigrated configurations", async () => {
+    const legacyConfig = loadWorkflowConfig(
+      "test-fixtures/legacy-workflow.yml",
+    );
 
     await expect(async () => {
-      const runner = new EnhancedWorkflowRunner(legacyConfig, '/test-project');
+      const runner = new EnhancedWorkflowRunner(legacyConfig, "/test-project");
       await runner.run();
-    }).rejects.toThrow('Workflow configuration validation failed');
+    }).rejects.toThrow("Workflow configuration validation failed");
   });
 
-  test('succeeds with properly migrated configurations', async () => {
-    const migratedConfig = loadWorkflowConfig('test-fixtures/migrated-workflow.yml');
-    const runner = new EnhancedWorkflowRunner(migratedConfig, '/test-project');
+  test("succeeds with properly migrated configurations", async () => {
+    const migratedConfig = loadWorkflowConfig(
+      "test-fixtures/migrated-workflow.yml",
+    );
+    const runner = new EnhancedWorkflowRunner(migratedConfig, "/test-project");
 
     await runner.run();
 
     // Verify predictable output structure
-    const expectedPath = '/test-project/reports/trivy-security-scan/latest/analysis.md';
+    const expectedPath =
+      "/test-project/reports/trivy-security-scan/latest/analysis.md";
     expect(fs.existsSync(expectedPath)).toBe(true);
   });
 
-  test('batch processing rejects configurations with absolute paths', async () => {
-    const batchConfigWithAbsolutePaths = 'test-fixtures/batch-config-with-absolute-paths.json';
+  test("batch processing rejects configurations with absolute paths", async () => {
+    const batchConfigWithAbsolutePaths =
+      "test-fixtures/batch-config-with-absolute-paths.json";
 
     await expect(async () => {
       await processBatchConfig(batchConfigWithAbsolutePaths);
-    }).rejects.toThrow('Batch configuration must be migrated before execution');
+    }).rejects.toThrow("Batch configuration must be migrated before execution");
   });
 });
 ```
@@ -871,16 +950,19 @@ describe('Workflow Integration (Strict Mode)', () => {
 ## Success Metrics
 
 ### Reliability Metrics
+
 - **Workflow Success Rate**: 99% (target) vs 50% (current)
 - **Path Resolution Failures**: 0 per 100 workflow runs
 - **Output Accessibility**: 100% of outputs findable in predicted locations
 
 ### Developer Experience Metrics
+
 - **New Workflow Setup Time**: < 5 minutes (vs 30+ minutes current)
 - **Debug Time Reduction**: 60% reduction in path-related debugging
 - **Configuration Overhead**: Zero path configuration required
 
 ### System Performance Metrics
+
 - **Output Directory Growth**: Controlled via automated retention policies
 - **Symlink Reliability**: 100% success rate for latest links
 - **Cross-Platform Compatibility**: 100% success on macOS, Linux, Windows
@@ -909,7 +991,7 @@ interface PathManagerPlugin {
 
 // Example: Cloud Storage Plugin
 class S3OutputPlugin implements PathManagerPlugin {
-  name = 'S3OutputPlugin';
+  name = "S3OutputPlugin";
 
   afterPathCreation(localPath: string, context: PathContext): void {
     if (process.env.CI) {
@@ -932,18 +1014,18 @@ interface WorkflowTemplate {
 // Pre-built templates for common workflow patterns
 const WORKFLOW_TEMPLATES = {
   SECURITY_SCAN: new WorkflowTemplate({
-    name: 'security-scan',
-    outputTypes: ['scan-results', 'analysis', 'remediation', 'dashboard'],
+    name: "security-scan",
+    outputTypes: ["scan-results", "analysis", "remediation", "dashboard"],
     namingConvention: SECURITY_NAMING_CONVENTION,
-    retentionPolicy: { days: 90, maxRuns: 50 }
+    retentionPolicy: { days: 90, maxRuns: 50 },
   }),
 
   INTELLIGENCE_ANALYSIS: new WorkflowTemplate({
-    name: 'intelligence-analysis',
-    outputTypes: ['raw-data', 'insights', 'recommendations', 'report'],
+    name: "intelligence-analysis",
+    outputTypes: ["raw-data", "insights", "recommendations", "report"],
     namingConvention: INTELLIGENCE_NAMING_CONVENTION,
-    retentionPolicy: { days: 180, maxRuns: 100 }
-  })
+    retentionPolicy: { days: 180, maxRuns: 100 },
+  }),
 };
 ```
 
@@ -952,16 +1034,19 @@ const WORKFLOW_TEMPLATES = {
 ## Implementation Timeline
 
 ### Week 1: Foundation
+
 - **Days 1-2**: Core Universal Path Manager implementation
 - **Days 3-4**: Enhanced Workflow Runner integration
 - **Day 5**: Unit testing and basic integration testing
 
 ### Week 2: Migration and Optimization
+
 - **Days 1-2**: Workflow YAML standardization
 - **Days 3-4**: Batch configuration migration
 - **Day 5**: End-to-end testing and documentation
 
 ### Week 3: Validation and Cleanup
+
 - **Days 1-2**: Full workflow testing across all 12 workflows
 - **Days 3-4**: Performance optimization and cleanup
 - **Day 5**: Legacy code removal and final documentation

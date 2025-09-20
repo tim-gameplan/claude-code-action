@@ -53,9 +53,14 @@ const server = new McpServer({
 });
 
 // Helper function to make SonarQube API requests
-async function makeRequest(endpoint: string, params: Record<string, any> = {}): Promise<any> {
+async function makeRequest(
+  endpoint: string,
+  params: Record<string, any> = {},
+): Promise<any> {
   if (!config.token) {
-    throw new Error("SonarQube token is required. Set SONARQUBE_TOKEN environment variable.");
+    throw new Error(
+      "SonarQube token is required. Set SONARQUBE_TOKEN environment variable.",
+    );
   }
 
   const url = new URL(`${config.host}/api/${endpoint}`);
@@ -78,8 +83,8 @@ async function makeRequest(endpoint: string, params: Record<string, any> = {}): 
 
   const response = await fetch(url.toString(), {
     headers: {
-      "Authorization": `Bearer ${config.token}`,
-      "Accept": "application/json",
+      Authorization: `Bearer ${config.token}`,
+      Accept: "application/json",
     },
   });
 
@@ -101,18 +106,42 @@ server.tool(
   "sonarqube_get_issues",
   "Retrieve issues and code quality problems from SonarQube analysis. Example: sonarqube_get_issues({project_key: 'my-project', severities: ['MAJOR', 'CRITICAL'], limit: 100})",
   {
-    project_key: z.string().optional().describe("SonarQube project key (optional if set in environment)"),
-    component: z.string().optional().describe("Specific component/file to analyze (optional)"),
-    severities: z.array(z.string()).optional().describe("Filter by severity levels (INFO, MINOR, MAJOR, CRITICAL, BLOCKER)"),
-    types: z.array(z.string()).optional().describe("Filter by issue types (CODE_SMELL, BUG, VULNERABILITY, SECURITY_HOTSPOT)"),
-    resolved: z.boolean().optional().describe("Include resolved issues (default: false)"),
-    limit: z.number().optional().describe("Maximum number of issues to return (default: 500)"),
+    project_key: z
+      .string()
+      .optional()
+      .describe("SonarQube project key (optional if set in environment)"),
+    component: z
+      .string()
+      .optional()
+      .describe("Specific component/file to analyze (optional)"),
+    severities: z
+      .array(z.string())
+      .optional()
+      .describe(
+        "Filter by severity levels (INFO, MINOR, MAJOR, CRITICAL, BLOCKER)",
+      ),
+    types: z
+      .array(z.string())
+      .optional()
+      .describe(
+        "Filter by issue types (CODE_SMELL, BUG, VULNERABILITY, SECURITY_HOTSPOT)",
+      ),
+    resolved: z
+      .boolean()
+      .optional()
+      .describe("Include resolved issues (default: false)"),
+    limit: z
+      .number()
+      .optional()
+      .describe("Maximum number of issues to return (default: 500)"),
   },
   async (args) => {
     try {
       const projectKey = getProjectKey(args);
       if (!projectKey) {
-        throw new Error("Project key is required. Provide it as argument or set SONARQUBE_PROJECT_KEY environment variable.");
+        throw new Error(
+          "Project key is required. Provide it as argument or set SONARQUBE_PROJECT_KEY environment variable.",
+        );
       }
 
       const params: any = {
@@ -139,30 +168,35 @@ server.tool(
         content: [
           {
             type: "text",
-            text: JSON.stringify({
-              total: data.total,
-              pages: data.paging,
-              issues: data.issues.map((issue: SonarQubeIssue) => ({
-                key: issue.key,
-                rule: issue.rule,
-                severity: issue.severity,
-                type: issue.type,
-                component: issue.component,
-                line: issue.line,
-                message: issue.message,
-                status: issue.status,
-                effort: issue.effort,
-                debt: issue.debt,
-                tags: issue.tags,
-                creationDate: issue.creationDate,
-                updateDate: issue.updateDate,
-              })),
-            }, null, 2),
+            text: JSON.stringify(
+              {
+                total: data.total,
+                pages: data.paging,
+                issues: data.issues.map((issue: SonarQubeIssue) => ({
+                  key: issue.key,
+                  rule: issue.rule,
+                  severity: issue.severity,
+                  type: issue.type,
+                  component: issue.component,
+                  line: issue.line,
+                  message: issue.message,
+                  status: issue.status,
+                  effort: issue.effort,
+                  debt: issue.debt,
+                  tags: issue.tags,
+                  creationDate: issue.creationDate,
+                  updateDate: issue.updateDate,
+                })),
+              },
+              null,
+              2,
+            ),
           },
         ],
       };
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : String(error);
+      const errorMessage =
+        error instanceof Error ? error.message : String(error);
       return {
         content: [
           {
@@ -173,7 +207,7 @@ server.tool(
         isError: true,
       };
     }
-  }
+  },
 );
 
 // Tool: Get SonarQube metrics
@@ -181,14 +215,24 @@ server.tool(
   "sonarqube_get_metrics",
   "Retrieve code quality metrics and technical debt measurements. Example: sonarqube_get_metrics({project_key: 'my-project', metrics: ['technical_debt', 'complexity', 'coverage']})",
   {
-    project_key: z.string().optional().describe("SonarQube project key (optional if set in environment)"),
-    metrics: z.array(z.string()).optional().describe("Specific metrics to retrieve (e.g., technical_debt, complexity, coverage)"),
+    project_key: z
+      .string()
+      .optional()
+      .describe("SonarQube project key (optional if set in environment)"),
+    metrics: z
+      .array(z.string())
+      .optional()
+      .describe(
+        "Specific metrics to retrieve (e.g., technical_debt, complexity, coverage)",
+      ),
   },
   async (args) => {
     try {
       const projectKey = getProjectKey(args);
       if (!projectKey) {
-        throw new Error("Project key is required. Provide it as argument or set SONARQUBE_PROJECT_KEY environment variable.");
+        throw new Error(
+          "Project key is required. Provide it as argument or set SONARQUBE_PROJECT_KEY environment variable.",
+        );
       }
 
       const defaultMetrics = [
@@ -222,21 +266,29 @@ server.tool(
         content: [
           {
             type: "text",
-            text: JSON.stringify({
-              component: data.component,
-              metrics: data.component.measures.reduce((acc: any, measure: any) => {
-                acc[measure.metric] = {
-                  value: measure.value,
-                  periods: measure.periods,
-                };
-                return acc;
-              }, {}),
-            }, null, 2),
+            text: JSON.stringify(
+              {
+                component: data.component,
+                metrics: data.component.measures.reduce(
+                  (acc: any, measure: any) => {
+                    acc[measure.metric] = {
+                      value: measure.value,
+                      periods: measure.periods,
+                    };
+                    return acc;
+                  },
+                  {},
+                ),
+              },
+              null,
+              2,
+            ),
           },
         ],
       };
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : String(error);
+      const errorMessage =
+        error instanceof Error ? error.message : String(error);
       return {
         content: [
           {
@@ -247,7 +299,7 @@ server.tool(
         isError: true,
       };
     }
-  }
+  },
 );
 
 // Tool: Get quality gate status
@@ -255,13 +307,18 @@ server.tool(
   "sonarqube_get_quality_gate",
   "Get quality gate status and conditions for the project. Example: sonarqube_get_quality_gate({project_key: 'my-project'})",
   {
-    project_key: z.string().optional().describe("SonarQube project key (optional if set in environment)"),
+    project_key: z
+      .string()
+      .optional()
+      .describe("SonarQube project key (optional if set in environment)"),
   },
   async (args) => {
     try {
       const projectKey = getProjectKey(args);
       if (!projectKey) {
-        throw new Error("Project key is required. Provide it as argument or set SONARQUBE_PROJECT_KEY environment variable.");
+        throw new Error(
+          "Project key is required. Provide it as argument or set SONARQUBE_PROJECT_KEY environment variable.",
+        );
       }
 
       const data = await makeRequest("qualitygates/project_status", {
@@ -272,16 +329,21 @@ server.tool(
         content: [
           {
             type: "text",
-            text: JSON.stringify({
-              status: data.projectStatus.status,
-              conditions: data.projectStatus.conditions,
-              periods: data.projectStatus.periods,
-            }, null, 2),
+            text: JSON.stringify(
+              {
+                status: data.projectStatus.status,
+                conditions: data.projectStatus.conditions,
+                periods: data.projectStatus.periods,
+              },
+              null,
+              2,
+            ),
           },
         ],
       };
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : String(error);
+      const errorMessage =
+        error instanceof Error ? error.message : String(error);
       return {
         content: [
           {
@@ -292,7 +354,7 @@ server.tool(
         isError: true,
       };
     }
-  }
+  },
 );
 
 // Tool: Get security hotspots
@@ -300,15 +362,26 @@ server.tool(
   "sonarqube_get_hotspots",
   "Retrieve security hotspots requiring review. Example: sonarqube_get_hotspots({project_key: 'my-project', status: 'TO_REVIEW', limit: 50})",
   {
-    project_key: z.string().optional().describe("SonarQube project key (optional if set in environment)"),
-    status: z.string().optional().describe("Filter by status (TO_REVIEW, ACKNOWLEDGED, FIXED, SAFE)"),
-    limit: z.number().optional().describe("Maximum number of hotspots to return (default: 100)"),
+    project_key: z
+      .string()
+      .optional()
+      .describe("SonarQube project key (optional if set in environment)"),
+    status: z
+      .string()
+      .optional()
+      .describe("Filter by status (TO_REVIEW, ACKNOWLEDGED, FIXED, SAFE)"),
+    limit: z
+      .number()
+      .optional()
+      .describe("Maximum number of hotspots to return (default: 100)"),
   },
   async (args) => {
     try {
       const projectKey = getProjectKey(args);
       if (!projectKey) {
-        throw new Error("Project key is required. Provide it as argument or set SONARQUBE_PROJECT_KEY environment variable.");
+        throw new Error(
+          "Project key is required. Provide it as argument or set SONARQUBE_PROJECT_KEY environment variable.",
+        );
       }
 
       const params: any = {
@@ -326,27 +399,32 @@ server.tool(
         content: [
           {
             type: "text",
-            text: JSON.stringify({
-              total: data.paging.total,
-              hotspots: data.hotspots.map((hotspot: any) => ({
-                key: hotspot.key,
-                component: hotspot.component,
-                project: hotspot.project,
-                rule: hotspot.rule,
-                status: hotspot.status,
-                line: hotspot.line,
-                message: hotspot.message,
-                assignee: hotspot.assignee,
-                author: hotspot.author,
-                creationDate: hotspot.creationDate,
-                updateDate: hotspot.updateDate,
-              })),
-            }, null, 2),
+            text: JSON.stringify(
+              {
+                total: data.paging.total,
+                hotspots: data.hotspots.map((hotspot: any) => ({
+                  key: hotspot.key,
+                  component: hotspot.component,
+                  project: hotspot.project,
+                  rule: hotspot.rule,
+                  status: hotspot.status,
+                  line: hotspot.line,
+                  message: hotspot.message,
+                  assignee: hotspot.assignee,
+                  author: hotspot.author,
+                  creationDate: hotspot.creationDate,
+                  updateDate: hotspot.updateDate,
+                })),
+              },
+              null,
+              2,
+            ),
           },
         ],
       };
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : String(error);
+      const errorMessage =
+        error instanceof Error ? error.message : String(error);
       return {
         content: [
           {
@@ -357,7 +435,7 @@ server.tool(
         isError: true,
       };
     }
-  }
+  },
 );
 
 // Tool: Comprehensive technical debt analysis
@@ -365,14 +443,22 @@ server.tool(
   "sonarqube_analyze_technical_debt",
   "Comprehensive technical debt analysis with business impact assessment. Example: sonarqube_analyze_technical_debt({project_key: 'my-project', include_remediation: true})",
   {
-    project_key: z.string().optional().describe("SonarQube project key (optional if set in environment)"),
-    include_remediation: z.boolean().optional().describe("Include remediation effort estimates (default: true)"),
+    project_key: z
+      .string()
+      .optional()
+      .describe("SonarQube project key (optional if set in environment)"),
+    include_remediation: z
+      .boolean()
+      .optional()
+      .describe("Include remediation effort estimates (default: true)"),
   },
   async (args) => {
     try {
       const projectKey = getProjectKey(args);
       if (!projectKey) {
-        throw new Error("Project key is required. Provide it as argument or set SONARQUBE_PROJECT_KEY environment variable.");
+        throw new Error(
+          "Project key is required. Provide it as argument or set SONARQUBE_PROJECT_KEY environment variable.",
+        );
       }
 
       // Get comprehensive metrics for technical debt analysis
@@ -410,7 +496,10 @@ server.tool(
       });
 
       // Generate recommendations
-      const recommendations = generateRecommendations(metricsData.component.measures, issuesData.issues);
+      const recommendations = generateRecommendations(
+        metricsData.component.measures,
+        issuesData.issues,
+      );
 
       const analysis = {
         project: {
@@ -419,15 +508,28 @@ server.tool(
         },
         metrics: metricsData.component.measures,
         technicalDebt: {
-          totalDebt: metricsData.component.measures.find((m: any) => m.metric === "technical_debt")?.value || "0",
-          debtRatio: metricsData.component.measures.find((m: any) => m.metric === "sqale_rating")?.value || "A",
-          maintainabilityRating: metricsData.component.measures.find((m: any) => m.metric === "maintainability_rating")?.value || "A",
+          totalDebt:
+            metricsData.component.measures.find(
+              (m: any) => m.metric === "technical_debt",
+            )?.value || "0",
+          debtRatio:
+            metricsData.component.measures.find(
+              (m: any) => m.metric === "sqale_rating",
+            )?.value || "A",
+          maintainabilityRating:
+            metricsData.component.measures.find(
+              (m: any) => m.metric === "maintainability_rating",
+            )?.value || "A",
         },
         issues: {
           total: issuesData.total,
-          codeSmells: issuesData.issues.filter((i: any) => i.type === "CODE_SMELL").length,
+          codeSmells: issuesData.issues.filter(
+            (i: any) => i.type === "CODE_SMELL",
+          ).length,
           bugs: issuesData.issues.filter((i: any) => i.type === "BUG").length,
-          vulnerabilities: issuesData.issues.filter((i: any) => i.type === "VULNERABILITY").length,
+          vulnerabilities: issuesData.issues.filter(
+            (i: any) => i.type === "VULNERABILITY",
+          ).length,
           bySeverity: issuesData.issues.reduce((acc: any, issue: any) => {
             acc[issue.severity] = (acc[issue.severity] || 0) + 1;
             return acc;
@@ -446,7 +548,8 @@ server.tool(
         ],
       };
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : String(error);
+      const errorMessage =
+        error instanceof Error ? error.message : String(error);
       return {
         content: [
           {
@@ -457,7 +560,7 @@ server.tool(
         isError: true,
       };
     }
-  }
+  },
 );
 
 // Helper function to generate recommendations
@@ -465,31 +568,35 @@ function generateRecommendations(metrics: any[], issues: any[]) {
   const recommendations = [];
 
   // Check technical debt ratio
-  const debtRating = metrics.find(m => m.metric === "sqale_rating")?.value;
+  const debtRating = metrics.find((m) => m.metric === "sqale_rating")?.value;
   if (debtRating && ["D", "E"].includes(debtRating)) {
     recommendations.push({
       priority: "HIGH",
       category: "Technical Debt",
       title: "High technical debt ratio detected",
-      description: "Project has significant technical debt that may impact development velocity",
+      description:
+        "Project has significant technical debt that may impact development velocity",
       action: "Prioritize refactoring efforts and code quality improvements",
     });
   }
 
   // Check code coverage
-  const coverage = metrics.find(m => m.metric === "coverage")?.value;
+  const coverage = metrics.find((m) => m.metric === "coverage")?.value;
   if (coverage && parseFloat(coverage) < 60) {
     recommendations.push({
       priority: "MEDIUM",
       category: "Testing",
       title: "Low test coverage",
       description: `Test coverage is ${coverage}%, below recommended 80%`,
-      action: "Increase unit test coverage, especially for critical business logic",
+      action:
+        "Increase unit test coverage, especially for critical business logic",
     });
   }
 
   // Check duplicated code
-  const duplication = metrics.find(m => m.metric === "duplicated_lines_density")?.value;
+  const duplication = metrics.find(
+    (m) => m.metric === "duplicated_lines_density",
+  )?.value;
   if (duplication && parseFloat(duplication) > 10) {
     recommendations.push({
       priority: "MEDIUM",
@@ -501,7 +608,9 @@ function generateRecommendations(metrics: any[], issues: any[]) {
   }
 
   // Check complexity
-  const complexity = metrics.find(m => m.metric === "cognitive_complexity")?.value;
+  const complexity = metrics.find(
+    (m) => m.metric === "cognitive_complexity",
+  )?.value;
   if (complexity && parseFloat(complexity) > 15) {
     recommendations.push({
       priority: "MEDIUM",
@@ -513,7 +622,9 @@ function generateRecommendations(metrics: any[], issues: any[]) {
   }
 
   // Check security issues
-  const vulnerabilities = issues.filter(i => i.type === "VULNERABILITY").length;
+  const vulnerabilities = issues.filter(
+    (i) => i.type === "VULNERABILITY",
+  ).length;
   if (vulnerabilities > 0) {
     recommendations.push({
       priority: "HIGH",

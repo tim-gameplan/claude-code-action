@@ -5,6 +5,7 @@ This document demonstrates proper configuration patterns that follow our [System
 ## 🎯 **Environment Setup (Recommended)**
 
 ### **Development Environment**
+
 ```bash
 # Configure output location (outside project directory)
 export CLAUDE_OUTPUT_DIR="$HOME/dev-security-analysis"
@@ -26,6 +27,7 @@ export CLAUDE_TIMEOUT="300"
 ```
 
 ### **Team Environment**
+
 ```bash
 # Team shared configuration
 export CLAUDE_OUTPUT_DIR="/shared/team-security-reports"
@@ -40,6 +42,7 @@ export SLACK_CRITICAL_CHANNEL="#security-alerts"
 ```
 
 ### **CI/CD Environment**
+
 ```bash
 # Production CI/CD configuration
 export CLAUDE_OUTPUT_DIR="${WORKSPACE}/security-reports"
@@ -52,6 +55,7 @@ export CLAUDE_RETRY="3"
 ## 📁 **Configuration Files**
 
 ### **Team Configuration** (`team-security-config.yml`)
+
 ```yaml
 # Following Rule 2: Configuration Hierarchy
 global:
@@ -96,6 +100,7 @@ notifications:
 ```
 
 ### **Development Configuration** (`dev-config.yml`)
+
 ```yaml
 # Optimized for local development
 global:
@@ -104,7 +109,7 @@ global:
 
 defaults:
   format: "markdown"
-  timeout: 180    # Faster for development
+  timeout: 180 # Faster for development
   retry_attempts: 1
 
 workflows:
@@ -121,6 +126,7 @@ workflows:
 ### **✅ GOOD: Environment-Based Usage**
 
 #### **Development Workflow**
+
 ```bash
 # Set up development environment
 export CLAUDE_OUTPUT_DIR="$HOME/project-analysis"
@@ -133,6 +139,7 @@ export PROJECT_NAME="my-awesome-api"
 ```
 
 #### **Team Workflow**
+
 ```bash
 # Use team configuration
 export CLAUDE_CONFIG_FILE="./team-security-config.yml"
@@ -145,6 +152,7 @@ export TEAM_REPORTS_DIR="/shared/security-reports"
 ```
 
 #### **CI/CD Integration**
+
 ```bash
 # GitHub Actions example
 - name: Security Analysis
@@ -172,6 +180,7 @@ npx tsx src/workflow-runner.ts workflows/my-specific-workflow.yml .
 ## 🔧 **Workflow Configuration Examples**
 
 ### **✅ GOOD: Configurable Workflow**
+
 ```yaml
 # workflows/security-scan-template.yml
 name: "Security Analysis"
@@ -211,6 +220,7 @@ steps:
 ```
 
 ### **❌ BAD: Hardcoded Workflow**
+
 ```yaml
 # DON'T DO THIS
 name: "My Specific Project Security Scan"
@@ -226,6 +236,7 @@ steps:
 ### **✅ GOOD: Environment-Organized Output**
 
 #### **Command:**
+
 ```bash
 export CLAUDE_OUTPUT_DIR="/Users/yourname/security-analysis"
 export PROJECT_NAME="my-api-service"
@@ -233,6 +244,7 @@ export PROJECT_NAME="my-api-service"
 ```
 
 #### **Result Structure:**
+
 ```
 /Users/yourname/security-analysis/
 ├── my-api-service_20241216_143022/    # Timestamped project directory
@@ -246,6 +258,7 @@ export PROJECT_NAME="my-api-service"
 ```
 
 ### **❌ BAD: Project-Polluting Output**
+
 ```
 # DON'T DO THIS - Files inside project
 my-project/
@@ -259,6 +272,7 @@ my-project/
 ## 🎛️ **Advanced Configuration Patterns**
 
 ### **Multi-Environment Setup**
+
 ```bash
 # Load environment-specific configuration
 case "${ENVIRONMENT:-development}" in
@@ -281,6 +295,7 @@ esac
 ```
 
 ### **Custom Scanner Integration**
+
 ```yaml
 # configs/custom-scanner-config.yml
 scanners:
@@ -302,6 +317,7 @@ scanners:
 ## 📋 **Best Practices Checklist**
 
 ### **✅ Configuration Compliance**
+
 - [ ] Uses environment variables for all paths
 - [ ] No hardcoded project names or directories
 - [ ] Templates support parameter substitution
@@ -309,18 +325,21 @@ scanners:
 - [ ] Configuration files are reusable across projects
 
 ### **✅ Environment Readiness**
+
 - [ ] Works across development, staging, production
 - [ ] No platform-specific assumptions
 - [ ] Graceful degradation when tools missing
 - [ ] Configurable timeouts and retry logic
 
 ### **✅ Output Organization**
+
 - [ ] Timestamped output directories
 - [ ] Consistent file naming patterns
 - [ ] Metadata included with all reports
 - [ ] History tracking enabled
 
 ### **✅ Team Adoption**
+
 - [ ] Shared configuration templates
 - [ ] Environment variable documentation
 - [ ] CI/CD integration examples

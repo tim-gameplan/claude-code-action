@@ -7,11 +7,13 @@ After auditing all 13 workflows, we identified critical inconsistencies in path 
 ### Current Issues
 
 1. **Inconsistent Environment Variables**
+
    - Mixed usage: `OUTPUT_DIR`, `WORKFLOW_OUTPUT_DIR`, `CLAUDE_OUTPUT_DIR`
    - Inconsistent fallback chains
    - Some workflows create their own directories, others expect them
 
 2. **Script Path Resolution Failures**
+
    - Only 1 workflow (trivy-security-scan.yml) has robust script path resolution
    - Other workflows would fail if they tried to execute scripts
    - No standardized script discovery mechanism
@@ -147,6 +149,7 @@ fi
 ### Phase 1: Enhanced Workflow Runner Updates
 
 1. **Environment Variable Injection**
+
    ```typescript
    // Add to enhanced-workflow-runner.ts
    private setupUniversalPaths(): void {
@@ -178,6 +181,7 @@ fi
    ```
 
 2. **Shell Step Enhancement**
+
    ```typescript
    private async executeShellStep(step: WorkflowStep, timeout: number): Promise<void> {
      // Inject universal script finder function

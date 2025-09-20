@@ -7,7 +7,9 @@ A **dual-purpose AI automation system** that works both as a GitHub Action for P
 ## 🎯 **Two Modes of Operation**
 
 ### **GitHub Action Mode** (Traditional)
+
 Automated PR and issue processing within GitHub workflows:
+
 ```yaml
 - uses: anthropic-ai/claude-code-action@main
   with:
@@ -16,7 +18,9 @@ Automated PR and issue processing within GitHub workflows:
 ```
 
 ### **Standalone Workflow Mode** (New)
+
 Execute YAML-defined AI workflows locally or in any environment:
+
 ```bash
 # 🆕 Complete security suite (analysis + auto-fix)
 ./claude-security-suite /path/to/project
@@ -37,6 +41,7 @@ npx tsx src/workflow-runner.ts workflows/multi-scanner-security-audit.yml .
 ```
 
 **🆕 Unified Security Suite** - Complete security automation featuring:
+
 - **5+ security tools** (Trivy, GitLeaks, Semgrep, Bandit, Gosec, etc.)
 - **AI-powered correlation** and deduplication across tools
 - **Intelligent auto-remediation** with backup and verification
@@ -109,9 +114,11 @@ Each solution includes complete working examples, configuration details, and exp
 ## 📖 **Documentation**
 
 ### **📋 Complete Documentation Hub**
+
 > **[📘 Documentation Hub →](./docs/README.md)** - Complete navigation for all documentation
 
 ### **🚀 Advanced Workflow Development**
+
 > **[📊 Research & Strategy →](./docs/research/README.md)** - Comprehensive research on next-generation workflows
 >
 > **[🏗️ Implementation Plans →](./docs/implementation/README.md)** - Detailed implementation guides
@@ -119,16 +126,19 @@ Each solution includes complete working examples, configuration details, and exp
 > **[📈 Progress Tracking →](./docs/tracking/README.md)** - Project management and tracking tools
 
 ### **Architecture & Design**
+
 - [System Design Rules](./docs/architecture/SYSTEM_DESIGN_RULES.md) - Core principles for configurability and reusability
 - [Workflow System Architecture](./docs/architecture/WORKFLOW_SYSTEM.md) - Technical overview of the hybrid system
 - [Multi-Scanner Implementation Plan](./docs/architecture/MULTI_SCANNER_WORKFLOW_PLAN.md) - Technical design for showcase workflow
 
 ### **Usage & Configuration**
+
 - [Configuration Examples](./docs/usage/CONFIGURATION_EXAMPLE.md) - Complete setup and usage patterns
 - [Usage Examples](./docs/usage/USAGE_EXAMPLES.md) - Real-world scenarios and best practices
 - [Auto-Fix Security Guide](./docs/usage/AUTO_FIX_GUIDE.md) - Intelligent vulnerability remediation
 
 ### **Development**
+
 - [CLAUDE.md](./CLAUDE.md) - Development workflow and project conventions
 
 ## 📚 FAQ

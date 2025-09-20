@@ -5,109 +5,141 @@
  * Usage: node generate-html-security-report.js <scan-directory> [output-file]
  */
 
-const fs = require('fs');
-const path = require('path');
+const fs = require("fs");
+const path = require("path");
 
 function formatMarkdownToHTML(markdown) {
-    if (!markdown) return '';
+  if (!markdown) return "";
 
-    return markdown
-        // Headers
-        .replace(/^### (.*$)/gm, '<h3>$1</h3>')
-        .replace(/^## (.*$)/gm, '<h2>$1</h2>')
-        .replace(/^# (.*$)/gm, '<h1>$1</h1>')
+  return (
+    markdown
+      // Headers
+      .replace(/^### (.*$)/gm, "<h3>$1</h3>")
+      .replace(/^## (.*$)/gm, "<h2>$1</h2>")
+      .replace(/^# (.*$)/gm, "<h1>$1</h1>")
 
-        // Bold and italic
-        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-        .replace(/\*(.*?)\*/g, '<em>$1</em>')
+      // Bold and italic
+      .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
+      .replace(/\*(.*?)\*/g, "<em>$1</em>")
 
-        // Code blocks
-        .replace(/```([\s\S]*?)```/g, '<pre style="background: #f4f4f4; padding: 15px; border-radius: 8px; overflow-x: auto;"><code>$1</code></pre>')
-        .replace(/`(.*?)`/g, '<code style="background: #f4f4f4; padding: 2px 6px; border-radius: 4px;">$1</code>')
+      // Code blocks
+      .replace(
+        /```([\s\S]*?)```/g,
+        '<pre style="background: #f4f4f4; padding: 15px; border-radius: 8px; overflow-x: auto;"><code>$1</code></pre>',
+      )
+      .replace(
+        /`(.*?)`/g,
+        '<code style="background: #f4f4f4; padding: 2px 6px; border-radius: 4px;">$1</code>',
+      )
 
-        // Lists
-        .replace(/^- (.*$)/gm, '<li>$1</li>')
-        .replace(/(<li>.*<\/li>)/gs, '<ul>$1</ul>')
+      // Lists
+      .replace(/^- (.*$)/gm, "<li>$1</li>")
+      .replace(/(<li>.*<\/li>)/gs, "<ul>$1</ul>")
 
-        // Status indicators
-        .replace(/✅/g, '<span style="color: #38a169;">✅</span>')
-        .replace(/⚠️/g, '<span style="color: #d69e2e;">⚠️</span>')
-        .replace(/❌/g, '<span style="color: #e53e3e;">❌</span>')
-        .replace(/🔥/g, '<span style="color: #dd6b20;">🔥</span>')
+      // Status indicators
+      .replace(/✅/g, '<span style="color: #38a169;">✅</span>')
+      .replace(/⚠️/g, '<span style="color: #d69e2e;">⚠️</span>')
+      .replace(/❌/g, '<span style="color: #e53e3e;">❌</span>')
+      .replace(/🔥/g, '<span style="color: #dd6b20;">🔥</span>')
 
-        // Line breaks
-        .replace(/\n\n/g, '</p><p>')
-        .replace(/^/, '<p>')
-        .replace(/$/, '</p>')
+      // Line breaks
+      .replace(/\n\n/g, "</p><p>")
+      .replace(/^/, "<p>")
+      .replace(/$/, "</p>")
 
-        // Clean up empty paragraphs
-        .replace(/<p><\/p>/g, '')
-        .replace(/<p>\s*<h/g, '<h')
-        .replace(/<\/h([1-6])>\s*<\/p>/g, '</h$1>')
-        .replace(/<p>\s*<ul>/g, '<ul>')
-        .replace(/<\/ul>\s*<\/p>/g, '</ul>')
-        .replace(/<p>\s*<pre>/g, '<pre>')
-        .replace(/<\/pre>\s*<\/p>/g, '</pre>');
+      // Clean up empty paragraphs
+      .replace(/<p><\/p>/g, "")
+      .replace(/<p>\s*<h/g, "<h")
+      .replace(/<\/h([1-6])>\s*<\/p>/g, "</h$1>")
+      .replace(/<p>\s*<ul>/g, "<ul>")
+      .replace(/<\/ul>\s*<\/p>/g, "</ul>")
+      .replace(/<p>\s*<pre>/g, "<pre>")
+      .replace(/<\/pre>\s*<\/p>/g, "</pre>")
+  );
 }
 
-function generateHTMLReport(scanDir, outputFile = 'trivy-security-report.html') {
-    const reportData = {
-        timestamp: new Date().toISOString(),
-        scanDirectory: scanDir,
-        vulnerabilities: [],
-        secrets: [],
-        configs: [],
-        analysis: '',
-        remediation: '',
-        dashboard: ''
-    };
+function generateHTMLReport(
+  scanDir,
+  outputFile = "trivy-security-report.html",
+) {
+  const reportData = {
+    timestamp: new Date().toISOString(),
+    scanDirectory: scanDir,
+    vulnerabilities: [],
+    secrets: [],
+    configs: [],
+    analysis: "",
+    remediation: "",
+    dashboard: "",
+  };
 
-    // Read scan files
-    try {
-        if (fs.existsSync(path.join(scanDir, 'filesystem-scan.json'))) {
-            const vulnData = JSON.parse(fs.readFileSync(path.join(scanDir, 'filesystem-scan.json'), 'utf8'));
-            reportData.vulnerabilities = vulnData.Results || [];
-        }
-
-        if (fs.existsSync(path.join(scanDir, 'secrets-scan.json'))) {
-            const secretData = JSON.parse(fs.readFileSync(path.join(scanDir, 'secrets-scan.json'), 'utf8'));
-            reportData.secrets = secretData.Results || [];
-        }
-
-        if (fs.existsSync(path.join(scanDir, 'config-scan.json'))) {
-            const configData = JSON.parse(fs.readFileSync(path.join(scanDir, 'config-scan.json'), 'utf8'));
-            reportData.configs = configData.Results || [];
-        }
-
-        // Read analysis files
-        const analysisFiles = fs.readdirSync(scanDir).filter(f => f.endsWith('-analysis.md') || f.endsWith('-dashboard.md') || f.endsWith('-plan.md'));
-        analysisFiles.forEach(file => {
-            const content = fs.readFileSync(path.join(scanDir, file), 'utf8');
-            if (file.includes('analysis')) reportData.analysis = content;
-            if (file.includes('remediation') || file.includes('plan')) reportData.remediation = content;
-            if (file.includes('dashboard')) reportData.dashboard = content;
-        });
-
-    } catch (error) {
-        console.error('Error reading scan files:', error.message);
+  // Read scan files
+  try {
+    if (fs.existsSync(path.join(scanDir, "filesystem-scan.json"))) {
+      const vulnData = JSON.parse(
+        fs.readFileSync(path.join(scanDir, "filesystem-scan.json"), "utf8"),
+      );
+      reportData.vulnerabilities = vulnData.Results || [];
     }
 
-    // Count findings
-    const vulnCount = reportData.vulnerabilities.reduce((acc, result) =>
-        acc + (result.Vulnerabilities ? result.Vulnerabilities.length : 0), 0);
-    const secretCount = reportData.secrets.reduce((acc, result) =>
-        acc + (result.Secrets ? result.Secrets.length : 0), 0);
-    const configCount = reportData.configs.reduce((acc, result) =>
-        acc + (result.Misconfigurations ? result.Misconfigurations.length : 0), 0);
+    if (fs.existsSync(path.join(scanDir, "secrets-scan.json"))) {
+      const secretData = JSON.parse(
+        fs.readFileSync(path.join(scanDir, "secrets-scan.json"), "utf8"),
+      );
+      reportData.secrets = secretData.Results || [];
+    }
 
-    // Calculate security score (simple heuristic)
-    let score = 10;
-    score -= vulnCount * 0.5; // Each vulnerability reduces score
-    score -= secretCount * 1.0; // Secrets are more serious
-    score -= configCount * 0.2; // Config issues are less critical
-    score = Math.max(0, Math.min(10, score));
+    if (fs.existsSync(path.join(scanDir, "config-scan.json"))) {
+      const configData = JSON.parse(
+        fs.readFileSync(path.join(scanDir, "config-scan.json"), "utf8"),
+      );
+      reportData.configs = configData.Results || [];
+    }
 
-    const html = `<!DOCTYPE html>
+    // Read analysis files
+    const analysisFiles = fs
+      .readdirSync(scanDir)
+      .filter(
+        (f) =>
+          f.endsWith("-analysis.md") ||
+          f.endsWith("-dashboard.md") ||
+          f.endsWith("-plan.md"),
+      );
+    analysisFiles.forEach((file) => {
+      const content = fs.readFileSync(path.join(scanDir, file), "utf8");
+      if (file.includes("analysis")) reportData.analysis = content;
+      if (file.includes("remediation") || file.includes("plan"))
+        reportData.remediation = content;
+      if (file.includes("dashboard")) reportData.dashboard = content;
+    });
+  } catch (error) {
+    console.error("Error reading scan files:", error.message);
+  }
+
+  // Count findings
+  const vulnCount = reportData.vulnerabilities.reduce(
+    (acc, result) =>
+      acc + (result.Vulnerabilities ? result.Vulnerabilities.length : 0),
+    0,
+  );
+  const secretCount = reportData.secrets.reduce(
+    (acc, result) => acc + (result.Secrets ? result.Secrets.length : 0),
+    0,
+  );
+  const configCount = reportData.configs.reduce(
+    (acc, result) =>
+      acc + (result.Misconfigurations ? result.Misconfigurations.length : 0),
+    0,
+  );
+
+  // Calculate security score (simple heuristic)
+  let score = 10;
+  score -= vulnCount * 0.5; // Each vulnerability reduces score
+  score -= secretCount * 1.0; // Secrets are more serious
+  score -= configCount * 0.2; // Config issues are less critical
+  score = Math.max(0, Math.min(10, score));
+
+  const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -155,83 +187,108 @@ function generateHTMLReport(scanDir, outputFile = 'trivy-security-report.html') 
 
         <div class="metrics">
             <div class="metric-card">
-                <div class="metric-value ${score >= 8 ? 'score-excellent' : score >= 6 ? 'score-good' : score >= 4 ? 'score-warning' : 'score-danger'}">${score.toFixed(1)}/10</div>
+                <div class="metric-value ${score >= 8 ? "score-excellent" : score >= 6 ? "score-good" : score >= 4 ? "score-warning" : "score-danger"}">${score.toFixed(1)}/10</div>
                 <div class="metric-label">Security Score</div>
             </div>
             <div class="metric-card">
-                <div class="metric-value ${vulnCount === 0 ? 'score-excellent' : vulnCount < 5 ? 'score-good' : 'score-warning'}">${vulnCount}</div>
+                <div class="metric-value ${vulnCount === 0 ? "score-excellent" : vulnCount < 5 ? "score-good" : "score-warning"}">${vulnCount}</div>
                 <div class="metric-label">Vulnerabilities</div>
             </div>
             <div class="metric-card">
-                <div class="metric-value ${secretCount === 0 ? 'score-excellent' : 'score-danger'}">${secretCount}</div>
+                <div class="metric-value ${secretCount === 0 ? "score-excellent" : "score-danger"}">${secretCount}</div>
                 <div class="metric-label">Secrets Found</div>
             </div>
             <div class="metric-card">
-                <div class="metric-value ${configCount === 0 ? 'score-excellent' : configCount < 3 ? 'score-good' : 'score-warning'}">${configCount}</div>
+                <div class="metric-value ${configCount === 0 ? "score-excellent" : configCount < 3 ? "score-good" : "score-warning"}">${configCount}</div>
                 <div class="metric-label">Config Issues</div>
             </div>
         </div>
 
         <div class="section">
             <h2>📊 Executive Summary</h2>
-            ${reportData.analysis ? formatMarkdownToHTML(reportData.analysis.substring(0, 1500)) : '<p>No detailed analysis available.</p>'}
+            ${reportData.analysis ? formatMarkdownToHTML(reportData.analysis.substring(0, 1500)) : "<p>No detailed analysis available.</p>"}
         </div>
 
         <div class="section">
             <h2>🔍 Vulnerability Details</h2>
-            ${vulnCount === 0 ?
-                '<div class="no-findings">✅ No vulnerabilities detected! Your application is secure.</div>' :
-                reportData.vulnerabilities.map(result =>
-                    result.Vulnerabilities ? result.Vulnerabilities.map(vuln => `
+            ${
+              vulnCount === 0
+                ? '<div class="no-findings">✅ No vulnerabilities detected! Your application is secure.</div>'
+                : reportData.vulnerabilities
+                    .map((result) =>
+                      result.Vulnerabilities
+                        ? result.Vulnerabilities.map(
+                            (vuln) => `
                         <div class="finding severity-${vuln.Severity.toLowerCase()}">
                             <span class="badge badge-${vuln.Severity.toLowerCase()}">${vuln.Severity}</span>
-                            <strong>${vuln.VulnerabilityID}</strong> - ${vuln.Title || 'Unknown'}<br>
-                            <small>Package: ${vuln.PkgName} | Installed: ${vuln.InstalledVersion} | Fixed: ${vuln.FixedVersion || 'Not available'}</small>
+                            <strong>${vuln.VulnerabilityID}</strong> - ${vuln.Title || "Unknown"}<br>
+                            <small>Package: ${vuln.PkgName} | Installed: ${vuln.InstalledVersion} | Fixed: ${vuln.FixedVersion || "Not available"}</small>
                         </div>
-                    `).join('') : ''
-                ).join('')
+                    `,
+                          ).join("")
+                        : "",
+                    )
+                    .join("")
             }
         </div>
 
         <div class="section">
             <h2>🔐 Configuration Issues</h2>
-            ${configCount === 0 ?
-                '<div class="no-findings">✅ No configuration issues detected! Your setup is secure.</div>' :
-                reportData.configs.map(result =>
-                    result.Misconfigurations ? result.Misconfigurations.map(config => `
+            ${
+              configCount === 0
+                ? '<div class="no-findings">✅ No configuration issues detected! Your setup is secure.</div>'
+                : reportData.configs
+                    .map((result) =>
+                      result.Misconfigurations
+                        ? result.Misconfigurations.map(
+                            (config) => `
                         <div class="finding severity-${config.Severity.toLowerCase()}">
                             <span class="badge badge-${config.Severity.toLowerCase()}">${config.Severity}</span>
                             <strong>${config.ID}</strong> - ${config.Title}<br>
                             <p>${config.Description}</p>
                             <small>File: ${result.Target}</small>
                         </div>
-                    `).join('') : ''
-                ).join('')
+                    `,
+                          ).join("")
+                        : "",
+                    )
+                    .join("")
             }
         </div>
 
         <div class="section">
             <h2>🔑 Secret Detection</h2>
-            ${secretCount === 0 ?
-                '<div class="no-findings">✅ No secrets detected! Your codebase is clean.</div>' :
-                reportData.secrets.map(result =>
-                    result.Secrets ? result.Secrets.map(secret => `
+            ${
+              secretCount === 0
+                ? '<div class="no-findings">✅ No secrets detected! Your codebase is clean.</div>'
+                : reportData.secrets
+                    .map((result) =>
+                      result.Secrets
+                        ? result.Secrets.map(
+                            (secret) => `
                         <div class="finding severity-critical">
                             <span class="badge badge-critical">SECRET</span>
                             <strong>${secret.Title}</strong><br>
-                            <small>File: ${result.Target} | Line: ${secret.StartLine || 'Unknown'}</small>
+                            <small>File: ${result.Target} | Line: ${secret.StartLine || "Unknown"}</small>
                         </div>
-                    `).join('') : ''
-                ).join('')
+                    `,
+                          ).join("")
+                        : "",
+                    )
+                    .join("")
             }
         </div>
 
-        ${reportData.remediation ? `
+        ${
+          reportData.remediation
+            ? `
         <div class="section">
             <h2>🔧 Remediation Plan</h2>
             ${formatMarkdownToHTML(reportData.remediation.substring(0, 2000))}
         </div>
-        ` : ''}
+        `
+            : ""
+        }
 
         <div class="timestamp">
             Report generated from: <strong>${reportData.scanDirectory}</strong><br>
@@ -241,29 +298,31 @@ function generateHTMLReport(scanDir, outputFile = 'trivy-security-report.html') 
 </body>
 </html>`;
 
-    const outputPath = path.resolve(outputFile);
-    fs.writeFileSync(outputPath, html, 'utf8');
-    console.log(`✅ HTML security report generated: ${outputPath}`);
-    return outputPath;
+  const outputPath = path.resolve(outputFile);
+  fs.writeFileSync(outputPath, html, "utf8");
+  console.log(`✅ HTML security report generated: ${outputPath}`);
+  return outputPath;
 }
 
 // CLI usage
 if (require.main === module) {
-    const args = process.argv.slice(2);
-    if (args.length === 0) {
-        console.error('Usage: node generate-html-security-report.js <scan-directory> [output-file]');
-        process.exit(1);
-    }
+  const args = process.argv.slice(2);
+  if (args.length === 0) {
+    console.error(
+      "Usage: node generate-html-security-report.js <scan-directory> [output-file]",
+    );
+    process.exit(1);
+  }
 
-    const scanDir = args[0];
-    const outputFile = args[1] || 'trivy-security-report.html';
+  const scanDir = args[0];
+  const outputFile = args[1] || "trivy-security-report.html";
 
-    if (!fs.existsSync(scanDir)) {
-        console.error(`Error: Scan directory does not exist: ${scanDir}`);
-        process.exit(1);
-    }
+  if (!fs.existsSync(scanDir)) {
+    console.error(`Error: Scan directory does not exist: ${scanDir}`);
+    process.exit(1);
+  }
 
-    generateHTMLReport(scanDir, outputFile);
+  generateHTMLReport(scanDir, outputFile);
 }
 
 module.exports = { generateHTMLReport };

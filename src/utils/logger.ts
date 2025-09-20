@@ -7,24 +7,28 @@ export enum LogLevel {
   WARN = 1,
   INFO = 2,
   DEBUG = 3,
-  TRACE = 4
+  TRACE = 4,
 }
 
 export enum LogComponent {
-  WORKFLOW = 'workflow',
-  PATH_MANAGER = 'path-manager',
-  CLAUDE = 'claude',
-  SHELL = 'shell-output',
-  BATCH = 'batch',
-  VALIDATION = 'validation',
-  SYSTEM = 'system'
+  WORKFLOW = "workflow",
+  PATH_MANAGER = "path-manager",
+  CLAUDE = "claude",
+  SHELL = "shell-output",
+  BATCH = "batch",
+  VALIDATION = "validation",
+  SYSTEM = "system",
+  DATA_PROCESSING = "data-processing",
+  ERROR_RECOVERY = "error-recovery",
+  PERFORMANCE = "performance",
+  FILE_OPERATIONS = "file-operations",
 }
 
 export enum OutputFormat {
-  MINIMAL = 'minimal',
-  SUMMARY = 'summary',
-  DETAILED = 'detailed',
-  JSON = 'json'
+  MINIMAL = "minimal",
+  SUMMARY = "summary",
+  DETAILED = "detailed",
+  JSON = "json",
 }
 
 export interface LogEntry {
@@ -48,7 +52,7 @@ export interface LoggerConfig {
   logFile?: string;
   showProgress: boolean;
   terminalOutput: boolean;
-  shellLogsMode: 'all' | 'errors-only' | 'none';
+  shellLogsMode: "all" | "errors-only" | "none";
   showCommands: boolean;
 }
 
@@ -60,32 +64,38 @@ export interface LoggerOptions {
   logFile?: string;
   showProgress?: boolean;
   terminalOutput?: boolean;
-  shellLogsMode?: 'all' | 'errors-only' | 'none';
+  shellLogsMode?: "all" | "errors-only" | "none";
   showCommands?: boolean;
 }
 
 export class WorkflowLogger {
   private config: LoggerConfig;
-  private context: { workflowName?: string; stepName?: string; batchName?: string } = {};
+  private context: {
+    workflowName?: string;
+    stepName?: string;
+    batchName?: string;
+  } = {};
   private logFileHandle?: string;
 
   constructor(options: LoggerOptions = {}) {
     this.config = {
       level: options.level ?? LogLevel.INFO,
-      enabledComponents: new Set(options.components ?? Object.values(LogComponent)),
+      enabledComponents: new Set(
+        options.components ?? Object.values(LogComponent),
+      ),
       outputFormat: options.outputFormat ?? OutputFormat.SUMMARY,
       fileLogging: options.fileLogging ?? true,
       logFile: options.logFile,
       showProgress: options.showProgress ?? true,
       terminalOutput: options.terminalOutput ?? true,
-      shellLogsMode: options.shellLogsMode ?? 'errors-only',
-      showCommands: options.showCommands ?? false
+      shellLogsMode: options.shellLogsMode ?? "errors-only",
+      showCommands: options.showCommands ?? false,
     };
 
     // Initialize log file if enabled
     if (this.config.fileLogging) {
-      this.initializeLogFile().catch(error => {
-        console.error('Failed to initialize log file:', error);
+      this.initializeLogFile().catch((error) => {
+        console.error("Failed to initialize log file:", error);
         this.config.fileLogging = false; // Disable file logging if initialization fails
       });
     }
@@ -94,8 +104,9 @@ export class WorkflowLogger {
   private async initializeLogFile(): Promise<void> {
     if (!this.config.logFile) {
       // Auto-generate timestamped log file
-      const timestamp = new Date().toISOString()
-        .replace(/[:.]/g, '-')
+      const timestamp = new Date()
+        .toISOString()
+        .replace(/[:.]/g, "-")
         .slice(0, 19); // YYYY-MM-DDTHH-mm-ss
       this.config.logFile = `logs/workflow-${timestamp}.log`;
     }
@@ -111,7 +122,11 @@ export class WorkflowLogger {
   }
 
   // Context management
-  setContext(context: { workflowName?: string; stepName?: string; batchName?: string }): void {
+  setContext(context: {
+    workflowName?: string;
+    stepName?: string;
+    batchName?: string;
+  }): void {
     this.context = { ...this.context, ...context };
   }
 
@@ -162,34 +177,39 @@ export class WorkflowLogger {
 
   shellCommand(command: string, output?: string, error?: string): void {
     // Handle shell command logging based on configuration
-    if (this.config.shellLogsMode === 'none') return;
+    if (this.config.shellLogsMode === "none") return;
 
     if (this.config.showCommands) {
       this.debug(LogComponent.SHELL, `Executing command`, { command });
     }
 
-    if (output && this.config.shellLogsMode === 'all') {
-      this.trace(LogComponent.SHELL, 'Command output', {
+    if (output && this.config.shellLogsMode === "all") {
+      this.trace(LogComponent.SHELL, "Command output", {
         command: command.substring(0, 100),
-        output: output.trim()
+        output: output.trim(),
       });
     }
 
     if (error) {
-      this.error(LogComponent.SHELL, 'Command error', {
+      this.error(LogComponent.SHELL, "Command error", {
         command: command.substring(0, 100),
-        error: error.trim()
+        error: error.trim(),
       });
     }
   }
 
   // Progress indicators
-  showProgress(current: number, total: number, label: string, statusText?: string): void {
+  showProgress(
+    current: number,
+    total: number,
+    label: string,
+    statusText?: string,
+  ): void {
     if (!this.config.showProgress || !this.config.terminalOutput) return;
 
     const percentage = Math.round((current / total) * 100);
     const bar = this.createProgressBar(percentage);
-    const progress = `\r${label} ${bar} ${percentage}% ${statusText || ''}`;
+    const progress = `\r${label} ${bar} ${percentage}% ${statusText || ""}`;
 
     // Only show progress in terminal, not in logs
     if (this.config.terminalOutput) {
@@ -199,17 +219,22 @@ export class WorkflowLogger {
 
   completeProgress(finalMessage?: string): void {
     if (!this.config.showProgress || !this.config.terminalOutput) return;
-    process.stdout.write(`\n✅ ${finalMessage || 'Complete'}\n`);
+    process.stdout.write(`\n✅ ${finalMessage || "Complete"}\n`);
   }
 
   private createProgressBar(percentage: number, width: number = 20): string {
     const filled = Math.round((percentage / 100) * width);
     const empty = width - filled;
-    return `[${'█'.repeat(filled)}${' '.repeat(empty)}]`;
+    return `[${"█".repeat(filled)}${" ".repeat(empty)}]`;
   }
 
   // Core logging implementation
-  private log(level: LogLevel, component: LogComponent, message: string, data?: any): void {
+  private log(
+    level: LogLevel,
+    component: LogComponent,
+    message: string,
+    data?: any,
+  ): void {
     // Check if logging is enabled for this level and component
     if (level > this.config.level) return;
     if (!this.config.enabledComponents.has(component)) return;
@@ -220,7 +245,7 @@ export class WorkflowLogger {
       component,
       message,
       data,
-      context: { ...this.context }
+      context: { ...this.context },
     };
 
     // Output to terminal if enabled
@@ -252,10 +277,10 @@ export class WorkflowLogger {
       }
 
       const formatted = this.formatFile(entry);
-      await writeFile(this.logFileHandle, formatted + '\n', { flag: 'a' });
+      await writeFile(this.logFileHandle, formatted + "\n", { flag: "a" });
     } catch (error) {
       // Fallback to console if file logging fails
-      console.error('Failed to write to log file:', error);
+      console.error("Failed to write to log file:", error);
     }
   }
 
@@ -282,7 +307,7 @@ export class WorkflowLogger {
       component: entry.component,
       message: entry.message,
       data: entry.data,
-      context: entry.context
+      context: entry.context,
     });
   }
 
@@ -302,10 +327,13 @@ export class WorkflowLogger {
     const timestamp = entry.timestamp.toISOString();
     const level = LogLevel[entry.level].padEnd(5);
     const component = `[${entry.component.padEnd(12)}]`;
-    const dataStr = entry.data ? ` ${JSON.stringify(entry.data)}` : '';
-    const contextStr = entry.context && Object.keys(entry.context).length > 0
-      ? ` (${Object.entries(entry.context).map(([k, v]) => `${k}:${v}`).join(', ')})`
-      : '';
+    const dataStr = entry.data ? ` ${JSON.stringify(entry.data)}` : "";
+    const contextStr =
+      entry.context && Object.keys(entry.context).length > 0
+        ? ` (${Object.entries(entry.context)
+            .map(([k, v]) => `${k}:${v}`)
+            .join(", ")})`
+        : "";
     return `[${timestamp}] ${level} ${component} ${entry.message}${dataStr}${contextStr}`;
   }
 
@@ -316,31 +344,44 @@ export class WorkflowLogger {
       component: entry.component,
       message: entry.message,
       data: entry.data,
-      context: entry.context
+      context: entry.context,
     });
   }
 
   private getLevelIcon(level: LogLevel): string {
     switch (level) {
-      case LogLevel.ERROR: return '❌';
-      case LogLevel.WARN: return '⚠️';
-      case LogLevel.INFO: return 'ℹ️';
-      case LogLevel.DEBUG: return '🔍';
-      case LogLevel.TRACE: return '🔬';
-      default: return '•';
+      case LogLevel.ERROR:
+        return "❌";
+      case LogLevel.WARN:
+        return "⚠️";
+      case LogLevel.INFO:
+        return "ℹ️";
+      case LogLevel.DEBUG:
+        return "🔍";
+      case LogLevel.TRACE:
+        return "🔬";
+      default:
+        return "•";
     }
   }
 
   // Configuration updates
   updateConfig(options: Partial<LoggerOptions>): void {
     if (options.level !== undefined) this.config.level = options.level;
-    if (options.components !== undefined) this.config.enabledComponents = new Set(options.components);
-    if (options.outputFormat !== undefined) this.config.outputFormat = options.outputFormat;
-    if (options.fileLogging !== undefined) this.config.fileLogging = options.fileLogging;
-    if (options.showProgress !== undefined) this.config.showProgress = options.showProgress;
-    if (options.terminalOutput !== undefined) this.config.terminalOutput = options.terminalOutput;
-    if (options.shellLogsMode !== undefined) this.config.shellLogsMode = options.shellLogsMode;
-    if (options.showCommands !== undefined) this.config.showCommands = options.showCommands;
+    if (options.components !== undefined)
+      this.config.enabledComponents = new Set(options.components);
+    if (options.outputFormat !== undefined)
+      this.config.outputFormat = options.outputFormat;
+    if (options.fileLogging !== undefined)
+      this.config.fileLogging = options.fileLogging;
+    if (options.showProgress !== undefined)
+      this.config.showProgress = options.showProgress;
+    if (options.terminalOutput !== undefined)
+      this.config.terminalOutput = options.terminalOutput;
+    if (options.shellLogsMode !== undefined)
+      this.config.shellLogsMode = options.shellLogsMode;
+    if (options.showCommands !== undefined)
+      this.config.showCommands = options.showCommands;
   }
 
   // Utility methods
@@ -349,7 +390,9 @@ export class WorkflowLogger {
   }
 
   isEnabled(level: LogLevel, component: LogComponent): boolean {
-    return level <= this.config.level && this.config.enabledComponents.has(component);
+    return (
+      level <= this.config.level && this.config.enabledComponents.has(component)
+    );
   }
 }
 
@@ -357,23 +400,33 @@ export class WorkflowLogger {
 export function parseLogLevel(levelString: string): LogLevel {
   const level = levelString.toUpperCase();
   switch (level) {
-    case 'ERROR': return LogLevel.ERROR;
-    case 'WARN': return LogLevel.WARN;
-    case 'INFO': return LogLevel.INFO;
-    case 'DEBUG': return LogLevel.DEBUG;
-    case 'TRACE': return LogLevel.TRACE;
+    case "ERROR":
+      return LogLevel.ERROR;
+    case "WARN":
+      return LogLevel.WARN;
+    case "INFO":
+      return LogLevel.INFO;
+    case "DEBUG":
+      return LogLevel.DEBUG;
+    case "TRACE":
+      return LogLevel.TRACE;
     default:
-      throw new Error(`Invalid log level: ${levelString}. Valid levels: error, warn, info, debug, trace`);
+      throw new Error(
+        `Invalid log level: ${levelString}. Valid levels: error, warn, info, debug, trace`,
+      );
   }
 }
 
 export function parseLogComponents(componentsString: string): LogComponent[] {
-  return componentsString.split(',')
-    .map(c => c.trim())
-    .map(c => {
-      const component = Object.values(LogComponent).find(comp => comp === c);
+  return componentsString
+    .split(",")
+    .map((c) => c.trim())
+    .map((c) => {
+      const component = Object.values(LogComponent).find((comp) => comp === c);
       if (!component) {
-        throw new Error(`Invalid log component: ${c}. Valid components: ${Object.values(LogComponent).join(', ')}`);
+        throw new Error(
+          `Invalid log component: ${c}. Valid components: ${Object.values(LogComponent).join(", ")}`,
+        );
       }
       return component;
     });
@@ -382,7 +435,9 @@ export function parseLogComponents(componentsString: string): LogComponent[] {
 export function parseOutputFormat(formatString: string): OutputFormat {
   const format = formatString.toLowerCase() as OutputFormat;
   if (!Object.values(OutputFormat).includes(format)) {
-    throw new Error(`Invalid output format: ${formatString}. Valid formats: ${Object.values(OutputFormat).join(', ')}`);
+    throw new Error(
+      `Invalid output format: ${formatString}. Valid formats: ${Object.values(OutputFormat).join(", ")}`,
+    );
   }
   return format;
 }

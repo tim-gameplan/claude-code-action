@@ -3,7 +3,7 @@ description: "Comprehensive security scanning using Trivy with AI-powered analys
 version: "1.0"
 
 config:
-  timeout: 600  # 10 minutes for Trivy scans
+  timeout: 600 # 10 minutes for Trivy scans
   retry_attempts: 2
 
 steps:
@@ -250,7 +250,6 @@ steps:
         format: "markdown"
         file: "security-executive-dashboard.md"
 
-
   - name: "generate_fast_html_report"
     type: "shell"
     description: "Generate HTML security report using fast JavaScript generator"
@@ -396,8 +395,8 @@ steps:
 # Scheduling and triggers
 triggers:
   schedule:
-    - cron: "0 2 * * 1"  # Monday at 2 AM (weekly scan)
-    - cron: "0 8 * * *"  # Daily at 8 AM (for active development)
+    - cron: "0 2 * * 1" # Monday at 2 AM (weekly scan)
+    - cron: "0 8 * * *" # Daily at 8 AM (for active development)
 
   manual: true
 
@@ -420,5 +419,5 @@ notifications:
       path: "trivy-errors.log"
 
 cleanup:
-  keep_reports: 30  # Keep reports for 30 days
+  keep_reports: 30 # Keep reports for 30 days
   temp_files: true

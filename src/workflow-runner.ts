@@ -64,14 +64,19 @@ class WorkflowRunner {
 
   async run(): Promise<void> {
     console.log(`🚀 Starting workflow: ${this.config.name}`);
-    console.log(`📋 Description: ${this.config.description || 'N/A'}`);
+    console.log(`📋 Description: ${this.config.description || "N/A"}`);
     console.log(`📁 Working directory: ${this.workingDir}`);
     console.log("");
 
     // Set up consistent OUTPUT_DIR for all steps
-    const baseOutputDir = process.env.CLAUDE_OUTPUT_DIR || `${process.env.HOME}/security-analysis`;
-    const projectName = process.env.PROJECT_NAME || require('path').basename(this.workingDir);
-    const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    const baseOutputDir =
+      process.env.CLAUDE_OUTPUT_DIR || `${process.env.HOME}/security-analysis`;
+    const projectName =
+      process.env.PROJECT_NAME || require("path").basename(this.workingDir);
+    const timestamp = new Date()
+      .toISOString()
+      .replace(/[:.]/g, "-")
+      .slice(0, 19);
     const outputDir = `${baseOutputDir}/${projectName}_${timestamp}`;
 
     // Ensure output directory exists
@@ -94,7 +99,7 @@ class WorkflowRunner {
         throw new Error(`Step at index ${i} is undefined`);
       }
       console.log(`📋 Step ${i + 1}/${this.config.steps.length}: ${step.name}`);
-      console.log(`   ${step.description || 'No description'}`);
+      console.log(`   ${step.description || "No description"}`);
       console.log("   " + "-".repeat(50));
 
       try {
@@ -150,7 +155,7 @@ class WorkflowRunner {
         if (inputStepOutputs) {
           const inputFile = inputStepOutputs.get(input.output);
           if (inputFile && existsSync(inputFile)) {
-            const inputContent = await readFile(inputFile, 'utf-8');
+            const inputContent = await readFile(inputFile, "utf-8");
             expandedPrompt += `\n\n## Input from ${input.step}:\n${inputContent}`;
           }
         }
@@ -186,7 +191,9 @@ class WorkflowRunner {
     if (step.outputs) {
       for (const output of step.outputs) {
         // Generate workflow-prefixed filename
-        const workflowPrefix = this.config.name.toLowerCase().replace(/\s+/g, '-');
+        const workflowPrefix = this.config.name
+          .toLowerCase()
+          .replace(/\s+/g, "-");
         const prefixedFilename = `${workflowPrefix}-${output.file}`;
 
         // Check if OUTPUT_DIR environment variable is set for consistent output location
@@ -197,17 +204,22 @@ class WorkflowRunner {
         const workingDirPath = `${this.workingDir}/${output.file}`;
 
         // Ensure output directory exists
-        const outputParentDir = outputPath.substring(0, outputPath.lastIndexOf('/'));
+        const outputParentDir = outputPath.substring(
+          0,
+          outputPath.lastIndexOf("/"),
+        );
         await mkdir(outputParentDir, { recursive: true });
 
-        await writeFile(outputPath, claudeResponse, 'utf-8');
+        await writeFile(outputPath, claudeResponse, "utf-8");
 
         // Create symlink in working directory if output was saved elsewhere
         if (configuredOutputDir !== this.workingDir) {
           try {
             await unlink(workingDirPath).catch(() => {}); // Remove existing symlink/file
             await symlink(outputPath, workingDirPath);
-            console.log(`   🔗 Created symlink: ${output.file} -> ${outputPath}`);
+            console.log(
+              `   🔗 Created symlink: ${output.file} -> ${outputPath}`,
+            );
           } catch (error) {
             console.warn(`   ⚠️  Could not create symlink: ${error}`);
           }
@@ -218,7 +230,10 @@ class WorkflowRunner {
     }
   }
 
-  private async executeShellStep(step: WorkflowStep, timeout: number): Promise<void> {
+  private async executeShellStep(
+    step: WorkflowStep,
+    timeout: number,
+  ): Promise<void> {
     if (!step.commands || step.commands.length === 0) {
       throw new Error("Shell step requires commands");
     }
@@ -253,22 +268,30 @@ async function main() {
     console.log("============================");
     console.log("");
     console.log("Usage:");
-    console.log("  npx tsx src/workflow-runner.ts <workflow.yml> [working-directory]");
+    console.log(
+      "  npx tsx src/workflow-runner.ts <workflow.yml> [working-directory]",
+    );
     console.log("");
     console.log("Examples:");
     console.log("  npx tsx src/workflow-runner.ts workflows/security-scan.yml");
-    console.log("  npx tsx src/workflow-runner.ts workflows/code-quality.yml /path/to/project");
+    console.log(
+      "  npx tsx src/workflow-runner.ts workflows/code-quality.yml /path/to/project",
+    );
     console.log("");
     console.log("Available workflows:");
-    console.log("  workflows/security-scan.yml   - Security vulnerability analysis");
-    console.log("  workflows/code-quality.yml    - Code quality and architecture review");
+    console.log(
+      "  workflows/security-scan.yml   - Security vulnerability analysis",
+    );
+    console.log(
+      "  workflows/code-quality.yml    - Code quality and architecture review",
+    );
     console.log("");
     process.exit(0);
   }
 
   const workflowFile = args[0];
   if (!workflowFile) {
-    console.error('❌ Workflow file argument is required');
+    console.error("❌ Workflow file argument is required");
     process.exit(1);
   }
 
@@ -281,7 +304,7 @@ async function main() {
 
   try {
     console.log(`📖 Loading workflow: ${workflowFile}`);
-    const workflowContent = await readFile(workflowFile, 'utf-8');
+    const workflowContent = await readFile(workflowFile, "utf-8");
     const workflow = yaml.load(workflowContent) as WorkflowConfig;
 
     console.log(`✅ Workflow loaded: ${workflow.name}`);
@@ -292,7 +315,6 @@ async function main() {
 
     console.log("");
     console.log("🎉 Workflow execution completed successfully!");
-
   } catch (error) {
     console.error(`❌ Workflow execution failed: ${error}`);
     process.exit(1);

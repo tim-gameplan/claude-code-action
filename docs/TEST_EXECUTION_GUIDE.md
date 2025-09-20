@@ -7,18 +7,21 @@ This guide provides step-by-step instructions for executing our comprehensive wo
 ## Quick Start
 
 ### Run All Tests
+
 ```bash
 # Execute the complete test suite
 ./scripts/run-workflow-test-suite.sh
 ```
 
 ### Run Specific Test
+
 ```bash
 # Run a single test case
 ./scripts/run-workflow-test-suite.sh --test trivy-clean
 ```
 
 ### Manual Test Execution
+
 ```bash
 # Test a specific workflow manually
 ./scripts/test-workflow.sh workflows/trivy-quick-scan.yml my-test-name /path/to/target
@@ -29,17 +32,20 @@ This guide provides step-by-step instructions for executing our comprehensive wo
 ### Test Framework Components
 
 #### 1. **Test Execution Script** (`scripts/test-workflow.sh`)
+
 - Executes individual workflow tests
 - Captures detailed execution logs
 - Tracks file creation and modifications
 - Measures performance metrics
 
 #### 2. **Output Validation Script** (`scripts/validate-workflow-output.js`)
+
 - Validates workflow outputs against specifications
 - Checks file formats, sizes, and content
 - Generates detailed validation reports
 
 #### 3. **Test Suite Runner** (`scripts/run-workflow-test-suite.sh`)
+
 - Orchestrates complete test execution
 - Creates test repositories with different scenarios
 - Generates comprehensive test reports
@@ -48,27 +54,32 @@ This guide provides step-by-step instructions for executing our comprehensive wo
 ### Test Cases Included
 
 #### Trivy Security Scan Tests
-| Test Case | Description | Expected Outcome |
-|-----------|-------------|------------------|
-| `trivy-clean` | Clean repository with minimal vulnerabilities | Low-risk security report |
-| `trivy-vuln` | Repository with known vulnerabilities | High-risk security findings |
+
+| Test Case     | Description                                   | Expected Outcome            |
+| ------------- | --------------------------------------------- | --------------------------- |
+| `trivy-clean` | Clean repository with minimal vulnerabilities | Low-risk security report    |
+| `trivy-vuln`  | Repository with known vulnerabilities         | High-risk security findings |
 
 #### Release Readiness Tests
-| Test Case | Description | Expected Outcome |
-|-----------|-------------|------------------|
-| `release-clean` | Stable repository with clean history | High readiness score |
-| `release-feature` | Feature branch with large changes | Lower readiness score, caution recommended |
+
+| Test Case         | Description                          | Expected Outcome                           |
+| ----------------- | ------------------------------------ | ------------------------------------------ |
+| `release-clean`   | Stable repository with clean history | High readiness score                       |
+| `release-feature` | Feature branch with large changes    | Lower readiness score, caution recommended |
 
 #### Code Quality Tests
-| Test Case | Description | Expected Outcome |
-|-----------|-------------|------------------|
-| `quality-clean` | Basic repository structure | Moderate quality assessment |
-| `quality-structured` | Well-organized project with tests | High quality score |
+
+| Test Case            | Description                       | Expected Outcome            |
+| -------------------- | --------------------------------- | --------------------------- |
+| `quality-clean`      | Basic repository structure        | Moderate quality assessment |
+| `quality-structured` | Well-organized project with tests | High quality score          |
 
 ## Test Execution Process
 
 ### Phase 1: Environment Setup
+
 1. **Test Repository Creation**
+
    - Clean repository (minimal issues)
    - Vulnerable repository (security problems)
    - Feature branch (large changes)
@@ -91,12 +102,15 @@ This guide provides step-by-step instructions for executing our comprehensive wo
    ```
 
 ### Phase 2: Test Execution
+
 1. **Pre-execution Snapshot**
+
    - File system state capture
    - Environment variable recording
    - Git repository status
 
 2. **Workflow Execution**
+
    - Command execution with verbose logging
    - Real-time output capture
    - Error detection and handling
@@ -107,7 +121,9 @@ This guide provides step-by-step instructions for executing our comprehensive wo
    - Performance metric collection
 
 ### Phase 3: Validation
+
 1. **Output File Validation**
+
    - File existence verification
    - Format validation (JSON, Markdown, HTML)
    - Size range checking
@@ -121,7 +137,9 @@ This guide provides step-by-step instructions for executing our comprehensive wo
 ## Expected Outputs by Workflow
 
 ### Trivy Quick Security Scan
+
 #### Files Created:
+
 - `trivy-critical.json` (100B - 500KB)
 - `trivy-secrets.json` (50B - 100KB)
 - `trivy-summary.txt` (100B - 50KB)
@@ -129,13 +147,16 @@ This guide provides step-by-step instructions for executing our comprehensive wo
 - `trivy-critical-analysis.md` (1KB - 100KB)
 
 #### Validation Criteria:
+
 - ✅ All JSON files contain valid JSON
 - ✅ Analysis includes risk assessment
 - ✅ Recommendations are actionable
 - ✅ File sizes within expected ranges
 
 ### Release Readiness Intelligence
+
 #### Files Created:
+
 - `git-analysis.json` (1KB - 200KB)
 - `ci_analysis/ci-metrics.json` (200B - 20KB)
 - `deployment-readiness-assessment.md` (5KB - 200KB)
@@ -143,19 +164,23 @@ This guide provides step-by-step instructions for executing our comprehensive wo
 - `release-readiness-dashboard.html` (10KB - 500KB)
 
 #### Validation Criteria:
+
 - ✅ Git analysis captures commit history
 - ✅ Risk scoring algorithm applied correctly
 - ✅ Deployment recommendation is clear
 - ✅ HTML dashboard renders properly
 
 ### Code Quality Analysis
+
 #### Files Created:
+
 - `reports/architecture-analysis.md` (2KB - 200KB)
 - `reports/test-coverage-analysis.md` (1KB - 100KB)
 - `reports/performance-analysis.md` (1KB - 100KB)
 - `reports/code-quality-report.md` (3KB - 150KB)
 
 #### Validation Criteria:
+
 - ✅ Architecture patterns identified
 - ✅ Test coverage assessed accurately
 - ✅ Performance recommendations provided
@@ -164,6 +189,7 @@ This guide provides step-by-step instructions for executing our comprehensive wo
 ## Running Individual Test Components
 
 ### Test Single Workflow
+
 ```bash
 # Basic execution
 ./scripts/test-workflow.sh workflows/trivy-quick-scan.yml test-run-1
@@ -176,6 +202,7 @@ This guide provides step-by-step instructions for executing our comprehensive wo
 ```
 
 ### Validate Workflow Output
+
 ```bash
 # Validate Trivy scan output
 node scripts/validate-workflow-output.js \
@@ -190,6 +217,7 @@ node scripts/validate-workflow-output.js \
 ```
 
 ### Create Test Repository
+
 ```bash
 # Create clean test repository
 mkdir test-clean-repo
@@ -211,12 +239,14 @@ git add . && git commit -m "Add vulnerable dependencies"
 ## Interpreting Test Results
 
 ### Test Status Codes
+
 - **PASS**: ✅ Test executed successfully, all validations passed
 - **EXECUTION_FAILED**: ❌ Workflow execution encountered errors
 - **VALIDATION_FAILED**: ⚠️ Workflow executed but output validation failed
 - **NO_OUTPUT**: 🔍 Workflow executed but no output directory found
 
 ### Success Criteria
+
 - **File Creation**: All expected files are created in correct locations
 - **Format Validation**: JSON files parse correctly, Markdown is well-formed
 - **Size Validation**: File sizes within expected ranges (not empty, not excessive)
@@ -225,14 +255,18 @@ git add . && git commit -m "Add vulnerable dependencies"
 ### Common Issues and Solutions
 
 #### Issue: "Workflow file not found"
+
 **Solution**: Ensure workflow path is correct relative to project root
+
 ```bash
 # Use full path or relative from project root
 ./scripts/test-workflow.sh workflows/trivy-quick-scan.yml test-name
 ```
 
 #### Issue: "Target directory not found"
+
 **Solution**: Create test repository or use existing directory
+
 ```bash
 # Create test repository first
 mkdir test-repo && cd test-repo && git init
@@ -240,7 +274,9 @@ mkdir test-repo && cd test-repo && git init
 ```
 
 #### Issue: "Output validation failed"
+
 **Solution**: Check workflow logs for execution errors
+
 ```bash
 # Review execution logs
 cat test-results/latest-test-name/workflow-execution.log
@@ -248,7 +284,9 @@ cat test-results/latest-test-name/workflow-stderr.log
 ```
 
 #### Issue: "File size out of range"
+
 **Solution**: Adjust validation specifications or investigate workflow behavior
+
 ```bash
 # Check actual file sizes
 ls -la test-results/test-name_*/workflow-output/
@@ -257,13 +295,15 @@ ls -la test-results/test-name_*/workflow-output/
 ## Performance Benchmarks
 
 ### Expected Execution Times
-| Workflow | Clean Repo | Complex Repo | Notes |
-|----------|------------|-------------|-------|
-| Trivy Quick Scan | 30-60s | 60-120s | Depends on vulnerability count |
-| Release Readiness | 15-30s | 30-60s | Git analysis scales with history |
-| Code Quality | 60-180s | 180-300s | AI analysis time varies |
+
+| Workflow          | Clean Repo | Complex Repo | Notes                            |
+| ----------------- | ---------- | ------------ | -------------------------------- |
+| Trivy Quick Scan  | 30-60s     | 60-120s      | Depends on vulnerability count   |
+| Release Readiness | 15-30s     | 30-60s       | Git analysis scales with history |
+| Code Quality      | 60-180s    | 180-300s     | AI analysis time varies          |
 
 ### Resource Usage
+
 - **Memory**: Typically 100-500MB peak usage
 - **Disk Space**: 10-100MB per test execution
 - **Network**: Required for Trivy CVE database updates
@@ -271,6 +311,7 @@ ls -la test-results/test-name_*/workflow-output/
 ## Troubleshooting Guide
 
 ### Debug Workflow Execution
+
 ```bash
 # Run with maximum verbosity
 npx tsx src/enhanced-workflow-runner.ts \
@@ -283,6 +324,7 @@ npx tsx src/enhanced-workflow-runner.ts \
 ```
 
 ### Check Environment Setup
+
 ```bash
 # Verify dependencies
 node --version
@@ -295,6 +337,7 @@ ls -la scripts/
 ```
 
 ### Validate Test Framework
+
 ```bash
 # Test the test framework itself
 ./scripts/test-workflow.sh --help
@@ -304,6 +347,7 @@ node scripts/validate-workflow-output.js
 ## Continuous Integration
 
 ### GitHub Actions Integration
+
 ```yaml
 name: Workflow Tests
 on: [push, pull_request]
@@ -315,7 +359,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v2
         with:
-          node-version: '18'
+          node-version: "18"
       - name: Install dependencies
         run: npm install
       - name: Run workflow test suite
@@ -325,6 +369,7 @@ jobs:
 ```
 
 ### Local CI Simulation
+
 ```bash
 # Simulate CI environment
 export CI=true

@@ -15,7 +15,11 @@ export interface FileManagementConfig {
 }
 
 // File management strategies
-export type FileManagementStrategy = 'unified' | 'structured' | 'legacy' | 'hybrid';
+export type FileManagementStrategy =
+  | "unified"
+  | "structured"
+  | "legacy"
+  | "hybrid";
 
 // Category configuration for file types
 export interface CategoryConfig {
@@ -44,7 +48,7 @@ export interface CleanupConfig {
 export interface CleanupPolicy {
   category: string;
   retention: string;
-  action: 'delete' | 'compress' | 'archive' | 'move';
+  action: "delete" | "compress" | "archive" | "move";
   conditions?: CleanupConditions;
 }
 
@@ -107,14 +111,14 @@ export interface CreationConditions {
 
 // Post-processing actions
 export interface PostProcessAction {
-  action: 'compress' | 'backup' | 'upload' | 'notify' | 'transform';
+  action: "compress" | "backup" | "upload" | "notify" | "transform";
   config?: Record<string, any>;
 }
 
 // Enhanced workflow step with file management
 export interface WorkflowStep {
   name: string;
-  type: 'shell' | 'claude' | 'python' | 'node' | 'custom';
+  type: "shell" | "claude" | "python" | "node" | "custom";
   description?: string;
   fileOutputs?: FileOutput[];
   fileInputs?: FileInput[];
@@ -150,7 +154,7 @@ export interface ExecutionContext {
   timestamp: string;
   date: string;
   time: string;
-  env: 'development' | 'staging' | 'production' | 'ci';
+  env: "development" | "staging" | "production" | "ci";
   interactive: boolean;
   batch: boolean;
   outputDir: string;
@@ -198,7 +202,7 @@ export interface WorkflowManifest {
   executionId: string;
   startTime: string;
   endTime?: string;
-  status: 'running' | 'completed' | 'failed';
+  status: "running" | "completed" | "failed";
   steps: StepExecution[];
   files: FileMetadata[];
   summary: ExecutionSummary;
@@ -208,7 +212,7 @@ export interface StepExecution {
   name: string;
   startTime: string;
   endTime?: string;
-  status: 'pending' | 'running' | 'completed' | 'failed';
+  status: "pending" | "running" | "completed" | "failed";
   exitCode?: number;
   outputs: FileMetadata[];
   inputs: FileReference[];
@@ -239,7 +243,10 @@ export interface IFileManager {
   resolveInputPath(input: FileInput, context: ExecutionContext): string;
 
   // Environment variable generation
-  generateFileVars(step: WorkflowStep, context: ExecutionContext): Record<string, string>;
+  generateFileVars(
+    step: WorkflowStep,
+    context: ExecutionContext,
+  ): Record<string, string>;
 
   // File operations
   ensurePath(filePath: string): Promise<void>;
@@ -247,7 +254,10 @@ export interface IFileManager {
   readFile(filePath: string): Promise<Buffer>;
 
   // Validation
-  validateOutput(output: FileOutput, filePath: string): Promise<ValidationResult>;
+  validateOutput(
+    output: FileOutput,
+    filePath: string,
+  ): Promise<ValidationResult>;
   validateInput(input: FileInput, filePath: string): Promise<ValidationResult>;
 
   // Metadata management
@@ -261,7 +271,10 @@ export interface IFileManager {
 
   // Discovery and search
   findFiles(query: FileQuery): Promise<FileMetadata[]>;
-  getLatestFiles(workflowName: string, category?: string): Promise<FileMetadata[]>;
+  getLatestFiles(
+    workflowName: string,
+    category?: string,
+  ): Promise<FileMetadata[]>;
 }
 
 export interface FileQuery {
@@ -305,24 +318,32 @@ export class FileManagementError extends Error {
   constructor(
     message: string,
     public code: string,
-    public context?: any
+    public context?: any,
   ) {
     super(message);
-    this.name = 'FileManagementError';
+    this.name = "FileManagementError";
   }
 }
 
 export class ValidationError extends FileManagementError {
-  constructor(message: string, public validationCode: string, context?: any) {
-    super(message, 'VALIDATION_ERROR', context);
-    this.name = 'ValidationError';
+  constructor(
+    message: string,
+    public validationCode: string,
+    context?: any,
+  ) {
+    super(message, "VALIDATION_ERROR", context);
+    this.name = "ValidationError";
   }
 }
 
 export class PathResolutionError extends FileManagementError {
-  constructor(message: string, public template: string, context?: any) {
-    super(message, 'PATH_RESOLUTION_ERROR', context);
-    this.name = 'PathResolutionError';
+  constructor(
+    message: string,
+    public template: string,
+    context?: any,
+  ) {
+    super(message, "PATH_RESOLUTION_ERROR", context);
+    this.name = "PathResolutionError";
   }
 }
 
@@ -367,6 +388,9 @@ export interface LegacyOutput {
 
 export interface LegacyCompatibilityLayer {
   convertLegacyOutputs(outputs: LegacyOutput[]): FileOutput[];
-  generateLegacyVars(outputs: LegacyOutput[], context: ExecutionContext): Record<string, string>;
+  generateLegacyVars(
+    outputs: LegacyOutput[],
+    context: ExecutionContext,
+  ): Record<string, string>;
   validateLegacyCompatibility(workflow: any): ValidationResult;
 }

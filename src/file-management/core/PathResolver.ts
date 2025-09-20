@@ -3,15 +3,15 @@
  * Core component of the YAML-driven file management system
  */
 
-import path from 'path';
+import path from "path";
 import {
   PathResolverConfig,
   FileOutput,
   ExecutionContext,
   TemplateVariables,
   PathResolutionError,
-  FileManagementStrategy
-} from '../types';
+  FileManagementStrategy,
+} from "../types";
 
 export class PathResolver {
   private config: PathResolverConfig;
@@ -41,12 +41,11 @@ export class PathResolver {
 
       // Combine with filename
       return path.join(absolutePath, output.name);
-
     } catch (error) {
       throw new PathResolutionError(
         `Failed to resolve path for output ${output.name}: ${error.message}`,
         this.getTemplate(this.config.strategy),
-        { output, context }
+        { output, context },
       );
     }
   }
@@ -59,7 +58,7 @@ export class PathResolver {
 
     // Replace all template variables
     for (const [key, value] of Object.entries(variables)) {
-      const pattern = new RegExp(`\\$\\{${key}\\}`, 'g');
+      const pattern = new RegExp(`\\$\\{${key}\\}`, "g");
       resolved = resolved.replace(pattern, value);
     }
 
@@ -67,9 +66,9 @@ export class PathResolver {
     const unresolvedVars = resolved.match(/\$\{[^}]+\}/g);
     if (unresolvedVars) {
       throw new PathResolutionError(
-        `Unresolved template variables: ${unresolvedVars.join(', ')}`,
+        `Unresolved template variables: ${unresolvedVars.join(", ")}`,
         template,
-        { variables }
+        { variables },
       );
     }
 
@@ -77,8 +76,8 @@ export class PathResolver {
     resolved = resolved.replace(/[/\\]+/g, path.sep);
 
     // Remove trailing separators except for root
-    resolved = resolved.replace(new RegExp(`\\${path.sep}+$`), '');
-    if (resolved === '') resolved = path.sep;
+    resolved = resolved.replace(new RegExp(`\\${path.sep}+$`), "");
+    if (resolved === "") resolved = path.sep;
 
     return resolved;
   }
@@ -89,11 +88,10 @@ export class PathResolver {
   private getCategoryPath(categoryName: string): string {
     const category = this.config.categories[categoryName];
     if (!category) {
-      throw new PathResolutionError(
-        `Unknown category: ${categoryName}`,
-        '',
-        { categoryName, availableCategories: Object.keys(this.config.categories) }
-      );
+      throw new PathResolutionError(`Unknown category: ${categoryName}`, "", {
+        categoryName,
+        availableCategories: Object.keys(this.config.categories),
+      });
     }
     return category.path;
   }
@@ -105,25 +103,32 @@ export class PathResolver {
     const templates = this.config.templates;
 
     switch (strategy) {
-      case 'unified':
-        return templates.flat || '${basePath}';
+      case "unified":
+        return templates.flat || "${basePath}";
 
-      case 'structured':
-        return templates.structured || '${basePath}/${category}/${workflowName}/${timestamp}';
+      case "structured":
+        return (
+          templates.structured ||
+          "${basePath}/${category}/${workflowName}/${timestamp}"
+        );
 
-      case 'legacy':
+      case "legacy":
         // For legacy compatibility, use flat structure
-        return templates.flat || '${basePath}';
+        return templates.flat || "${basePath}";
 
-      case 'hybrid':
+      case "hybrid":
         // Use structured by default for hybrid, but allow override
-        return templates.custom || templates.structured || '${basePath}/${category}/${workflowName}/${timestamp}';
+        return (
+          templates.custom ||
+          templates.structured ||
+          "${basePath}/${category}/${workflowName}/${timestamp}"
+        );
 
       default:
         throw new PathResolutionError(
           `Unknown file management strategy: ${strategy}`,
-          '',
-          { strategy }
+          "",
+          { strategy },
         );
     }
   }
@@ -131,10 +136,15 @@ export class PathResolver {
   /**
    * Prepare all template variables for path resolution
    */
-  private prepareTemplateVariables(output: FileOutput, context: ExecutionContext): TemplateVariables {
+  private prepareTemplateVariables(
+    output: FileOutput,
+    context: ExecutionContext,
+  ): TemplateVariables {
     // Sanitize names for file system compatibility
     const sanitizedWorkflowName = this.sanitizeForPath(context.workflowName);
-    const sanitizedStepName = context.stepName ? this.sanitizeForPath(context.stepName) : '';
+    const sanitizedStepName = context.stepName
+      ? this.sanitizeForPath(context.stepName)
+      : "";
 
     // Get category path from configuration, fallback to category name
     const categoryPath = this.getCategoryPath(output.category);
@@ -159,21 +169,24 @@ export class PathResolver {
       ...this.resolveEnvironmentVariables(context),
 
       // Custom variables from context
-      ...context.variables
+      ...context.variables,
     };
   }
 
   /**
    * Resolve environment variables with fallbacks
    */
-  private resolveEnvironmentVariables(context: ExecutionContext): Record<string, string> {
+  private resolveEnvironmentVariables(
+    context: ExecutionContext,
+  ): Record<string, string> {
     return {
-      OUTPUT_DIR: context.outputDir || process.env.OUTPUT_DIR || './outputs',
-      WORKFLOW_OUTPUT_DIR: context.outputDir || process.env.WORKFLOW_OUTPUT_DIR || './outputs',
-      CLAUDE_OUTPUT_DIR: process.env.CLAUDE_OUTPUT_DIR || './outputs',
-      HOME: process.env.HOME || process.env.USERPROFILE || '~',
+      OUTPUT_DIR: context.outputDir || process.env.OUTPUT_DIR || "./outputs",
+      WORKFLOW_OUTPUT_DIR:
+        context.outputDir || process.env.WORKFLOW_OUTPUT_DIR || "./outputs",
+      CLAUDE_OUTPUT_DIR: process.env.CLAUDE_OUTPUT_DIR || "./outputs",
+      HOME: process.env.HOME || process.env.USERPROFILE || "~",
       PWD: process.cwd(),
-      TMPDIR: process.env.TMPDIR || process.env.TMP || '/tmp'
+      TMPDIR: process.env.TMPDIR || process.env.TMP || "/tmp",
     };
   }
 
@@ -183,27 +196,34 @@ export class PathResolver {
   private sanitizeForPath(input: string): string {
     return input
       .toLowerCase()
-      .replace(/[^a-z0-9-_.]/g, '-')  // Replace invalid chars with hyphens
-      .replace(/-+/g, '-')            // Collapse multiple hyphens
-      .replace(/^-|-$/g, '')          // Remove leading/trailing hyphens
-      .substring(0, 50);              // Limit length
+      .replace(/[^a-z0-9-_.]/g, "-") // Replace invalid chars with hyphens
+      .replace(/-+/g, "-") // Collapse multiple hyphens
+      .replace(/^-|-$/g, "") // Remove leading/trailing hyphens
+      .substring(0, 50); // Limit length
   }
 
   /**
    * Generate a timestamped directory name
    */
-  generateTimestamp(format: 'iso' | 'compact' | 'date-only' = 'iso'): string {
+  generateTimestamp(format: "iso" | "compact" | "date-only" = "iso"): string {
     const now = new Date();
 
     switch (format) {
-      case 'iso':
-        return now.toISOString().replace(/[:.]/g, '-').replace(/T/, '_').split('.')[0];
+      case "iso":
+        return now
+          .toISOString()
+          .replace(/[:.]/g, "-")
+          .replace(/T/, "_")
+          .split(".")[0];
 
-      case 'compact':
-        return now.toISOString().replace(/[-:.T]/g, '').split('.')[0];
+      case "compact":
+        return now
+          .toISOString()
+          .replace(/[-:.T]/g, "")
+          .split(".")[0];
 
-      case 'date-only':
-        return now.toISOString().split('T')[0];
+      case "date-only":
+        return now.toISOString().split("T")[0];
 
       default:
         return now.toISOString();
@@ -232,12 +252,12 @@ export class PathResolver {
     const openBraces = (template.match(/\${/g) || []).length;
     const closeBraces = (template.match(/}/g) || []).length;
     if (openBraces !== closeBraces) {
-      errors.push('Mismatched braces in template');
+      errors.push("Mismatched braces in template");
     }
 
     return {
       valid: errors.length === 0,
-      errors
+      errors,
     };
   }
 
@@ -246,14 +266,14 @@ export class PathResolver {
    */
   extractTemplateVariables(template: string): string[] {
     const matches = template.match(/\${([^}]+)}/g) || [];
-    return matches.map(match => match.slice(2, -1));
+    return matches.map((match) => match.slice(2, -1));
   }
 
   /**
    * Create a directory structure for a given path
    */
   async ensureDirectoryExists(filePath: string): Promise<void> {
-    const { promises: fs } = await import('fs');
+    const { promises: fs } = await import("fs");
     const dir = path.dirname(filePath);
 
     try {
@@ -302,10 +322,10 @@ export class PathResolver {
     const unit = match[2];
 
     const multipliers = {
-      'd': 24 * 60 * 60 * 1000,          // days
-      'w': 7 * 24 * 60 * 60 * 1000,     // weeks
-      'm': 30 * 24 * 60 * 60 * 1000,    // months (approximate)
-      'y': 365 * 24 * 60 * 60 * 1000    // years (approximate)
+      d: 24 * 60 * 60 * 1000, // days
+      w: 7 * 24 * 60 * 60 * 1000, // weeks
+      m: 30 * 24 * 60 * 60 * 1000, // months (approximate)
+      y: 365 * 24 * 60 * 60 * 1000, // years (approximate)
     };
 
     return value * multipliers[unit as keyof typeof multipliers];
@@ -315,7 +335,7 @@ export class PathResolver {
    * Check if a file is older than the specified duration
    */
   async isFileOlderThan(filePath: string, duration: string): Promise<boolean> {
-    const { promises: fs } = await import('fs');
+    const { promises: fs } = await import("fs");
 
     try {
       const stats = await fs.stat(filePath);

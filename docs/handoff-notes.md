@@ -121,17 +121,15 @@ Key Additions Made:
 1. Enhanced Development Commands: Added the install-hooks script and local testing commands
 2. Local Testing Section: Added comprehensive testing instructions including:
 
-
-    - How to test both main action and base-action separately
-    - Required environment variables (ANTHROPIC_API_KEY)
-    - Specific test file execution patterns
+   - How to test both main action and base-action separately
+   - Required environment variables (ANTHROPIC_API_KEY)
+   - Specific test file execution patterns
 
 3. Testing Strategy Section: Added details about:
 
-
-    - Local development testing with act tool
-    - Test file structure and organization
-    - MCP server testing approach
+   - Local development testing with act tool
+   - Test file structure and organization
+   - MCP server testing approach
 
 The existing CLAUDE.md was already very well-structured with excellent architecture documentation. My improvements focused on
 practical development workflow details that weren't previously covered, particularly around local testing and the dual-structure
@@ -219,15 +217,13 @@ The codebase already supports your exact Vertex AI configuration! It recognizes:
 
 1. ✅ Your Environment Variables Are Supported:
 
-
-    - CLAUDE_CODE_USE_VERTEX=1 ✅
-    - CLOUD_ML_REGION=us-east5 ✅
-    - ANTHROPIC_VERTEX_PROJECT_ID=niprgpt-ma-vertex ✅
+   - CLAUDE_CODE_USE_VERTEX=1 ✅
+   - CLOUD_ML_REGION=us-east5 ✅
+   - ANTHROPIC_VERTEX_PROJECT_ID=niprgpt-ma-vertex ✅
 
 2. ✅ Optional Custom Base URL Support:
 
-
-    - ANTHROPIC_VERTEX_BASE_URL - This is perfect for your Docker container setup!
+   - ANTHROPIC_VERTEX_BASE_URL - This is perfect for your Docker container setup!
 
 Key Modifications Needed for Your Docker Setup
 
@@ -432,7 +428,7 @@ prompt: |
 Fix CI failures
 Analyze logs: ${{ fromJSON(steps.logs.outputs.result) }}
 Repository: ${{ github.repository }}
-claude_args: "--allowedTools 'Edit,Bash(git:_),Bash(npm:_)'"
+claude*args: "--allowedTools 'Edit,Bash(git:*),Bash(npm:\_)'"
 
 ✅ Tool Orchestration System
 
@@ -453,18 +449,16 @@ Looking at the CI auto-fix example:
 
 1. Deterministic Steps (standard GitHub Actions):
 
-
-    - Checkout code
-    - Get failure logs
-    - Create branches
-    - Setup git identity
+   - Checkout code
+   - Get failure logs
+   - Create branches
+   - Setup git identity
 
 2. LLM Steps (Claude Code):
 
-
-    - Analyze error logs
-    - Generate fixes
-    - Write code changes
+   - Analyze error logs
+   - Generate fixes
+   - Write code changes
 
 ⏺ What's Missing for General-Purpose Workflows:
 
@@ -497,7 +491,7 @@ Option 1: Enhance Current Architecture
 # Theoretical enhanced config
 
 workflow:
-triggers: - github_event: pull_request - cron: "0 9 \* _ 1" # Monday mornings - file_change: "src/\*\*/_.ts"
+triggers: - github*event: pull_request - cron: "0 9 \* * 1" # Monday mornings - file*change: "src/\*\*/*.ts"
 
     steps:
       - name: analyze
@@ -708,10 +702,9 @@ Claude Code Action IS that open framework - we should extend it rather than swit
 
 1. Extract & Generalize base-action/
 
-
-    - Remove GitHub-specific dependencies (easiest part)
-    - Add multi-step orchestration (the missing piece)
-    - Keep MCP architecture (our competitive advantage)
+   - Remove GitHub-specific dependencies (easiest part)
+   - Add multi-step orchestration (the missing piece)
+   - Keep MCP architecture (our competitive advantage)
 
 2. Add Missing Orchestration Features:
 
@@ -826,13 +819,12 @@ claude_args: "--allowedTools 'Bash(trivy:\*),Read,Write,Edit,Grep'"
    prompt: |
    Analyze this codebase for:
 
+   - Code smells and anti-patterns
+   - Missing error handling
+   - Performance bottlenecks
+   - Documentation gaps
 
-    - Code smells and anti-patterns
-    - Missing error handling
-    - Performance bottlenecks
-    - Documentation gaps
-
-    Create improvement recommendations and implement 2-3 quick wins.
+   Create improvement recommendations and implement 2-3 quick wins.
 
 claude_args: "--allowedTools 'Read,Grep,Edit,MultiEdit'"
 
@@ -842,7 +834,7 @@ claude_args: "--allowedTools 'Read,Grep,Edit,MultiEdit'"
    Research each vulnerability and update strategy.
    Update package.json with safe version bumps.
    Test that changes don't break anything.
-   claude_args: "--allowedTools 'Bash(npm:_),Read,Edit,Bash(git:_)'"
+   claude*args: "--allowedTools 'Bash(npm:*),Read,Edit,Bash(git:\_)'"
 
 ⏺ Minimal Changes Needed for Immediate Use:
 
@@ -1174,7 +1166,7 @@ export INPUT_PROMPT="Run a comprehensive security scan:
 3. Analyze results and prioritize fixes
 4. Create actionable recommendations"
 
-export INPUT_CLAUDE_ARGS="--allowedTools 'Bash(trivy:_),Bash(npm:_),Read,Write,Grep'"
+export INPUT*CLAUDE_ARGS="--allowedTools 'Bash(trivy:*),Bash(npm:\_),Read,Write,Grep'"
 
 Usage:
 

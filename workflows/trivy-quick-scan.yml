@@ -39,7 +39,7 @@ steps:
         format: "log"
     commands:
       # Check if Trivy is already installed
-      - "if ! command -v trivy &> /dev/null; then echo 'Installing Trivy...' | tee \"${WF_OUTPUT_TRIVY_INSTALL_LOG}\"; curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /tmp/trivy 2>&1 | tee -a \"${WF_OUTPUT_TRIVY_INSTALL_LOG}\"; export PATH=$PATH:/tmp/trivy; else echo 'Trivy already installed' | tee \"${WF_OUTPUT_TRIVY_INSTALL_LOG}\"; fi"
+      - 'if ! command -v trivy &> /dev/null; then echo ''Installing Trivy...'' | tee "${WF_OUTPUT_TRIVY_INSTALL_LOG}"; curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /tmp/trivy 2>&1 | tee -a "${WF_OUTPUT_TRIVY_INSTALL_LOG}"; export PATH=$PATH:/tmp/trivy; else echo ''Trivy already installed'' | tee "${WF_OUTPUT_TRIVY_INSTALL_LOG}"; fi'
 
       # Verify installation
       - "trivy version || /tmp/trivy/trivy version"

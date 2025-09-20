@@ -16,14 +16,14 @@ import {
   FileQuery,
   FileOperationResult,
   BulkFileOperationResult,
-  FileManagementError
-} from './types';
+  FileManagementError,
+} from "./types";
 
-import { PathResolver } from './core/PathResolver';
-import { CategoryManager } from './core/CategoryManager';
-import { ValidationEngine } from './core/ValidationEngine';
-import fs from 'fs/promises';
-import path from 'path';
+import { PathResolver } from "./core/PathResolver";
+import { CategoryManager } from "./core/CategoryManager";
+import { ValidationEngine } from "./core/ValidationEngine";
+import fs from "fs/promises";
+import path from "path";
 
 export class YAMLFileManager implements IFileManager {
   private pathResolver: PathResolver;
@@ -33,36 +33,37 @@ export class YAMLFileManager implements IFileManager {
 
   constructor(config: FileManagementConfig) {
     this.config = {
-      strategy: 'structured',
-      basePath: '${OUTPUT_DIR}',
-      ...config
+      strategy: "structured",
+      basePath: "${OUTPUT_DIR}",
+      ...config,
     };
 
     // Initialize core components
     this.pathResolver = new PathResolver({
       templates: this.config.pathTemplates || {
-        structured: '${basePath}/${category}/${workflowName}/${timestamp}',
-        flat: '${basePath}',
-        timestamped: '${basePath}/${timestamp}'
+        structured: "${basePath}/${category}/${workflowName}/${timestamp}",
+        flat: "${basePath}",
+        timestamped: "${basePath}/${timestamp}",
       },
       strategy: this.config.strategy,
       basePath: this.config.basePath,
-      categories: this.config.categories || {}
+      categories: this.config.categories || {},
     });
 
     const categories = this.config.categories || {};
-    const defaultCategory = Object.keys(categories).length > 0 ? Object.keys(categories)[0] : 'data';
+    const defaultCategory =
+      Object.keys(categories).length > 0 ? Object.keys(categories)[0] : "data";
 
     this.categoryManager = new CategoryManager({
       categories,
-      defaultCategory
+      defaultCategory,
     });
 
     this.validationEngine = new ValidationEngine({
       enableFormatChecks: true,
       enableSizeChecks: true,
       enableSchemaValidation: true,
-      customValidators: {}
+      customValidators: {},
     });
   }
 
@@ -87,14 +88,17 @@ export class YAMLFileManager implements IFileManager {
   /**
    * Generate environment variables for a workflow step
    */
-  generateFileVars(step: WorkflowStep, context: ExecutionContext): Record<string, string> {
+  generateFileVars(
+    step: WorkflowStep,
+    context: ExecutionContext,
+  ): Record<string, string> {
     const vars: Record<string, string> = {};
 
     // Generate output file variables
     if (step.fileOutputs) {
       for (const output of step.fileOutputs) {
         const filePath = this.resolvePath(output, context);
-        const varName = this.generateVariableName('OUTPUT', output.name);
+        const varName = this.generateVariableName("OUTPUT", output.name);
         vars[varName] = filePath;
       }
     }
@@ -111,26 +115,39 @@ export class YAMLFileManager implements IFileManager {
     const categories = this.categoryManager.getAllCategories();
     for (const [categoryName, categoryConfig] of Object.entries(categories)) {
       // Defensive check for undefined or null category names
-      if (!categoryName || typeof categoryName !== 'string') {
-        console.warn(`Warning: Found invalid category name: ${categoryName}, skipping`);
+      if (!categoryName || typeof categoryName !== "string") {
+        console.warn(
+          `Warning: Found invalid category name: ${categoryName}, skipping`,
+        );
         continue;
       }
 
       // Defensive check for undefined or null category config
-      if (!categoryConfig || typeof categoryConfig !== 'object' || !categoryConfig.path) {
-        console.warn(`Warning: Found invalid category config for '${categoryName}', skipping`);
+      if (
+        !categoryConfig ||
+        typeof categoryConfig !== "object" ||
+        !categoryConfig.path
+      ) {
+        console.warn(
+          `Warning: Found invalid category config for '${categoryName}', skipping`,
+        );
         continue;
       }
 
       try {
         const categoryPath = this.pathResolver.resolveTemplate(
           `${this.config.basePath}/${categoryConfig.path}`,
-          this.pathResolver['prepareTemplateVariables']({ category: categoryName } as FileOutput, context)
+          this.pathResolver["prepareTemplateVariables"](
+            { category: categoryName } as FileOutput,
+            context,
+          ),
         );
         const varName = `WF_CATEGORY_${categoryName.toUpperCase()}`;
         vars[varName] = categoryPath;
       } catch (error) {
-        console.warn(`Warning: Failed to process category '${categoryName}': ${error.message}`);
+        console.warn(
+          `Warning: Failed to process category '${categoryName}': ${error.message}`,
+        );
         continue;
       }
     }
@@ -163,7 +180,10 @@ export class YAMLFileManager implements IFileManager {
   /**
    * Validate file output
    */
-  async validateOutput(output: FileOutput, filePath?: string): Promise<ValidationResult> {
+  async validateOutput(
+    output: FileOutput,
+    filePath?: string,
+  ): Promise<ValidationResult> {
     // Validate against category constraints
     const categoryValidation = this.categoryManager.validateFileOutput(output);
     if (!categoryValidation.valid) {
@@ -181,7 +201,10 @@ export class YAMLFileManager implements IFileManager {
   /**
    * Validate file input
    */
-  async validateInput(input: FileInput, filePath: string): Promise<ValidationResult> {
+  async validateInput(
+    input: FileInput,
+    filePath: string,
+  ): Promise<ValidationResult> {
     try {
       // Check if file exists and is readable
       await fs.access(filePath, fs.constants.R_OK);
@@ -190,17 +213,19 @@ export class YAMLFileManager implements IFileManager {
       return {
         valid: true,
         errors: [],
-        warnings: []
+        warnings: [],
       };
     } catch (error) {
       return {
         valid: false,
-        errors: [{
-          code: 'INPUT_FILE_NOT_ACCESSIBLE',
-          message: `Input file not accessible: ${filePath}`,
-          field: 'path'
-        }],
-        warnings: []
+        errors: [
+          {
+            code: "INPUT_FILE_NOT_ACCESSIBLE",
+            message: `Input file not accessible: ${filePath}`,
+            field: "path",
+          },
+        ],
+        warnings: [],
       };
     }
   }
@@ -213,13 +238,13 @@ export class YAMLFileManager implements IFileManager {
     // For now, we'll write to a manifest file
     const manifestPath = path.join(
       path.dirname(metadata.path),
-      '.workflow-manifest.json'
+      ".workflow-manifest.json",
     );
 
     try {
       let manifest: any = {};
       try {
-        const content = await fs.readFile(manifestPath, 'utf8');
+        const content = await fs.readFile(manifestPath, "utf8");
         manifest = JSON.parse(content);
       } catch {
         // Manifest doesn't exist yet
@@ -230,7 +255,9 @@ export class YAMLFileManager implements IFileManager {
       }
 
       // Update or add file metadata
-      const existingIndex = manifest.files.findIndex((f: any) => f.path === metadata.path);
+      const existingIndex = manifest.files.findIndex(
+        (f: any) => f.path === metadata.path,
+      );
       if (existingIndex >= 0) {
         manifest.files[existingIndex] = metadata;
       } else {
@@ -241,8 +268,8 @@ export class YAMLFileManager implements IFileManager {
     } catch (error) {
       throw new FileManagementError(
         `Failed to record file metadata: ${error.message}`,
-        'METADATA_RECORD_FAILED',
-        { metadata, error }
+        "METADATA_RECORD_FAILED",
+        { metadata, error },
       );
     }
   }
@@ -254,13 +281,15 @@ export class YAMLFileManager implements IFileManager {
     try {
       const manifestPath = path.join(
         path.dirname(filePath),
-        '.workflow-manifest.json'
+        ".workflow-manifest.json",
       );
 
-      const content = await fs.readFile(manifestPath, 'utf8');
+      const content = await fs.readFile(manifestPath, "utf8");
       const manifest = JSON.parse(content);
 
-      return manifest.files?.find((f: FileMetadata) => f.path === filePath) || null;
+      return (
+        manifest.files?.find((f: FileMetadata) => f.path === filePath) || null
+      );
     } catch {
       return null;
     }
@@ -272,10 +301,10 @@ export class YAMLFileManager implements IFileManager {
   async generateManifest(context: ExecutionContext): Promise<WorkflowManifest> {
     const manifest: WorkflowManifest = {
       workflowName: context.workflowName,
-      version: '1.0', // Would come from workflow definition
+      version: "1.0", // Would come from workflow definition
       executionId: context.executionId,
       startTime: new Date().toISOString(),
-      status: 'running',
+      status: "running",
       steps: [],
       files: [],
       summary: {
@@ -285,8 +314,8 @@ export class YAMLFileManager implements IFileManager {
         totalFiles: 0,
         totalSize: 0,
         categories: {},
-        duration: 0
-      }
+        duration: 0,
+      },
     };
 
     return manifest;
@@ -306,7 +335,10 @@ export class YAMLFileManager implements IFileManager {
       try {
         await this.applyCleanupPolicy(policy, context);
       } catch (error) {
-        console.warn(`Cleanup policy failed for category ${policy.category}:`, error.message);
+        console.warn(
+          `Cleanup policy failed for category ${policy.category}:`,
+          error.message,
+        );
       }
     }
   }
@@ -335,7 +367,10 @@ export class YAMLFileManager implements IFileManager {
   /**
    * Get latest files for a workflow
    */
-  async getLatestFiles(workflowName: string, category?: string): Promise<FileMetadata[]> {
+  async getLatestFiles(
+    workflowName: string,
+    category?: string,
+  ): Promise<FileMetadata[]> {
     // Placeholder implementation
     // Full implementation would query metadata store for latest execution
     return [];
@@ -346,14 +381,14 @@ export class YAMLFileManager implements IFileManager {
    */
   async processStepOutputs(
     step: WorkflowStep,
-    context: ExecutionContext
+    context: ExecutionContext,
   ): Promise<BulkFileOperationResult> {
     const results: FileOperationResult[] = [];
 
     if (!step.fileOutputs) {
       return {
         results: [],
-        summary: { total: 0, succeeded: 0, failed: 0, warnings: 0 }
+        summary: { total: 0, succeeded: 0, failed: 0, warnings: 0 },
       };
     }
 
@@ -363,37 +398,40 @@ export class YAMLFileManager implements IFileManager {
         const validation = await this.validateOutput(output, filePath);
 
         if (validation.valid) {
-          const metadata = await this.validationEngine.generateMetadata(filePath, output);
+          const metadata = await this.validationEngine.generateMetadata(
+            filePath,
+            output,
+          );
           await this.recordFileMetadata(metadata);
 
           results.push({
             success: true,
             filePath,
             metadata,
-            warnings: validation.warnings.map(w => w.message)
+            warnings: validation.warnings.map((w) => w.message),
           });
         } else {
           results.push({
             success: false,
             filePath,
-            errors: validation.errors.map(e => e.message),
-            warnings: validation.warnings.map(w => w.message)
+            errors: validation.errors.map((e) => e.message),
+            warnings: validation.warnings.map((w) => w.message),
           });
         }
       } catch (error) {
         results.push({
           success: false,
           filePath: output.name,
-          errors: [error.message]
+          errors: [error.message],
         });
       }
     }
 
     const summary = {
       total: results.length,
-      succeeded: results.filter(r => r.success).length,
-      failed: results.filter(r => !r.success).length,
-      warnings: results.reduce((acc, r) => acc + (r.warnings?.length || 0), 0)
+      succeeded: results.filter((r) => r.success).length,
+      failed: results.filter((r) => !r.success).length,
+      warnings: results.reduce((acc, r) => acc + (r.warnings?.length || 0), 0),
     };
 
     return { results, summary };
@@ -404,7 +442,7 @@ export class YAMLFileManager implements IFileManager {
    */
   async validateStepInputs(
     step: WorkflowStep,
-    context: ExecutionContext
+    context: ExecutionContext,
   ): Promise<ValidationResult> {
     const errors: any[] = [];
     const warnings: any[] = [];
@@ -429,7 +467,7 @@ export class YAMLFileManager implements IFileManager {
     return {
       valid: errors.length === 0,
       errors,
-      warnings
+      warnings,
     };
   }
 
@@ -438,60 +476,74 @@ export class YAMLFileManager implements IFileManager {
   private validateOutputBasic(output: FileOutput): void {
     if (!output.name || !output.category) {
       throw new FileManagementError(
-        'File output must have name and category',
-        'INVALID_OUTPUT_SPEC',
-        { output }
+        "File output must have name and category",
+        "INVALID_OUTPUT_SPEC",
+        { output },
       );
     }
 
     if (!this.categoryManager.hasCategory(output.category)) {
       throw new FileManagementError(
         `Unknown category: ${output.category}`,
-        'UNKNOWN_CATEGORY',
-        { output }
+        "UNKNOWN_CATEGORY",
+        { output },
       );
     }
   }
 
   private generateVariableName(prefix: string, fileName: string): string {
-    if (!fileName || typeof fileName !== 'string') {
-      throw new Error(`File name is undefined or not a string when generating variable name with prefix: ${prefix}. Got: ${typeof fileName} - ${fileName}`);
+    if (!fileName || typeof fileName !== "string") {
+      throw new Error(
+        `File name is undefined or not a string when generating variable name with prefix: ${prefix}. Got: ${typeof fileName} - ${fileName}`,
+      );
     }
 
     // Ensure prefix is also valid
-    if (!prefix || typeof prefix !== 'string') {
-      throw new Error(`Prefix is undefined or not a string when generating variable name. Got: ${typeof prefix} - ${prefix}`);
+    if (!prefix || typeof prefix !== "string") {
+      throw new Error(
+        `Prefix is undefined or not a string when generating variable name. Got: ${typeof prefix} - ${prefix}`,
+      );
     }
 
     const sanitizedFileName = fileName
-      .replace(/[^a-zA-Z0-9]/g, '_')
-      .replace(/_+/g, '_')
-      .replace(/^_|_$/g, '');
+      .replace(/[^a-zA-Z0-9]/g, "_")
+      .replace(/_+/g, "_")
+      .replace(/^_|_$/g, "");
 
     if (!sanitizedFileName) {
-      throw new Error(`Sanitized file name is empty after processing: '${fileName}' with prefix: ${prefix}`);
+      throw new Error(
+        `Sanitized file name is empty after processing: '${fileName}' with prefix: ${prefix}`,
+      );
     }
 
     return `WF_${prefix}_${sanitizedFileName.toUpperCase()}`;
   }
 
-  private getStepOutputDirectory(stepName: string, context: ExecutionContext): string {
+  private getStepOutputDirectory(
+    stepName: string,
+    context: ExecutionContext,
+  ): string {
     // This would typically query the manifest or execution history
     // For now, return a computed path using the first available category
     const categories = Object.keys(this.config.categories || {});
-    const defaultCategory = categories.length > 0 ? categories[0] : 'data';
+    const defaultCategory = categories.length > 0 ? categories[0] : "data";
 
     const dummyOutput: FileOutput = {
-      name: 'dummy',
+      name: "dummy",
       category: defaultCategory,
-      required: false
+      required: false,
     };
 
     const stepContext = { ...context, stepName };
-    return path.dirname(this.pathResolver.resolvePath(dummyOutput, stepContext));
+    return path.dirname(
+      this.pathResolver.resolvePath(dummyOutput, stepContext),
+    );
   }
 
-  private async applyCleanupPolicy(policy: any, context: ExecutionContext): Promise<void> {
+  private async applyCleanupPolicy(
+    policy: any,
+    context: ExecutionContext,
+  ): Promise<void> {
     // Implementation would find and clean up files based on policy
     // This is a placeholder for the actual cleanup logic
   }

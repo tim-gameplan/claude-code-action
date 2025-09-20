@@ -9,7 +9,6 @@ import { readFile, writeFile } from "fs/promises";
 import { existsSync } from "fs";
 import { exec } from "child_process";
 import { promisify } from "util";
-import * as yaml from "js-yaml";
 import { runClaude } from "./standalone-run-claude.js";
 import { preparePrompt } from "./prepare-prompt.js";
 import { setupClaudeCodeSettings } from "./standalone-setup-claude-code-settings.js";
@@ -19,28 +18,18 @@ import {
   WorkflowConfigValidator,
   ValidationError,
 } from "./utils/path-validation.js";
-import {
-  WorkflowLogger,
-  LogLevel,
-  LogComponent,
-  OutputFormat,
-  parseLogLevel,
-  parseLogComponents,
-  parseOutputFormat,
-  initializeLogger,
-} from "./utils/logger.js";
+import { WorkflowLogger, LogComponent } from "./utils/logger.js";
 
 // Import the new file management system
 import { YAMLFileManager } from "./file-management/YAMLFileManager";
-import {
+import type {
   FileManagementConfig,
   EnhancedWorkflow,
   WorkflowStep as EnhancedWorkflowStep,
   ExecutionContext,
   FileOutput,
   FileInput,
-  ValidationResult,
-  WorkflowManifest
+  WorkflowManifest,
 } from "./file-management/types";
 
 const execAsync = promisify(exec);
@@ -65,40 +54,12 @@ interface WorkflowConfig extends EnhancedWorkflow {
 }
 
 // Legacy interfaces for backward compatibility
-interface LegacyProjectConfig {
-  name: string;
-  target_dir: string;
-  output_dir: string;
-  workflow?: string;
-  config?: {
-    timeout?: number;
-    custom_params?: Record<string, string>;
-  };
-}
-
 interface WorkflowItem {
   name: string;
   workflow: string;
   output_subdir: string;
   timeout?: number;
   custom_params?: Record<string, string>;
-}
-
-interface CleanBatchConfig {
-  name: string;
-  description?: string;
-  target: {
-    name: string;
-    source_dir: string;
-    output_base: string;
-  };
-  execution: {
-    parallel?: boolean;
-    continue_on_error?: boolean;
-    retry_attempts?: number;
-    timeout?: number;
-  };
-  workflows: WorkflowItem[];
 }
 
 class EnhancedWorkflowRunnerV2 {
@@ -113,7 +74,6 @@ class EnhancedWorkflowRunnerV2 {
   private runLogPath: string;
   private stepOutputs: Map<string, Map<string, string>> = new Map();
   private executionContext: ExecutionContext;
-  private workflowManifest?: WorkflowManifest;
 
   constructor(
     config: WorkflowConfig,
@@ -126,10 +86,13 @@ class EnhancedWorkflowRunnerV2 {
 
     // Validate workflow configuration
     const validator = new WorkflowConfigValidator();
-    const { isValid, errors, warnings } = validator.validateWorkflow(config, workingDir);
+    const { isValid, errors, warnings } = validator.validateWorkflowFile(
+      workingDir,
+      config,
+    );
 
     if (!isValid) {
-      const errorMessage = errors.map(e => e.message).join(", ");
+      const errorMessage = errors.map((e) => e.message).join(", ");
       throw new ValidationError(`Workflow validation failed: ${errorMessage}`);
     }
 
@@ -176,10 +139,11 @@ class EnhancedWorkflowRunnerV2 {
     // Create file manager with enhanced configuration
     const fileConfig: FileManagementConfig = {
       ...this.config.fileManagement,
-      basePath: this.config.fileManagement.basePath?.replace(
-        '${OUTPUT_DIR}',
-        this.outputDir
-      ) || this.outputDir
+      basePath:
+        this.config.fileManagement.basePath?.replace(
+          "${OUTPUT_DIR}",
+          this.outputDir,
+        ) || this.outputDir,
     };
 
     this.fileManager = new YAMLFileManager(fileConfig);
@@ -200,19 +164,23 @@ class EnhancedWorkflowRunnerV2 {
 
   private createExecutionContext(): ExecutionContext {
     const now = new Date();
-    const timestamp = now.toISOString().replace(/[:.]/g, '-').replace(/T/, '_').split('.')[0];
+    const timestamp = now
+      .toISOString()
+      .replace(/[:.]/g, "-")
+      .replace(/T/, "_")
+      .split(".")[0];
 
     return {
       workflowName: this.config.name,
       executionId: this.generateExecutionId(),
       timestamp,
-      date: now.toISOString().split('T')[0],
-      time: now.toTimeString().split(' ')[0].replace(/:/g, '-'),
+      date: now.toISOString().split("T")[0],
+      time: now.toTimeString().split(" ")[0].replace(/:/g, "-"),
       env: this.detectEnvironment(),
       interactive: process.stdout.isTTY || false,
       batch: !!process.env.BATCH_MODE,
       outputDir: this.outputDir,
-      variables: { ...this.customParams }
+      variables: { ...this.customParams },
     };
   }
 
@@ -222,11 +190,11 @@ class EnhancedWorkflowRunnerV2 {
     return `${timestamp}-${random}`;
   }
 
-  private detectEnvironment(): 'development' | 'staging' | 'production' | 'ci' {
-    if (process.env.CI) return 'ci';
-    if (process.env.NODE_ENV === 'production') return 'production';
-    if (process.env.NODE_ENV === 'staging') return 'staging';
-    return 'development';
+  private detectEnvironment(): "development" | "staging" | "production" | "ci" {
+    if (process.env.CI) return "ci";
+    if (process.env.NODE_ENV === "production") return "production";
+    if (process.env.NODE_ENV === "staging") return "staging";
+    return "development";
   }
 
   async run(): Promise<void> {
@@ -259,7 +227,9 @@ class EnhancedWorkflowRunnerV2 {
 
     // Initialize workflow manifest if file management is enabled
     if (this.fileManager) {
-      this.workflowManifest = await this.fileManager.generateManifest(this.executionContext);
+      this.workflowManifest = await this.fileManager.generateManifest(
+        this.executionContext,
+      );
     }
 
     // Set Universal Path Manager environment variables
@@ -338,7 +308,6 @@ class EnhancedWorkflowRunnerV2 {
 
       // Finalize workflow execution
       await this.finalizeWorkflow();
-
     } finally {
       // Restore original working directory
       process.chdir(originalCwd);
@@ -376,7 +345,8 @@ class EnhancedWorkflowRunnerV2 {
         `🧠 Claude step with ${step.tools?.allowed?.length || "all"} tools`,
       );
       if (step.inputs?.length || step.fileInputs?.length) {
-        const inputCount = (step.inputs?.length || 0) + (step.fileInputs?.length || 0);
+        const inputCount =
+          (step.inputs?.length || 0) + (step.fileInputs?.length || 0);
         this.logger.info(
           LogComponent.CLAUDE,
           `📥 Processing ${inputCount} input files`,
@@ -410,15 +380,18 @@ class EnhancedWorkflowRunnerV2 {
       `🔍 Validating ${step.fileInputs.length} file inputs`,
     );
 
-    const validation = await this.fileManager.validateStepInputs(step, this.executionContext);
+    const validation = await this.fileManager.validateStepInputs(
+      step,
+      this.executionContext,
+    );
 
     if (!validation.valid) {
-      const errorMessages = validation.errors.map(e => e.message).join(', ');
+      const errorMessages = validation.errors.map((e) => e.message).join(", ");
       throw new Error(`Step input validation failed: ${errorMessages}`);
     }
 
     if (validation.warnings.length > 0) {
-      validation.warnings.forEach(warning => {
+      validation.warnings.forEach((warning) => {
         this.logger.warn(
           LogComponent.WORKFLOW,
           `Input validation warning: ${warning.message}`,
@@ -436,21 +409,24 @@ class EnhancedWorkflowRunnerV2 {
     );
 
     // Generate file-related environment variables
-    const fileVars = this.fileManager.generateFileVars(step, this.executionContext);
+    const fileVars = this.fileManager.generateFileVars(
+      step,
+      this.executionContext,
+    );
 
     // Set environment variables
     for (const [key, value] of Object.entries(fileVars)) {
       process.env[key] = value;
-      this.logger.debug(
-        LogComponent.WORKFLOW,
-        `📝 ${key}=${value}`,
-      );
+      this.logger.debug(LogComponent.WORKFLOW, `📝 ${key}=${value}`);
     }
 
     // Ensure output directories exist
     if (step.fileOutputs) {
       for (const output of step.fileOutputs) {
-        const outputPath = this.fileManager.resolvePath(output, this.executionContext);
+        const outputPath = this.fileManager.resolvePath(
+          output,
+          this.executionContext,
+        );
         await this.fileManager.ensurePath(outputPath);
       }
     }
@@ -464,7 +440,10 @@ class EnhancedWorkflowRunnerV2 {
       `📤 Processing ${step.fileOutputs.length} file outputs`,
     );
 
-    const result = await this.fileManager.processStepOutputs(step, this.executionContext);
+    const result = await this.fileManager.processStepOutputs(
+      step,
+      this.executionContext,
+    );
 
     // Log results
     this.logger.info(
@@ -584,7 +563,10 @@ class EnhancedWorkflowRunnerV2 {
       );
 
       for (const input of step.fileInputs) {
-        const inputPath = this.fileManager.resolveInputPath(input, this.executionContext);
+        const inputPath = this.fileManager.resolveInputPath(
+          input,
+          this.executionContext,
+        );
         if (existsSync(inputPath)) {
           const inputContent = await readFile(inputPath, "utf-8");
           const fileSize = Buffer.byteLength(inputContent, "utf8");
@@ -661,7 +643,10 @@ class EnhancedWorkflowRunnerV2 {
     );
   }
 
-  private async executeShellStep(step: WorkflowStep, timeout: number): Promise<void> {
+  private async executeShellStep(
+    step: WorkflowStep,
+    timeout: number,
+  ): Promise<void> {
     if (!step.commands || step.commands.length === 0) {
       this.logger.warn(LogComponent.SHELL, "No commands to execute");
       return;
@@ -689,7 +674,10 @@ class EnhancedWorkflowRunnerV2 {
           this.logger.debug(LogComponent.SHELL, `📤 Output: ${stdout.trim()}`);
         }
         if (stderr) {
-          this.logger.warn(LogComponent.SHELL, `⚠️  Error output: ${stderr.trim()}`);
+          this.logger.warn(
+            LogComponent.SHELL,
+            `⚠️  Error output: ${stderr.trim()}`,
+          );
         }
 
         this.logger.debug(
@@ -701,7 +689,6 @@ class EnhancedWorkflowRunnerV2 {
         await this.logToRunLog(
           `Command ${i + 1}/${step.commands.length} completed in ${duration.toFixed(1)}s`,
         );
-
       } catch (error: any) {
         const duration = (Date.now() - startTime) / 1000;
         this.logger.error(
@@ -782,5 +769,5 @@ export {
   WorkflowStep,
   ExecutionContext,
   FileOutput,
-  FileInput
+  FileInput,
 };

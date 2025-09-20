@@ -9,30 +9,35 @@ This document provides a comprehensive test plan for validating our Enhanced Wor
 Based on complexity, business impact, and usage patterns, we've identified these workflows for comprehensive testing:
 
 ### 1. **Trivy Quick Security Scan** (`trivy-quick-scan.yml`)
+
 - **Complexity**: Medium
 - **Business Impact**: High (Security)
 - **Usage**: Frequent
 - **Test Priority**: 🔴 Critical
 
 ### 2. **Release Readiness Intelligence** (`release-readiness-intelligence.yml`)
+
 - **Complexity**: High
 - **Business Impact**: Critical (Deployment Safety)
 - **Usage**: Pre-deployment
 - **Test Priority**: 🔴 Critical
 
 ### 3. **Code Quality Analysis** (`code-quality.yml`)
+
 - **Complexity**: Medium
 - **Business Impact**: High (Maintainability)
 - **Usage**: Regular
 - **Test Priority**: 🟡 High
 
 ### 4. **Multi-Scanner Security Audit** (`multi-scanner-security-audit.yml`)
+
 - **Complexity**: High
 - **Business Impact**: High (Comprehensive Security)
 - **Usage**: Periodic
 - **Test Priority**: 🟡 High
 
 ### 5. **Technical Debt Intelligence Enhanced** (`technical-debt-intelligence-enhanced.yml`)
+
 - **Complexity**: High
 - **Business Impact**: Medium (Long-term Health)
 - **Usage**: Monthly
@@ -43,25 +48,29 @@ Based on complexity, business impact, and usage patterns, we've identified these
 ### Trivy Quick Security Scan
 
 #### Input Dependencies
+
 - **Target Directory**: Current working directory (source code)
 - **External Dependencies**:
   - Trivy binary (auto-installed if missing)
   - Internet connection for CVE database updates
 
 #### Output Files Created
-| File | Location | Format | Purpose |
-|------|----------|---------|---------|
-| `trivy-critical.json` | `$WORKFLOW_OUTPUT_DIR/` | JSON | Critical/High vulnerabilities |
-| `trivy-secrets.json` | `$WORKFLOW_OUTPUT_DIR/` | JSON | Secret scan results |
-| `trivy-summary.txt` | `$WORKFLOW_OUTPUT_DIR/` | Text | Human-readable summary |
-| `trivy-stats.txt` | `$WORKFLOW_OUTPUT_DIR/` | Text | Scan statistics |
-| `trivy-critical-analysis.md` | `$WORKFLOW_OUTPUT_DIR/` | Markdown | AI analysis report |
+
+| File                         | Location                | Format   | Purpose                       |
+| ---------------------------- | ----------------------- | -------- | ----------------------------- |
+| `trivy-critical.json`        | `$WORKFLOW_OUTPUT_DIR/` | JSON     | Critical/High vulnerabilities |
+| `trivy-secrets.json`         | `$WORKFLOW_OUTPUT_DIR/` | JSON     | Secret scan results           |
+| `trivy-summary.txt`          | `$WORKFLOW_OUTPUT_DIR/` | Text     | Human-readable summary        |
+| `trivy-stats.txt`            | `$WORKFLOW_OUTPUT_DIR/` | Text     | Scan statistics               |
+| `trivy-critical-analysis.md` | `$WORKFLOW_OUTPUT_DIR/` | Markdown | AI analysis report            |
 
 #### File Processing Chain
+
 1. **Shell Step**: `trivy_quick_scan` → Creates JSON/text files
 2. **Claude Step**: `analyze_critical_findings` → Reads JSON files → Creates analysis report
 
 #### Expected File Sizes
+
 - `trivy-critical.json`: 1KB - 500KB (depends on vulnerabilities found)
 - `trivy-secrets.json`: 1KB - 100KB (depends on secrets found)
 - `trivy-summary.txt`: 1KB - 50KB (human-readable format)
@@ -70,20 +79,23 @@ Based on complexity, business impact, and usage patterns, we've identified these
 ### Release Readiness Intelligence
 
 #### Input Dependencies
+
 - **Git Repository**: `.git/` directory with commit history
 - **CI/CD Files**: `.github/workflows/`, `package.json`, etc.
 - **Project Structure**: Source code for analysis
 
 #### Output Files Created
-| File | Location | Format | Purpose |
-|------|----------|---------|---------|
-| `git-analysis.json` | `$WORKFLOW_OUTPUT_DIR/` | JSON | Git history analysis |
-| `ci-metrics.json` | `$WORKFLOW_OUTPUT_DIR/ci_analysis/` | JSON | CI/CD pipeline metrics |
-| `deployment-readiness-assessment.md` | `$WORKFLOW_OUTPUT_DIR/` | Markdown | Comprehensive risk assessment |
-| `deployment-decision-summary.md` | `$WORKFLOW_OUTPUT_DIR/` | Markdown | Final deployment decision |
-| `release-readiness-dashboard.html` | `$WORKFLOW_OUTPUT_DIR/` | HTML | Interactive dashboard |
+
+| File                                 | Location                            | Format   | Purpose                       |
+| ------------------------------------ | ----------------------------------- | -------- | ----------------------------- |
+| `git-analysis.json`                  | `$WORKFLOW_OUTPUT_DIR/`             | JSON     | Git history analysis          |
+| `ci-metrics.json`                    | `$WORKFLOW_OUTPUT_DIR/ci_analysis/` | JSON     | CI/CD pipeline metrics        |
+| `deployment-readiness-assessment.md` | `$WORKFLOW_OUTPUT_DIR/`             | Markdown | Comprehensive risk assessment |
+| `deployment-decision-summary.md`     | `$WORKFLOW_OUTPUT_DIR/`             | Markdown | Final deployment decision     |
+| `release-readiness-dashboard.html`   | `$WORKFLOW_OUTPUT_DIR/`             | HTML     | Interactive dashboard         |
 
 #### File Processing Chain
+
 1. **Shell Step**: `analyze_git_history` → Creates `git-analysis.json`
 2. **Shell Step**: `analyze_ci_cd_metrics` → Creates `ci-metrics.json`
 3. **Claude Step**: `calculate_readiness_score` → Reads both JSON files → Creates assessment report
@@ -91,6 +103,7 @@ Based on complexity, business impact, and usage patterns, we've identified these
 5. **Shell Step**: `generate_html_dashboard` → Converts reports to HTML dashboard
 
 #### Expected File Sizes
+
 - `git-analysis.json`: 5KB - 100KB (depends on repo history)
 - `ci-metrics.json`: 1KB - 10KB (CI/CD configuration)
 - `deployment-readiness-assessment.md`: 10KB - 100KB (comprehensive analysis)
@@ -100,25 +113,29 @@ Based on complexity, business impact, and usage patterns, we've identified these
 ### Code Quality Analysis
 
 #### Input Dependencies
+
 - **Source Code**: All project files for analysis
 - **Test Files**: Test directories and configuration
 - **Project Configuration**: `package.json`, build files, etc.
 
 #### Output Files Created
-| File | Location | Format | Purpose |
-|------|----------|---------|---------|
-| `architecture-analysis.md` | `reports/` | Markdown | Architecture review |
-| `test-coverage-analysis.md` | `reports/` | Markdown | Test coverage assessment |
-| `performance-analysis.md` | `reports/` | Markdown | Performance optimization review |
-| `code-quality-report.md` | `reports/` | Markdown | Executive summary report |
+
+| File                        | Location   | Format   | Purpose                         |
+| --------------------------- | ---------- | -------- | ------------------------------- |
+| `architecture-analysis.md`  | `reports/` | Markdown | Architecture review             |
+| `test-coverage-analysis.md` | `reports/` | Markdown | Test coverage assessment        |
+| `performance-analysis.md`   | `reports/` | Markdown | Performance optimization review |
+| `code-quality-report.md`    | `reports/` | Markdown | Executive summary report        |
 
 #### File Processing Chain
+
 1. **Claude Step**: `architecture_analysis` → Creates architecture report
 2. **Claude Step**: `test_coverage_analysis` → Creates test coverage report
 3. **Claude Step**: `performance_review` → Creates performance report
 4. **Claude Step**: `quality_summary` → Reads all 3 reports → Creates comprehensive summary
 
 #### Expected File Sizes
+
 - `architecture-analysis.md`: 10KB - 100KB (detailed technical analysis)
 - `test-coverage-analysis.md`: 5KB - 50KB (test assessment)
 - `performance-analysis.md`: 5KB - 50KB (performance review)
@@ -127,7 +144,9 @@ Based on complexity, business impact, and usage patterns, we've identified these
 ## Test Methodology
 
 ### Phase 1: Pre-Test Setup
+
 1. **Environment Preparation**
+
    - Create clean test directory structure
    - Set up test repositories with known characteristics
    - Configure logging for detailed tracking
@@ -138,7 +157,9 @@ Based on complexity, business impact, and usage patterns, we've identified these
    - Set up file size and content validation rules
 
 ### Phase 2: Test Execution
+
 1. **Workflow Execution**
+
    - Run each workflow with verbose logging
    - Capture all file operations and timings
    - Monitor resource usage and errors
@@ -149,12 +170,15 @@ Based on complexity, business impact, and usage patterns, we've identified these
    - Monitor workflow progress and step completion
 
 ### Phase 3: Validation & Analysis
+
 1. **File Verification**
+
    - Confirm all expected files were created
    - Validate file sizes within expected ranges
    - Check file formats and content structure
 
 2. **Content Quality Assessment**
+
    - Verify file content meets specifications
    - Check for proper data flow between steps
    - Validate AI-generated content quality
@@ -167,9 +191,11 @@ Based on complexity, business impact, and usage patterns, we've identified these
 ## Test Cases
 
 ### Test Case 1: Trivy Quick Scan - Clean Repository
+
 **Objective**: Validate workflow on repository with minimal security issues
 
 **Setup**:
+
 ```bash
 # Create test repository
 mkdir test-clean-repo
@@ -180,21 +206,25 @@ git add . && git commit -m "Initial commit"
 ```
 
 **Expected Results**:
+
 - `trivy-critical.json`: Small file (< 5KB) with minimal findings
 - `trivy-secrets.json`: Small file (< 2KB) with no secrets
 - `trivy-summary.txt`: Clean summary report
 - `trivy-critical-analysis.md`: Analysis indicating low risk
 
 **Validation**:
+
 - [ ] All 5 output files created
 - [ ] File sizes within expected ranges
 - [ ] JSON files contain valid JSON structure
 - [ ] Analysis correctly identifies low risk level
 
 ### Test Case 2: Trivy Quick Scan - Vulnerable Repository
+
 **Objective**: Validate workflow on repository with known vulnerabilities
 
 **Setup**:
+
 ```bash
 # Create test repository with vulnerabilities
 mkdir test-vuln-repo
@@ -207,21 +237,25 @@ git add . && git commit -m "Add vulnerable dependencies"
 ```
 
 **Expected Results**:
+
 - `trivy-critical.json`: Larger file (10KB+) with vulnerability findings
 - `trivy-secrets.json`: Small file with no secrets
 - `trivy-summary.txt`: Summary showing vulnerabilities
 - `trivy-critical-analysis.md`: Analysis identifying critical issues
 
 **Validation**:
+
 - [ ] All output files created successfully
 - [ ] Critical vulnerabilities detected in JSON
 - [ ] Analysis provides actionable recommendations
 - [ ] Risk level correctly assessed as high
 
 ### Test Case 3: Release Readiness - Feature Branch
+
 **Objective**: Test deployment readiness analysis on feature branch
 
 **Setup**:
+
 ```bash
 # Create test repository with feature branch
 mkdir test-feature-repo
@@ -239,20 +273,24 @@ git add . && git commit -m "feat: add new API with extensive functionality"
 ```
 
 **Expected Results**:
+
 - `git-analysis.json`: Comprehensive git history data
 - `ci-metrics.json`: CI/CD configuration analysis
 - Risk score should be lower due to large changes and new feature
 
 **Validation**:
+
 - [ ] Git analysis captures commit patterns correctly
 - [ ] Change risk assessment identifies large modification
 - [ ] Deployment recommendation reflects appropriate caution
 - [ ] HTML dashboard renders correctly
 
 ### Test Case 4: Code Quality - Well-Structured Project
+
 **Objective**: Validate code quality analysis on well-organized codebase
 
 **Setup**:
+
 ```bash
 # Create well-structured test project
 mkdir test-quality-repo
@@ -267,12 +305,14 @@ git add . && git commit -m "Create well-structured project"
 ```
 
 **Expected Results**:
+
 - High architecture quality score
 - Good test coverage assessment
 - Positive performance outlook
 - Overall quality score 7+
 
 **Validation**:
+
 - [ ] Architecture analysis identifies good patterns
 - [ ] Test coverage analysis recognizes test structure
 - [ ] Quality score reflects project organization
@@ -281,6 +321,7 @@ git add . && git commit -m "Create well-structured project"
 ## File Tracking Implementation
 
 ### Automated File Monitoring
+
 ```bash
 # Create file tracking script
 #!/bin/bash
@@ -305,10 +346,11 @@ comm -13 "$TEST_OUTPUT_DIR/files-before.txt" "$TEST_OUTPUT_DIR/files-after.txt" 
 ```
 
 ### Validation Scripts
+
 ```javascript
 // File validation utility
-const fs = require('fs');
-const path = require('path');
+const fs = require("fs");
+const path = require("path");
 
 function validateWorkflowOutput(outputDir, expectedFiles) {
   const results = {
@@ -316,11 +358,11 @@ function validateWorkflowOutput(outputDir, expectedFiles) {
     missing: [],
     unexpected: [],
     sizeIssues: [],
-    formatIssues: []
+    formatIssues: [],
   };
 
   // Check for expected files
-  expectedFiles.forEach(file => {
+  expectedFiles.forEach((file) => {
     const filePath = path.join(outputDir, file.path);
     if (!fs.existsSync(filePath)) {
       results.missing.push(file.path);
@@ -329,20 +371,28 @@ function validateWorkflowOutput(outputDir, expectedFiles) {
       // Validate file size
       const stats = fs.statSync(filePath);
       if (file.minSize && stats.size < file.minSize) {
-        results.sizeIssues.push({file: file.path, actual: stats.size, expected: `>=${file.minSize}`});
+        results.sizeIssues.push({
+          file: file.path,
+          actual: stats.size,
+          expected: `>=${file.minSize}`,
+        });
         results.success = false;
       }
       if (file.maxSize && stats.size > file.maxSize) {
-        results.sizeIssues.push({file: file.path, actual: stats.size, expected: `<=${file.maxSize}`});
+        results.sizeIssues.push({
+          file: file.path,
+          actual: stats.size,
+          expected: `<=${file.maxSize}`,
+        });
         results.success = false;
       }
 
       // Validate file format
-      if (file.format === 'json') {
+      if (file.format === "json") {
         try {
-          JSON.parse(fs.readFileSync(filePath, 'utf8'));
+          JSON.parse(fs.readFileSync(filePath, "utf8"));
         } catch (e) {
-          results.formatIssues.push({file: file.path, error: 'Invalid JSON'});
+          results.formatIssues.push({ file: file.path, error: "Invalid JSON" });
           results.success = false;
         }
       }
@@ -356,18 +406,21 @@ function validateWorkflowOutput(outputDir, expectedFiles) {
 ## Success Criteria
 
 ### File Creation Success
+
 - [ ] **100% File Creation**: All expected files are created
 - [ ] **Correct Locations**: Files are saved in specified directories
 - [ ] **Valid Formats**: JSON files parse correctly, Markdown is well-formed
 - [ ] **Appropriate Sizes**: File sizes within expected ranges
 
 ### Content Quality Success
+
 - [ ] **Data Flow**: Information correctly passes between workflow steps
 - [ ] **AI Quality**: Claude-generated content is relevant and actionable
 - [ ] **Accuracy**: Analysis conclusions match input data characteristics
 - [ ] **Completeness**: All required sections present in reports
 
 ### Performance Success
+
 - [ ] **Execution Time**: Workflows complete within expected timeframes
 - [ ] **Resource Usage**: Memory and CPU usage within reasonable limits
 - [ ] **Error Handling**: Graceful handling of missing inputs or failures

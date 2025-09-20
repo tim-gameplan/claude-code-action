@@ -10,9 +10,8 @@ import { existsSync } from "fs";
 import * as yaml from "js-yaml";
 import { program } from "commander";
 import { EnhancedWorkflowRunnerV2 } from "./enhanced-workflow-runner-v2";
-import { EnhancedWorkflow } from "./file-management/types";
+import type { EnhancedWorkflow } from "./file-management/types";
 import {
-  WorkflowLogger,
   LogLevel,
   LogComponent,
   OutputFormat,
@@ -58,7 +57,9 @@ async function loadWorkflowConfig(filePath: string): Promise<EnhancedWorkflow> {
 
     return config;
   } catch (error) {
-    throw new Error(`Failed to parse workflow YAML: ${error.message}`);
+    throw new Error(
+      `Failed to parse workflow YAML: ${error instanceof Error ? error.message : String(error)}`,
+    );
   }
 }
 
@@ -66,17 +67,20 @@ function parseCustomParams(params: string[]): Record<string, string> {
   const result: Record<string, string> = {};
 
   for (const param of params) {
-    const [key, ...valueParts] = param.split('=');
+    const [key, ...valueParts] = param.split("=");
     if (!key || valueParts.length === 0) {
       throw new Error(`Invalid parameter format: ${param}. Use KEY=VALUE`);
     }
-    result[key] = valueParts.join('=');
+    result[key] = valueParts.join("=");
   }
 
   return result;
 }
 
-async function runWorkflow(workflowFile: string, options: CLIOptions): Promise<void> {
+async function runWorkflow(
+  workflowFile: string,
+  options: CLIOptions,
+): Promise<void> {
   console.log(`🚀 Enhanced Workflow Runner v2 - YAML File Management`);
   console.log(`📄 Loading workflow: ${workflowFile}`);
 
@@ -84,20 +88,23 @@ async function runWorkflow(workflowFile: string, options: CLIOptions): Promise<v
   const config = await loadWorkflowConfig(workflowFile);
 
   // Setup logging
-  const logLevel = options.quiet ? LogLevel.ERROR :
-                  options.verbose ? LogLevel.DEBUG :
-                  options.silent ? LogLevel.ERROR :
-                  parseLogLevel(options.logLevel) || LogLevel.INFO;
+  const logLevel = options.quiet
+    ? LogLevel.ERROR
+    : options.verbose
+      ? LogLevel.DEBUG
+      : options.silent
+        ? LogLevel.ERROR
+        : parseLogLevel(options.logLevel) || LogLevel.INFO;
 
   const logComponents = parseLogComponents(options.logComponents);
-  const outputFormat = parseOutputFormat(options.outputFormat) || OutputFormat.SUMMARY;
+  const outputFormat =
+    parseOutputFormat(options.outputFormat) || OutputFormat.SUMMARY;
 
   const logger = initializeLogger({
     level: logLevel,
     components: logComponents,
     outputFormat,
     showProgress: !options.silent,
-    enableColors: process.stdout.isTTY
   });
 
   // Show workflow information
@@ -113,33 +120,34 @@ async function runWorkflow(workflowFile: string, options: CLIOptions): Promise<v
   if (config.fileManagement) {
     logger.info(
       LogComponent.WORKFLOW,
-      `🗂️  File Management: ${config.fileManagement.strategy} strategy`
+      `🗂️  File Management: ${config.fileManagement.strategy} strategy`,
     );
 
     if (config.fileManagement.categories) {
       const categoryNames = Object.keys(config.fileManagement.categories);
       logger.info(
         LogComponent.WORKFLOW,
-        `📁 Categories: ${categoryNames.join(', ')}`
+        `📁 Categories: ${categoryNames.join(", ")}`,
       );
     }
   } else {
     logger.warn(
       LogComponent.WORKFLOW,
-      `⚠️  No file management configuration - using legacy mode`
+      `⚠️  No file management configuration - using legacy mode`,
     );
   }
 
   logger.info(LogComponent.WORKFLOW, `📊 Steps: ${config.steps.length}`);
 
   // Parse custom parameters
-  const customParams = options.customParams ?
-    parseCustomParams(options.customParams) : {};
+  const customParams = options.customParams
+    ? parseCustomParams(options.customParams)
+    : {};
 
   if (Object.keys(customParams).length > 0) {
     logger.info(
       LogComponent.WORKFLOW,
-      `🔧 Custom parameters: ${Object.keys(customParams).join(', ')}`
+      `🔧 Custom parameters: ${Object.keys(customParams).join(", ")}`,
     );
   }
 
@@ -155,23 +163,23 @@ async function runWorkflow(workflowFile: string, options: CLIOptions): Promise<v
 
     // Show what would be executed
     for (let i = 0; i < config.steps.length; i++) {
-      const step = config.steps[i];
+      const step = config.steps[i]!;
       logger.info(
         LogComponent.WORKFLOW,
-        `${i + 1}. ${step.name} (${step.type})`
+        `${i + 1}. ${step.name} (${step.type})`,
       );
 
       if (step.fileOutputs) {
         logger.info(
           LogComponent.WORKFLOW,
-          `   📤 Outputs: ${step.fileOutputs.map(o => o.name).join(', ')}`
+          `   📤 Outputs: ${step.fileOutputs.map((o) => o.name).join(", ")}`,
         );
       }
 
       if (step.fileInputs) {
         logger.info(
           LogComponent.WORKFLOW,
-          `   📥 Inputs: ${step.fileInputs.map(i => i.file).join(', ')}`
+          `   📥 Inputs: ${step.fileInputs.map((i) => i.file).join(", ")}`,
         );
       }
     }
@@ -189,7 +197,10 @@ async function runWorkflow(workflowFile: string, options: CLIOptions): Promise<v
   logger.info(LogComponent.WORKFLOW, `📂 Working directory: ${workingDir}`);
 
   if (options.outputDir) {
-    logger.info(LogComponent.WORKFLOW, `📁 Output directory: ${options.outputDir}`);
+    logger.info(
+      LogComponent.WORKFLOW,
+      `📁 Output directory: ${options.outputDir}`,
+    );
   }
 
   // Create and run workflow
@@ -198,7 +209,7 @@ async function runWorkflow(workflowFile: string, options: CLIOptions): Promise<v
     workingDir,
     customParams,
     options.outputDir,
-    logger
+    logger,
   );
 
   const startTime = Date.now();
@@ -209,14 +220,13 @@ async function runWorkflow(workflowFile: string, options: CLIOptions): Promise<v
     const duration = (Date.now() - startTime) / 1000;
     logger.info(
       LogComponent.WORKFLOW,
-      `🎉 Workflow completed successfully in ${duration.toFixed(1)}s`
+      `🎉 Workflow completed successfully in ${duration.toFixed(1)}s`,
     );
-
   } catch (error) {
     const duration = (Date.now() - startTime) / 1000;
     logger.error(
       LogComponent.WORKFLOW,
-      `❌ Workflow failed after ${duration.toFixed(1)}s: ${error.message}`
+      `❌ Workflow failed after ${duration.toFixed(1)}s: ${error instanceof Error ? error.message : String(error)}`,
     );
 
     process.exit(1);
@@ -225,41 +235,56 @@ async function runWorkflow(workflowFile: string, options: CLIOptions): Promise<v
 
 // CLI setup
 program
-  .name('workflow-runner-v2')
-  .description('Enhanced Workflow Runner v2 with YAML File Management')
-  .version('2.0.0');
+  .name("workflow-runner-v2")
+  .description("Enhanced Workflow Runner v2 with YAML File Management")
+  .version("2.0.0");
 
 program
-  .command('run <workflow>')
-  .description('Run a workflow with YAML file management')
-  .option('-d, --working-dir <dir>', 'Working directory for execution')
-  .option('-o, --output-dir <dir>', 'Output directory for results')
-  .option('--log-level <level>', 'Logging level (error, warn, info, debug, trace)')
-  .option('--log-components <components>', 'Comma-separated list of log components')
-  .option('--output-format <format>', 'Output format (minimal, summary, detailed, json)')
-  .option('-q, --quiet', 'Quiet mode (errors only)')
-  .option('-v, --verbose', 'Verbose mode (debug level)')
-  .option('--silent', 'Silent mode (no terminal output)')
-  .option('-p, --parallel', 'Enable parallel execution where possible')
-  .option('--param <key=value>', 'Custom parameters', (value, previous) => {
-    return previous ? [...previous, value] : [value];
-  })
-  .option('--validate-only', 'Only validate workflow without execution')
-  .option('--dry-run', 'Show what would be executed without running')
+  .command("run <workflow>")
+  .description("Run a workflow with YAML file management")
+  .option("-d, --working-dir <dir>", "Working directory for execution")
+  .option("-o, --output-dir <dir>", "Output directory for results")
+  .option(
+    "--log-level <level>",
+    "Logging level (error, warn, info, debug, trace)",
+  )
+  .option(
+    "--log-components <components>",
+    "Comma-separated list of log components",
+  )
+  .option(
+    "--output-format <format>",
+    "Output format (minimal, summary, detailed, json)",
+  )
+  .option("-q, --quiet", "Quiet mode (errors only)")
+  .option("-v, --verbose", "Verbose mode (debug level)")
+  .option("--silent", "Silent mode (no terminal output)")
+  .option("-p, --parallel", "Enable parallel execution where possible")
+  .option(
+    "--param <key=value>",
+    "Custom parameters",
+    (value: string, previous: string[]) => {
+      return previous ? [...previous, value] : [value];
+    },
+  )
+  .option("--validate-only", "Only validate workflow without execution")
+  .option("--dry-run", "Show what would be executed without running")
   .action(async (workflow: string, options: CLIOptions) => {
     try {
       // Set custom parameters as array if provided
-      options.customParams = options.param as string[] || [];
+      options.customParams = (options as any).param || [];
       await runWorkflow(workflow, options);
     } catch (error) {
-      console.error(`❌ Error: ${error.message}`);
+      console.error(
+        `❌ Error: ${error instanceof Error ? error.message : String(error)}`,
+      );
       process.exit(1);
     }
   });
 
 program
-  .command('validate <workflow>')
-  .description('Validate a workflow configuration')
+  .command("validate <workflow>")
+  .description("Validate a workflow configuration")
   .action(async (workflow: string) => {
     try {
       const config = await loadWorkflowConfig(workflow);
@@ -273,28 +298,29 @@ program
 
         if (config.fileManagement.categories) {
           const categories = Object.keys(config.fileManagement.categories);
-          console.log(`📁 Categories: ${categories.join(', ')}`);
+          console.log(`📁 Categories: ${categories.join(", ")}`);
         }
       }
-
     } catch (error) {
-      console.error(`❌ Validation failed: ${error.message}`);
+      console.error(
+        `❌ Validation failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
       process.exit(1);
     }
   });
 
 program
-  .command('info <workflow>')
-  .description('Show detailed information about a workflow')
+  .command("info <workflow>")
+  .description("Show detailed information about a workflow")
   .action(async (workflow: string) => {
     try {
       const config = await loadWorkflowConfig(workflow);
 
       console.log(`📄 Workflow Information`);
-      console.log(`${'='.repeat(50)}`);
+      console.log(`${"=".repeat(50)}`);
       console.log(`Name: ${config.name}`);
-      console.log(`Description: ${config.description || 'N/A'}`);
-      console.log(`Version: ${config.version || 'N/A'}`);
+      console.log(`Description: ${config.description || "N/A"}`);
+      console.log(`Version: ${config.version || "N/A"}`);
       console.log(`Steps: ${config.steps.length}`);
 
       if (config.fileManagement) {
@@ -304,18 +330,20 @@ program
 
         if (config.fileManagement.categories) {
           console.log(`\n📁 Categories:`);
-          for (const [name, category] of Object.entries(config.fileManagement.categories)) {
+          for (const [name, category] of Object.entries(
+            config.fileManagement.categories,
+          )) {
             console.log(`  ${name}:`);
             console.log(`    Path: ${category.path}`);
             console.log(`    Retention: ${category.retention}`);
-            console.log(`    Formats: ${category.formats.join(', ')}`);
+            console.log(`    Formats: ${category.formats.join(", ")}`);
           }
         }
       }
 
       console.log(`\n📊 Steps:`);
       for (let i = 0; i < config.steps.length; i++) {
-        const step = config.steps[i];
+        const step = config.steps[i]!;
         console.log(`  ${i + 1}. ${step.name} (${step.type})`);
 
         if (step.description) {
@@ -323,16 +351,21 @@ program
         }
 
         if (step.fileOutputs && step.fileOutputs.length > 0) {
-          console.log(`     Outputs: ${step.fileOutputs.map(o => o.name).join(', ')}`);
+          console.log(
+            `     Outputs: ${step.fileOutputs.map((o) => o.name).join(", ")}`,
+          );
         }
 
         if (step.fileInputs && step.fileInputs.length > 0) {
-          console.log(`     Inputs: ${step.fileInputs.map(i => i.file).join(', ')}`);
+          console.log(
+            `     Inputs: ${step.fileInputs.map((i) => i.file).join(", ")}`,
+          );
         }
       }
-
     } catch (error) {
-      console.error(`❌ Error: ${error.message}`);
+      console.error(
+        `❌ Error: ${error instanceof Error ? error.message : String(error)}`,
+      );
       process.exit(1);
     }
   });

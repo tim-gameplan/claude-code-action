@@ -5,160 +5,160 @@
  * Validates that workflow outputs match expected patterns
  */
 
-const fs = require('fs');
-const path = require('path');
+const fs = require("fs");
+const path = require("path");
 
 // Workflow output specifications
 const WORKFLOW_SPECS = {
-  'trivy-quick-scan': {
-    name: 'Trivy Quick Security Scan',
+  "trivy-quick-scan": {
+    name: "Trivy Quick Security Scan",
     primaryFiles: [
       {
-        path: 'trivy-critical.json',
-        format: 'json',
+        path: "trivy-critical.json",
+        format: "json",
         minSize: 100,
         maxSize: 500000,
         required: true,
-        description: 'Critical and high severity vulnerabilities'
+        description: "Critical and high severity vulnerabilities",
       },
       {
-        path: 'trivy-secrets.json',
-        format: 'json',
+        path: "trivy-secrets.json",
+        format: "json",
         minSize: 50,
         maxSize: 100000,
         required: true,
-        description: 'Secret scan results'
+        description: "Secret scan results",
       },
       {
-        path: 'trivy-summary.txt',
-        format: 'text',
+        path: "trivy-summary.txt",
+        format: "text",
         minSize: 100,
         maxSize: 50000,
         required: true,
-        description: 'Human-readable vulnerability summary'
+        description: "Human-readable vulnerability summary",
       },
       {
-        path: 'trivy-stats.txt',
-        format: 'text',
+        path: "trivy-stats.txt",
+        format: "text",
         minSize: 50,
         maxSize: 5000,
         required: true,
-        description: 'Scan statistics'
-      }
+        description: "Scan statistics",
+      },
     ],
     reportFiles: [
       {
-        path: 'trivy-critical-analysis.md',
-        format: 'markdown',
+        path: "trivy-critical-analysis.md",
+        format: "markdown",
         minSize: 1000,
         maxSize: 100000,
         required: true,
-        description: 'AI analysis of security findings',
-        reportPattern: 'reports/trivy-quick-security-scan/*/'
-      }
+        description: "AI analysis of security findings",
+        reportPattern: "reports/trivy-quick-security-scan/*/",
+      },
     ],
     logFiles: [
       {
-        path: 'run-log.log',
-        format: 'text',
+        path: "run-log.log",
+        format: "text",
         minSize: 10,
         maxSize: 10000,
         required: false,
-        description: 'Workflow execution log'
-      }
-    ]
+        description: "Workflow execution log",
+      },
+    ],
   },
-  'release-readiness-intelligence': {
-    name: 'Release Readiness Intelligence',
+  "release-readiness-intelligence": {
+    name: "Release Readiness Intelligence",
     primaryFiles: [
       {
-        path: 'git-analysis.json',
-        format: 'json',
+        path: "git-analysis.json",
+        format: "json",
         minSize: 1000,
         maxSize: 200000,
         required: true,
-        description: 'Git history and commit analysis'
+        description: "Git history and commit analysis",
       },
       {
-        path: 'ci_analysis/ci-metrics.json',
-        format: 'json',
+        path: "ci_analysis/ci-metrics.json",
+        format: "json",
         minSize: 200,
         maxSize: 20000,
         required: true,
-        description: 'CI/CD pipeline metrics'
-      }
+        description: "CI/CD pipeline metrics",
+      },
     ],
     reportFiles: [
       {
-        path: 'deployment-readiness-assessment.md',
-        format: 'markdown',
+        path: "deployment-readiness-assessment.md",
+        format: "markdown",
         minSize: 5000,
         maxSize: 200000,
         required: true,
-        description: 'Comprehensive risk assessment',
-        reportPattern: 'reports/release-readiness-intelligence/*/'
+        description: "Comprehensive risk assessment",
+        reportPattern: "reports/release-readiness-intelligence/*/",
       },
       {
-        path: 'deployment-decision-summary.md',
-        format: 'markdown',
+        path: "deployment-decision-summary.md",
+        format: "markdown",
         minSize: 2000,
         maxSize: 50000,
         required: true,
-        description: 'Final deployment decision',
-        reportPattern: 'reports/release-readiness-intelligence/*/'
+        description: "Final deployment decision",
+        reportPattern: "reports/release-readiness-intelligence/*/",
       },
       {
-        path: 'release-readiness-dashboard.html',
-        format: 'html',
+        path: "release-readiness-dashboard.html",
+        format: "html",
         minSize: 10000,
         maxSize: 500000,
         required: false,
-        description: 'Interactive HTML dashboard',
-        reportPattern: 'reports/release-readiness-intelligence/*/'
-      }
-    ]
+        description: "Interactive HTML dashboard",
+        reportPattern: "reports/release-readiness-intelligence/*/",
+      },
+    ],
   },
-  'code-quality': {
-    name: 'Code Quality Analysis',
+  "code-quality": {
+    name: "Code Quality Analysis",
     reportFiles: [
       {
-        path: 'architecture-analysis.md',
-        format: 'markdown',
+        path: "architecture-analysis.md",
+        format: "markdown",
         minSize: 2000,
         maxSize: 200000,
         required: true,
-        description: 'Architecture and design pattern analysis',
-        reportPattern: 'reports/code-quality/*/'
+        description: "Architecture and design pattern analysis",
+        reportPattern: "reports/code-quality/*/",
       },
       {
-        path: 'test-coverage-analysis.md',
-        format: 'markdown',
+        path: "test-coverage-analysis.md",
+        format: "markdown",
         minSize: 1000,
         maxSize: 100000,
         required: true,
-        description: 'Test coverage assessment',
-        reportPattern: 'reports/code-quality/*/'
+        description: "Test coverage assessment",
+        reportPattern: "reports/code-quality/*/",
       },
       {
-        path: 'performance-analysis.md',
-        format: 'markdown',
+        path: "performance-analysis.md",
+        format: "markdown",
         minSize: 1000,
         maxSize: 100000,
         required: true,
-        description: 'Performance optimization review',
-        reportPattern: 'reports/code-quality/*/'
+        description: "Performance optimization review",
+        reportPattern: "reports/code-quality/*/",
       },
       {
-        path: 'code-quality-report.md',
-        format: 'markdown',
+        path: "code-quality-report.md",
+        format: "markdown",
         minSize: 3000,
         maxSize: 150000,
         required: true,
-        description: 'Executive quality summary',
-        reportPattern: 'reports/code-quality/*/'
-      }
-    ]
-  }
+        description: "Executive quality summary",
+        reportPattern: "reports/code-quality/*/",
+      },
+    ],
+  },
 };
 
 // File format validators
@@ -176,18 +176,28 @@ const FORMAT_VALIDATORS = {
     // Basic markdown validation - check for headers anywhere in the content
     const hasHeaders = /^#{1,6}\s/m.test(content);
     const hasContent = content.trim().length > 0;
-    const hasMarkdownElements = hasHeaders || /\*\*[^*]+\*\*/.test(content) || /\*[^*]+\*/.test(content);
-    return { valid: hasMarkdownElements && hasContent, data: { hasHeaders, hasContent } };
+    const hasMarkdownElements =
+      hasHeaders || /\*\*[^*]+\*\*/.test(content) || /\*[^*]+\*/.test(content);
+    return {
+      valid: hasMarkdownElements && hasContent,
+      data: { hasHeaders, hasContent },
+    };
   },
 
   text: (content) => {
-    return { valid: content.trim().length > 0, data: { length: content.length } };
+    return {
+      valid: content.trim().length > 0,
+      data: { length: content.length },
+    };
   },
 
   html: (content) => {
-    const hasHtmlStructure = /<html|<HTML/.test(content) || /<head|<HEAD/.test(content) || /<body|<BODY/.test(content);
+    const hasHtmlStructure =
+      /<html|<HTML/.test(content) ||
+      /<head|<HEAD/.test(content) ||
+      /<body|<BODY/.test(content);
     return { valid: hasHtmlStructure, data: { hasHtmlStructure } };
-  }
+  },
 };
 
 /**
@@ -198,7 +208,7 @@ const FORMAT_VALIDATORS = {
  * @returns {string|null} Full path to found file or null
  */
 function findReportFile(basePath, pattern, filename) {
-  const reportPattern = pattern.replace('*', '').replace(/\/$/, ''); // Remove wildcard and trailing slash
+  const reportPattern = pattern.replace("*", "").replace(/\/$/, ""); // Remove wildcard and trailing slash
 
   // Reports are relative to current working directory, not the output directory
   const reportBasePath = path.join(process.cwd(), reportPattern);
@@ -209,9 +219,10 @@ function findReportFile(basePath, pattern, filename) {
     }
 
     // Look for timestamped directories
-    const subdirs = fs.readdirSync(reportBasePath, { withFileTypes: true })
-      .filter(dirent => dirent.isDirectory())
-      .map(dirent => dirent.name);
+    const subdirs = fs
+      .readdirSync(reportBasePath, { withFileTypes: true })
+      .filter((dirent) => dirent.isDirectory())
+      .map((dirent) => dirent.name);
 
     // Check each subdirectory for the file
     for (const subdir of subdirs) {
@@ -239,7 +250,7 @@ function validateWorkflowOutput(outputDir, workflowType) {
     return {
       success: false,
       error: `Unknown workflow type: ${workflowType}`,
-      availableTypes: Object.keys(WORKFLOW_SPECS)
+      availableTypes: Object.keys(WORKFLOW_SPECS),
     };
   }
 
@@ -247,7 +258,7 @@ function validateWorkflowOutput(outputDir, workflowType) {
   const allFiles = [
     ...(spec.primaryFiles || []),
     ...(spec.reportFiles || []),
-    ...(spec.logFiles || [])
+    ...(spec.logFiles || []),
   ];
 
   const results = {
@@ -261,21 +272,25 @@ function validateWorkflowOutput(outputDir, workflowType) {
       foundRequired: 0,
       foundOptional: 0,
       missing: 0,
-      errors: 0
+      errors: 0,
     },
     files: [],
-    issues: []
+    issues: [],
   };
 
   // Validate each expected file
-  allFiles.forEach(fileSpec => {
+  allFiles.forEach((fileSpec) => {
     let filePath;
     let actualPath = null;
 
     // Determine file location based on type
     if (fileSpec.reportPattern) {
       // Report file - search in report directories
-      actualPath = findReportFile(outputDir, fileSpec.reportPattern, fileSpec.path);
+      actualPath = findReportFile(
+        outputDir,
+        fileSpec.reportPattern,
+        fileSpec.path,
+      );
       filePath = actualPath || `${fileSpec.reportPattern}${fileSpec.path}`;
     } else {
       // Primary or log file - look in output directory
@@ -291,8 +306,8 @@ function validateWorkflowOutput(outputDir, workflowType) {
       valid: false,
       size: 0,
       actualPath: actualPath,
-      location: fileSpec.reportPattern ? 'reports' : 'primary',
-      issues: []
+      location: fileSpec.reportPattern ? "reports" : "primary",
+      issues: [],
     };
 
     // Check if file exists
@@ -309,24 +324,30 @@ function validateWorkflowOutput(outputDir, workflowType) {
 
       // Validate file size
       if (fileSpec.minSize && stats.size < fileSpec.minSize) {
-        fileResult.issues.push(`File too small: ${stats.size} bytes < ${fileSpec.minSize} bytes`);
+        fileResult.issues.push(
+          `File too small: ${stats.size} bytes < ${fileSpec.minSize} bytes`,
+        );
         results.success = false;
       }
       if (fileSpec.maxSize && stats.size > fileSpec.maxSize) {
-        fileResult.issues.push(`File too large: ${stats.size} bytes > ${fileSpec.maxSize} bytes`);
+        fileResult.issues.push(
+          `File too large: ${stats.size} bytes > ${fileSpec.maxSize} bytes`,
+        );
         results.success = false;
       }
 
       // Validate file format
       if (fileSpec.format && FORMAT_VALIDATORS[fileSpec.format]) {
         try {
-          const content = fs.readFileSync(actualPath, 'utf8');
+          const content = fs.readFileSync(actualPath, "utf8");
           const validation = FORMAT_VALIDATORS[fileSpec.format](content);
 
           if (validation.valid) {
             fileResult.valid = true;
           } else {
-            fileResult.issues.push(`Invalid ${fileSpec.format} format: ${validation.error || 'Format validation failed'}`);
+            fileResult.issues.push(
+              `Invalid ${fileSpec.format} format: ${validation.error || "Format validation failed"}`,
+            );
             results.success = false;
           }
         } catch (error) {
@@ -350,11 +371,11 @@ function validateWorkflowOutput(outputDir, workflowType) {
     results.files.push(fileResult);
 
     // Add issues to global issues list
-    fileResult.issues.forEach(issue => {
+    fileResult.issues.forEach((issue) => {
       results.issues.push({
         file: fileSpec.path,
-        severity: fileSpec.required ? 'error' : 'warning',
-        message: issue
+        severity: fileSpec.required ? "error" : "warning",
+        message: issue,
       });
     });
   });
@@ -370,32 +391,32 @@ function validateWorkflowOutput(outputDir, workflowType) {
 function generateReport(results) {
   const lines = [];
 
-  lines.push('='.repeat(60));
+  lines.push("=".repeat(60));
   lines.push(`WORKFLOW OUTPUT VALIDATION REPORT`);
-  lines.push('='.repeat(60));
+  lines.push("=".repeat(60));
   lines.push(`Workflow: ${results.workflowName} (${results.workflowType})`);
   lines.push(`Output Directory: ${results.outputDir}`);
   lines.push(`Validation Time: ${results.timestamp}`);
-  lines.push(`Overall Status: ${results.success ? '✅ PASS' : '❌ FAIL'}`);
-  lines.push('');
+  lines.push(`Overall Status: ${results.success ? "✅ PASS" : "❌ FAIL"}`);
+  lines.push("");
 
   // Summary
-  lines.push('SUMMARY:');
+  lines.push("SUMMARY:");
   lines.push(`  Total Expected Files: ${results.summary.totalExpected}`);
   lines.push(`  Required Files Found: ${results.summary.foundRequired}`);
   lines.push(`  Optional Files Found: ${results.summary.foundOptional}`);
   lines.push(`  Missing Files: ${results.summary.missing}`);
   lines.push(`  Files with Errors: ${results.summary.errors}`);
-  lines.push('');
+  lines.push("");
 
   // File details
-  lines.push('FILE VALIDATION DETAILS:');
-  lines.push('-'.repeat(40));
+  lines.push("FILE VALIDATION DETAILS:");
+  lines.push("-".repeat(40));
 
-  results.files.forEach(file => {
-    const status = file.found && file.valid ? '✅' : file.found ? '⚠️' : '❌';
-    const sizeStr = file.found ? ` (${file.size} bytes)` : '';
-    const locationStr = file.location === 'reports' ? ' [reports]' : '';
+  results.files.forEach((file) => {
+    const status = file.found && file.valid ? "✅" : file.found ? "⚠️" : "❌";
+    const sizeStr = file.found ? ` (${file.size} bytes)` : "";
+    const locationStr = file.location === "reports" ? " [reports]" : "";
     lines.push(`${status} ${file.path}${sizeStr}${locationStr}`);
     lines.push(`    ${file.description}`);
 
@@ -404,41 +425,41 @@ function generateReport(results) {
     }
 
     if (file.issues.length > 0) {
-      file.issues.forEach(issue => {
+      file.issues.forEach((issue) => {
         lines.push(`    ⚠️  ${issue}`);
       });
     }
-    lines.push('');
+    lines.push("");
   });
 
   // Issues summary
   if (results.issues.length > 0) {
-    lines.push('ISSUES SUMMARY:');
-    lines.push('-'.repeat(40));
+    lines.push("ISSUES SUMMARY:");
+    lines.push("-".repeat(40));
 
-    const errors = results.issues.filter(i => i.severity === 'error');
-    const warnings = results.issues.filter(i => i.severity === 'warning');
+    const errors = results.issues.filter((i) => i.severity === "error");
+    const warnings = results.issues.filter((i) => i.severity === "warning");
 
     if (errors.length > 0) {
-      lines.push('ERRORS:');
-      errors.forEach(issue => {
+      lines.push("ERRORS:");
+      errors.forEach((issue) => {
         lines.push(`  ❌ ${issue.file}: ${issue.message}`);
       });
-      lines.push('');
+      lines.push("");
     }
 
     if (warnings.length > 0) {
-      lines.push('WARNINGS:');
-      warnings.forEach(issue => {
+      lines.push("WARNINGS:");
+      warnings.forEach((issue) => {
         lines.push(`  ⚠️  ${issue.file}: ${issue.message}`);
       });
-      lines.push('');
+      lines.push("");
     }
   }
 
-  lines.push('='.repeat(60));
+  lines.push("=".repeat(60));
 
-  return lines.join('\n');
+  return lines.join("\n");
 }
 
 /**
@@ -448,10 +469,12 @@ function main() {
   const args = process.argv.slice(2);
 
   if (args.length < 2) {
-    console.log('Usage: node validate-workflow-output.js <output-directory> <workflow-type>');
-    console.log('');
-    console.log('Available workflow types:');
-    Object.keys(WORKFLOW_SPECS).forEach(type => {
+    console.log(
+      "Usage: node validate-workflow-output.js <output-directory> <workflow-type>",
+    );
+    console.log("");
+    console.log("Available workflow types:");
+    Object.keys(WORKFLOW_SPECS).forEach((type) => {
       console.log(`  ${type}: ${WORKFLOW_SPECS[type].name}`);
     });
     process.exit(1);
@@ -468,7 +491,7 @@ function main() {
 
   if (!WORKFLOW_SPECS[workflowType]) {
     console.error(`❌ Error: Unknown workflow type: ${workflowType}`);
-    console.error('Available types:', Object.keys(WORKFLOW_SPECS).join(', '));
+    console.error("Available types:", Object.keys(WORKFLOW_SPECS).join(", "));
     process.exit(1);
   }
 
@@ -476,7 +499,7 @@ function main() {
   console.log(`🔍 Validating workflow output...`);
   console.log(`   Directory: ${outputDir}`);
   console.log(`   Workflow: ${workflowType}`);
-  console.log('');
+  console.log("");
 
   const results = validateWorkflowOutput(outputDir, workflowType);
   const report = generateReport(results);
@@ -502,5 +525,5 @@ if (require.main === module) {
 module.exports = {
   validateWorkflowOutput,
   generateReport,
-  WORKFLOW_SPECS
+  WORKFLOW_SPECS,
 };

@@ -9,8 +9,8 @@ import {
   FileOutput,
   ValidationResult,
   ValidationError,
-  FileManagementError
-} from '../types';
+  FileManagementError,
+} from "../types";
 
 export class CategoryManager {
   private config: CategoryManagerConfig;
@@ -31,13 +31,19 @@ export class CategoryManager {
     const category = this.categories.get(name);
     if (!category) {
       // Try to return default category if configured
-      if (this.config.defaultCategory && this.categories.has(this.config.defaultCategory)) {
+      if (
+        this.config.defaultCategory &&
+        this.categories.has(this.config.defaultCategory)
+      ) {
         return this.categories.get(this.config.defaultCategory)!;
       }
       throw new FileManagementError(
         `Unknown category: ${name}`,
-        'UNKNOWN_CATEGORY',
-        { category: name, availableCategories: Array.from(this.categories.keys()) }
+        "UNKNOWN_CATEGORY",
+        {
+          category: name,
+          availableCategories: Array.from(this.categories.keys()),
+        },
       );
     }
     return category;
@@ -69,10 +75,10 @@ export class CategoryManager {
     }
 
     // Normalize format (remove leading dot if present)
-    const normalizedFormat = format.replace(/^\./, '').toLowerCase();
+    const normalizedFormat = format.replace(/^\./, "").toLowerCase();
 
-    return categoryConfig.formats.some(allowedFormat =>
-      allowedFormat.toLowerCase() === normalizedFormat
+    return categoryConfig.formats.some(
+      (allowedFormat) => allowedFormat.toLowerCase() === normalizedFormat,
     );
   }
 
@@ -128,51 +134,61 @@ export class CategoryManager {
       const categoryConfig = this.getCategory(output.category);
 
       // Validate format if specified
-      if (output.format && !this.validateFormat(output.category, output.format)) {
-        errors.push(new ValidationError(
-          `Format '${output.format}' not allowed for category '${output.category}'. Allowed formats: ${categoryConfig.formats?.join(', ') || 'any'}`,
-          'INVALID_FORMAT'
-        ));
+      if (
+        output.format &&
+        !this.validateFormat(output.category, output.format)
+      ) {
+        errors.push(
+          new ValidationError(
+            `Format '${output.format}' not allowed for category '${output.category}'. Allowed formats: ${categoryConfig.formats?.join(", ") || "any"}`,
+            "INVALID_FORMAT",
+          ),
+        );
       }
 
       // Check for potential format mismatch
       if (output.format && output.name) {
-        const fileExtension = output.name.split('.').pop()?.toLowerCase();
-        const normalizedFormat = output.format.replace(/^\./, '').toLowerCase();
+        const fileExtension = output.name.split(".").pop()?.toLowerCase();
+        const normalizedFormat = output.format.replace(/^\./, "").toLowerCase();
 
         if (fileExtension && fileExtension !== normalizedFormat) {
           warnings.push({
-            code: 'FORMAT_EXTENSION_MISMATCH',
+            code: "FORMAT_EXTENSION_MISMATCH",
             message: `File extension '${fileExtension}' doesn't match declared format '${normalizedFormat}'`,
-            field: 'format'
+            field: "format",
           });
         }
       }
 
       // Validate category-specific constraints
-      if (categoryConfig.formats && categoryConfig.formats.length > 0 && !output.format) {
+      if (
+        categoryConfig.formats &&
+        categoryConfig.formats.length > 0 &&
+        !output.format
+      ) {
         warnings.push({
-          code: 'MISSING_FORMAT',
+          code: "MISSING_FORMAT",
           message: `Category '${output.category}' has format restrictions but no format specified`,
-          field: 'format'
+          field: "format",
         });
       }
-
     } catch (error) {
       if (error instanceof FileManagementError) {
         errors.push(new ValidationError(error.message, error.code));
       } else {
-        errors.push(new ValidationError(
-          `Category validation failed: ${error.message}`,
-          'CATEGORY_VALIDATION_ERROR'
-        ));
+        errors.push(
+          new ValidationError(
+            `Category validation failed: ${error.message}`,
+            "CATEGORY_VALIDATION_ERROR",
+          ),
+        );
       }
     }
 
     return {
       valid: errors.length === 0,
       errors,
-      warnings
+      warnings,
     };
   }
 
@@ -187,16 +203,22 @@ export class CategoryManager {
 
       // Score based on format match
       if (format && categoryConfig.formats) {
-        const normalizedFormat = format.replace(/^\./, '').toLowerCase();
-        if (categoryConfig.formats.some(f => f.toLowerCase() === normalizedFormat)) {
+        const normalizedFormat = format.replace(/^\./, "").toLowerCase();
+        if (
+          categoryConfig.formats.some(
+            (f) => f.toLowerCase() === normalizedFormat,
+          )
+        ) {
           score += 10;
         }
       }
 
       // Score based on file extension
-      const fileExtension = fileName.split('.').pop()?.toLowerCase();
+      const fileExtension = fileName.split(".").pop()?.toLowerCase();
       if (fileExtension && categoryConfig.formats) {
-        if (categoryConfig.formats.some(f => f.toLowerCase() === fileExtension)) {
+        if (
+          categoryConfig.formats.some((f) => f.toLowerCase() === fileExtension)
+        ) {
           score += 8;
         }
       }
@@ -205,26 +227,34 @@ export class CategoryManager {
       const lowerFileName = fileName.toLowerCase();
 
       // Analysis files
-      if (categoryName.includes('analysis') &&
-          (lowerFileName.includes('analysis') || lowerFileName.includes('report'))) {
+      if (
+        categoryName.includes("analysis") &&
+        (lowerFileName.includes("analysis") || lowerFileName.includes("report"))
+      ) {
         score += 5;
       }
 
       // Log files
-      if (categoryName.includes('log') &&
-          (lowerFileName.includes('log') || lowerFileName.includes('execution'))) {
+      if (
+        categoryName.includes("log") &&
+        (lowerFileName.includes("log") || lowerFileName.includes("execution"))
+      ) {
         score += 5;
       }
 
       // Raw data files
-      if (categoryName.includes('data') &&
-          (lowerFileName.includes('raw') || lowerFileName.includes('scan'))) {
+      if (
+        categoryName.includes("data") &&
+        (lowerFileName.includes("raw") || lowerFileName.includes("scan"))
+      ) {
         score += 5;
       }
 
       // Report files
-      if (categoryName.includes('report') &&
-          (lowerFileName.includes('report') || lowerFileName.includes('summary'))) {
+      if (
+        categoryName.includes("report") &&
+        (lowerFileName.includes("report") || lowerFileName.includes("summary"))
+      ) {
         score += 5;
       }
 
@@ -234,9 +264,7 @@ export class CategoryManager {
     }
 
     // Sort by score and return category names
-    return suggestions
-      .sort((a, b) => b.score - a.score)
-      .map(s => s.category);
+    return suggestions.sort((a, b) => b.score - a.score).map((s) => s.category);
   }
 
   /**
@@ -261,25 +289,27 @@ export class CategoryManager {
     const errors: string[] = [];
 
     // Validate path
-    if (!config.path || typeof config.path !== 'string') {
-      errors.push('Category path is required and must be a string');
+    if (!config.path || typeof config.path !== "string") {
+      errors.push("Category path is required and must be a string");
     }
 
     // Validate retention
     if (!config.retention || !this.isValidDuration(config.retention)) {
-      errors.push('Category retention must be a valid duration (e.g., "7d", "30d", "1y")');
+      errors.push(
+        'Category retention must be a valid duration (e.g., "7d", "30d", "1y")',
+      );
     }
 
     // Validate formats if provided
     if (config.formats && !Array.isArray(config.formats)) {
-      errors.push('Category formats must be an array');
+      errors.push("Category formats must be an array");
     }
 
     if (errors.length > 0) {
       throw new FileManagementError(
-        `Invalid category configuration: ${errors.join(', ')}`,
-        'INVALID_CATEGORY_CONFIG',
-        { config, errors }
+        `Invalid category configuration: ${errors.join(", ")}`,
+        "INVALID_CATEGORY_CONFIG",
+        { config, errors },
       );
     }
   }
@@ -312,49 +342,49 @@ export class CategoryManager {
   private loadDefaultCategories(): void {
     const defaultCategories: Record<string, CategoryConfig> = {
       raw_data: {
-        path: 'data/',
-        retention: '7d',
-        formats: ['json', 'xml', 'csv', 'txt'],
+        path: "data/",
+        retention: "7d",
+        formats: ["json", "xml", "csv", "txt"],
         compression: true,
         backup: false,
-        cleanup: true
+        cleanup: true,
       },
 
       analysis: {
-        path: 'analysis/',
-        retention: '30d',
-        formats: ['markdown', 'html', 'pdf'],
+        path: "analysis/",
+        retention: "30d",
+        formats: ["markdown", "html", "pdf"],
         compression: false,
         backup: true,
-        cleanup: true
+        cleanup: true,
       },
 
       logs: {
-        path: 'logs/',
-        retention: '1d',
-        formats: ['txt', 'log'],
+        path: "logs/",
+        retention: "1d",
+        formats: ["txt", "log"],
         compression: true,
         backup: false,
-        cleanup: true
+        cleanup: true,
       },
 
       reports: {
-        path: 'reports/',
-        retention: '90d',
-        formats: ['html', 'pdf', 'markdown'],
+        path: "reports/",
+        retention: "90d",
+        formats: ["html", "pdf", "markdown"],
         compression: false,
         backup: true,
-        cleanup: false
+        cleanup: false,
       },
 
       temp: {
-        path: 'temp/',
-        retention: '1d',
+        path: "temp/",
+        retention: "1d",
         formats: [],
         compression: false,
         backup: false,
-        cleanup: true
-      }
+        cleanup: true,
+      },
     };
 
     for (const [name, config] of Object.entries(defaultCategories)) {
@@ -376,7 +406,7 @@ export class CategoryManager {
         formats: config.formats || [],
         compression: config.compression || false,
         backup: config.backup || false,
-        cleanup: config.cleanup !== false
+        cleanup: config.cleanup !== false,
       };
     }
 

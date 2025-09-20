@@ -398,7 +398,7 @@ export class WorkflowLogger {
 
 // Utility functions for parsing CLI options
 export function parseLogLevel(levelString?: string): LogLevel | null {
-  if (!levelString || typeof levelString !== 'string') {
+  if (!levelString || typeof levelString !== "string") {
     return null;
   }
 
@@ -420,7 +420,7 @@ export function parseLogLevel(levelString?: string): LogLevel | null {
 }
 
 export function parseLogComponents(componentsString?: string): LogComponent[] {
-  if (!componentsString || typeof componentsString !== 'string') {
+  if (!componentsString || typeof componentsString !== "string") {
     return [];
   }
 
@@ -440,7 +440,7 @@ export function parseLogComponents(componentsString?: string): LogComponent[] {
 }
 
 export function parseOutputFormat(formatString?: string): OutputFormat | null {
-  if (!formatString || typeof formatString !== 'string') {
+  if (!formatString || typeof formatString !== "string") {
     return null;
   }
 

@@ -27,7 +27,6 @@ workflow_schema:
     required: false
     description: "Declarative file management configuration"
     properties:
-
       # Core strategy selection
       strategy:
         type: string
@@ -363,7 +362,8 @@ workflow_schema:
                   properties:
                     action:
                       type: string
-                      enum: ["compress", "backup", "upload", "notify", "transform"]
+                      enum:
+                        ["compress", "backup", "upload", "notify", "transform"]
                     config:
                       type: object
                       description: "Action-specific configuration"

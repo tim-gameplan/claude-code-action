@@ -295,8 +295,10 @@ export class CategoryManager {
    * Load default categories and user-defined categories
    */
   private loadCategories(): void {
-    // Load default categories first
-    this.loadDefaultCategories();
+    // Only load default categories if no user categories are provided
+    if (Object.keys(this.config.categories).length === 0) {
+      this.loadDefaultCategories();
+    }
 
     // Load user-defined categories
     for (const [name, config] of Object.entries(this.config.categories)) {

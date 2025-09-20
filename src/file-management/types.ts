@@ -279,6 +279,7 @@ export interface PathResolverConfig {
   templates: PathTemplateConfig;
   strategy: FileManagementStrategy;
   basePath: string;
+  categories: Record<string, CategoryConfig>;
 }
 
 export interface CategoryManagerConfig {

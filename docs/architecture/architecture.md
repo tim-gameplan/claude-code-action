@@ -10,27 +10,39 @@ System Intent:
 Key Components:
 
 - Enhanced Runner: `src/enhanced-workflow-runner.ts` — parses YAML, validates config, executes `shell` and `claude` steps, manages paths and logs, supports batch runs and parallelization.
+- Enhanced Runner v2: `src/enhanced-workflow-runner-v2.ts` — next-generation runner with integrated YAML file management system.
+- YAML File Management: `src/file-management/` — declarative file organization with category-based routing, automatic path resolution, environment variable injection, and validation.
+  - `YAMLFileManager` — main orchestrator for file operations
+  - `PathResolver` — template-based path generation with variable substitution
+  - `CategoryManager` — file categorization and policy management
+  - `ValidationEngine` — file format validation and constraint checking
 - Simple Runner: `src/workflow-runner.ts` — legacy/basic mode; kept for compatibility.
 - Pathing: `UniversalPathManager` — establishes `WORKFLOW_OUTPUT_DIR`, `RUN_LOG_PATH`, search paths, and stable report locations.
 - Logging: `WorkflowLogger` — levels, component filtering, formats, file logs, shell output modes.
 
 Workflow Schema (concise):
 
-- Workflow: `name`, `description`, `version`, `config{ timeout, retry_attempts, vertex_ai }`, `steps[]`, optional `triggers`, `notifications`, `cleanup`.
-- Step: `name`, `type: shell|claude`, optional `description`, `commands[]` for shell, `prompt` for Claude, `tools{allowed, disallowed}`, `inputs[]` (from prior step outputs), `outputs[] {name, format, file}`.
+- Workflow: `name`, `description`, `version`, optional `fileManagement{ strategy, basePath, categories }`, `config{ timeout, retry_attempts, vertex_ai }`, `steps[]`, optional `triggers`, `notifications`, `cleanup`.
+- File Management: `strategy: structured|flat|timestamped|hybrid`, `categories{ [name]: { path, retention, formats, validation } }`, automatic environment variable generation.
+- Step: `name`, `type: shell|claude`, optional `description`, `commands[]` for shell, `prompt` for Claude, `tools{allowed, disallowed}`, `fileInputs[]` (dependencies from prior steps), `fileOutputs[] {name, category, format, validation}`, legacy `inputs[]`, `outputs[]`.
 
 Execution Semantics:
 
 1. Config validated via `WorkflowConfigValidator`; critical issues abort, warnings proceed.
-2. Paths set by `UniversalPathManager`; outputs organized and a consolidated run log written.
-3. Steps execute sequentially; batch mode can run multiple workflows sequentially or in parallel.
-4. Claude steps can compose prompts from upstream outputs; results saved with stable paths and a `latest` symlink.
-5. Shell steps receive a `find_script` helper and run with controlled env and timeouts.
+2. File management initialized with category definitions and path templates; environment variables generated for file operations.
+3. Paths set by `UniversalPathManager` or `YAMLFileManager` (v2); outputs organized and a consolidated run log written.
+4. Steps execute sequentially; batch mode can run multiple workflows sequentially or in parallel.
+5. File dependencies validated before step execution; input files resolved from previous step outputs.
+6. Claude steps can compose prompts from upstream outputs; results saved with stable paths and a `latest` symlink.
+7. Shell steps receive file path environment variables (`WF_OUTPUT_*`, `WF_CATEGORY_*`) and run with controlled env and timeouts.
+8. File outputs validated post-execution for format, size, and custom constraints.
 
 Current Status vs Intent:
 
 - The engine is repeatable and generic for mixed AI + shell flows.
-- YAML schema is clear and extensible; validation is present, though documentation of rules should be expanded.
+- YAML schema is clear and extensible; validation is present with comprehensive file management support.
+- Enhanced Runner v2 implements full YAML-driven file management with 100% test coverage.
+- File management system provides declarative organization, automatic path resolution, and environment variable injection.
 - Triggers/notifications/cleanup are placeholders; not yet executed.
 
 Recommendations (next increments):

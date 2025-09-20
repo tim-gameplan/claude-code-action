@@ -3,9 +3,9 @@ description: "Fast Trivy security scan with AI analysis using declarative file m
 version: "1.0"
 
 # Enhanced file management configuration
-file_management:
+fileManagement:
   strategy: "structured"
-  base_path: "${OUTPUT_DIR}"
+  basePath: "${OUTPUT_DIR}"
 
   # Define custom categories for this workflow
   categories:
@@ -42,8 +42,8 @@ file_management:
       cleanup: false
 
   # Path template for this workflow
-  path_templates:
-    structured: "${base_path}/${category}/${workflow_name}/${date}_${time}/"
+  pathTemplates:
+    structured: "${basePath}/${category}/${workflowName}/${date}_${time}/"
 
   # Lifecycle management
   cleanup:
@@ -78,7 +78,7 @@ steps:
     description: "Install Trivy scanner"
 
     # File outputs for installation step
-    file_outputs:
+    fileOutputs:
       - name: "trivy-install.log"
         category: "execution_logs"
         description: "Trivy installation log"
@@ -100,7 +100,7 @@ steps:
     description: "Run focused Trivy scan on most critical areas"
 
     # Declarative file outputs
-    file_outputs:
+    fileOutputs:
       - name: "trivy-critical.json"
         category: "security_scans"
         description: "Critical and high severity vulnerabilities"
@@ -175,7 +175,7 @@ steps:
     description: "AI analysis of critical Trivy findings"
 
     # Input dependencies from previous step
-    file_inputs:
+    fileInputs:
       - step: "trivy_quick_scan"
         file: "trivy-critical.json"
         variable: "CRITICAL_VULNS_FILE"
@@ -192,7 +192,7 @@ steps:
         required: false
 
     # Output specification
-    file_outputs:
+    fileOutputs:
       - name: "trivy-critical-analysis.md"
         category: "security_analysis"
         description: "AI-generated security analysis and recommendations"

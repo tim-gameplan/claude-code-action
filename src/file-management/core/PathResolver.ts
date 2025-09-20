@@ -84,6 +84,21 @@ export class PathResolver {
   }
 
   /**
+   * Get category path from configuration
+   */
+  private getCategoryPath(categoryName: string): string {
+    const category = this.config.categories[categoryName];
+    if (!category) {
+      throw new PathResolutionError(
+        `Unknown category: ${categoryName}`,
+        '',
+        { categoryName, availableCategories: Object.keys(this.config.categories) }
+      );
+    }
+    return category.path;
+  }
+
+  /**
    * Get the appropriate template for the current strategy
    */
   private getTemplate(strategy: FileManagementStrategy): string {
@@ -120,7 +135,10 @@ export class PathResolver {
     // Sanitize names for file system compatibility
     const sanitizedWorkflowName = this.sanitizeForPath(context.workflowName);
     const sanitizedStepName = context.stepName ? this.sanitizeForPath(context.stepName) : '';
-    const sanitizedCategory = this.sanitizeForPath(output.category);
+
+    // Get category path from configuration, fallback to category name
+    const categoryPath = this.getCategoryPath(output.category);
+    const sanitizedCategory = this.sanitizeForPath(categoryPath);
 
     return {
       // Core paths

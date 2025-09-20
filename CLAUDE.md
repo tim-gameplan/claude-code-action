@@ -268,6 +268,118 @@ npx tsx src/enhanced-workflow-runner.ts --log-components workflow,claude --exclu
 
 **Development:** Use `--shell-logs=all --show-commands=true` to see all command execution.
 
+## YAML File Management System
+
+The Enhanced Workflow Runner now includes a comprehensive YAML-driven file management system that eliminates chronic file management issues and provides declarative control over file organization.
+
+### Key Features
+
+- **Declarative Configuration**: File management defined directly in workflow YAML
+- **Category-Based Organization**: Structured file organization with retention policies
+- **Automatic Path Resolution**: No more manual path configuration
+- **Environment Variable Injection**: Seamless integration with shell commands
+- **Validation & Error Handling**: Robust file validation and error reporting
+- **Legacy Compatibility**: Works alongside existing workflow formats
+
+### Enhanced Workflow Format
+
+```yaml
+name: "Enhanced Security Scan"
+description: "Security scan with declarative file management"
+version: "2.0"
+
+# File management configuration
+fileManagement:
+  strategy: "structured"
+  basePath: "${OUTPUT_DIR}"
+  categories:
+    security_scans:
+      path: "scans/"
+      retention: "7d"
+      formats: ["json", "xml", "sarif"]
+    reports:
+      path: "reports/"
+      retention: "30d"
+      formats: ["html", "md", "txt"]
+
+steps:
+  - name: "vulnerability_scan"
+    type: "shell"
+    description: "Run security vulnerability scan"
+    fileOutputs:
+      - name: "vulnerabilities.json"
+        category: "security_scans"
+        description: "Vulnerability scan results"
+        required: true
+        format: "json"
+        validation:
+          minSize: 50
+          formatCheck: true
+    commands:
+      - 'trivy fs --format json --output "${WF_OUTPUT_VULNERABILITIES_JSON}" .'
+
+  - name: "generate_report"
+    type: "shell"
+    description: "Generate security report"
+    fileInputs:
+      - step: "vulnerability_scan"
+        file: "vulnerabilities.json"
+        variable: "VULNS_FILE"
+        required: true
+    fileOutputs:
+      - name: "security-report.html"
+        category: "reports"
+        description: "Security analysis report"
+        required: true
+        format: "html"
+    commands:
+      - 'generate-report "${VULNS_FILE}" > "${WF_OUTPUT_SECURITY_REPORT_HTML}"'
+```
+
+### Usage Examples
+
+```bash
+# Run enhanced workflow with YAML file management
+npx tsx src/cli-v2.ts run workflows/examples/trivy-quick-scan-enhanced.yml
+
+# Validate enhanced workflow format
+npx tsx src/cli-v2.ts validate workflows/examples/trivy-quick-scan-enhanced.yml
+
+# Show enhanced workflow information
+npx tsx src/cli-v2.ts info workflows/examples/trivy-quick-scan-enhanced.yml
+
+# Dry run to see file organization without execution
+npx tsx src/cli-v2.ts run workflows/security-scan.yml --dry-run
+
+# Validate workflow structure only
+npx tsx src/cli-v2.ts run workflows/security-scan.yml --validate-only
+```
+
+### File Management Strategies
+
+- **structured**: Organized by category/workflow/timestamp (recommended)
+- **flat**: All files in base directory
+- **timestamped**: Organized by timestamp only
+- **hybrid**: Custom path templates with fallbacks
+
+### Environment Variables
+
+The system automatically generates environment variables for shell steps:
+
+- `WF_OUTPUT_<FILENAME>`: Full path to output file (underscores, uppercase)
+- `WF_CATEGORY_<CATEGORY>`: Directory path for category
+- Input variables: Custom names specified in fileInputs
+
+### Testing
+
+```bash
+# Run comprehensive validation test suite
+npx tsx test-comprehensive-validation.ts
+
+# Test specific file management features
+bun test src/file-management/
+```
+
 ## Advanced Workflow Development
 
 This project includes comprehensive research and planning for next-generation AI-powered development intelligence:

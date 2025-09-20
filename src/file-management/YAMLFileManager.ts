@@ -46,12 +46,16 @@ export class YAMLFileManager implements IFileManager {
         timestamped: '${basePath}/${timestamp}'
       },
       strategy: this.config.strategy,
-      basePath: this.config.basePath
+      basePath: this.config.basePath,
+      categories: this.config.categories || {}
     });
 
+    const categories = this.config.categories || {};
+    const defaultCategory = Object.keys(categories).length > 0 ? Object.keys(categories)[0] : 'data';
+
     this.categoryManager = new CategoryManager({
-      categories: this.config.categories || {},
-      defaultCategory: 'raw_data'
+      categories,
+      defaultCategory
     });
 
     this.validationEngine = new ValidationEngine({
@@ -66,7 +70,7 @@ export class YAMLFileManager implements IFileManager {
    * Resolve file path for an output
    */
   resolvePath(output: FileOutput, context: ExecutionContext): string {
-    this.validateOutput(output);
+    this.validateOutputBasic(output);
     return this.pathResolver.resolvePath(output, context);
   }
 
@@ -151,7 +155,7 @@ export class YAMLFileManager implements IFileManager {
 
     // If file path provided, validate the actual file
     if (filePath) {
-      return this.validationEngine.validateOutput(output, filePath);
+      return await this.validationEngine.validateOutput(output, filePath);
     }
 
     return categoryValidation;
@@ -414,7 +418,7 @@ export class YAMLFileManager implements IFileManager {
 
   // Private helper methods
 
-  private validateOutput(output: FileOutput): void {
+  private validateOutputBasic(output: FileOutput): void {
     if (!output.name || !output.category) {
       throw new FileManagementError(
         'File output must have name and category',
@@ -442,10 +446,13 @@ export class YAMLFileManager implements IFileManager {
 
   private getStepOutputDirectory(stepName: string, context: ExecutionContext): string {
     // This would typically query the manifest or execution history
-    // For now, return a computed path
+    // For now, return a computed path using the first available category
+    const categories = Object.keys(this.config.categories || {});
+    const defaultCategory = categories.length > 0 ? categories[0] : 'data';
+
     const dummyOutput: FileOutput = {
       name: 'dummy',
-      category: 'raw_data',
+      category: defaultCategory,
       required: false
     };
 

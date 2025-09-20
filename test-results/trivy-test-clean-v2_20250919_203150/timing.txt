@@ -1,3 +1,0 @@
-Start Time: 
-End Time: 
-Execution Time: 1 seconds

@@ -54,17 +54,21 @@ npx tsx src/enhanced-workflow-runner.ts --list                    # List workflo
 # Basic workflow execution
 npx tsx src/enhanced-workflow-runner.ts workflows/trivy-quick-scan.yml
 
-# Quick security scan for CI/CD (clean, fast output)
+# Quick security scan for CI/CD (clean, fast output) - both formats supported
 npx tsx src/enhanced-workflow-runner.ts -b config/batch-security-quick.json --quiet
+npx tsx src/enhanced-workflow-runner.ts --batch=config/batch-security-quick.json --quiet
 
 # Comprehensive analysis with parallel processing
 npx tsx src/enhanced-workflow-runner.ts -b config/batch-comprehensive-analysis.json --parallel --verbose
+npx tsx src/enhanced-workflow-runner.ts --batch=config/batch-comprehensive-analysis.json --parallel --verbose
 
 # Silent batch processing with file logging only
 npx tsx src/enhanced-workflow-runner.ts -b config/batch-markitdown-complete.json --silent --log-file=./batch-run.log
+npx tsx src/enhanced-workflow-runner.ts --batch=config/batch-markitdown-complete.json --silent --log-file=./batch-run.log
 
-# Custom logging configuration for debugging
+# Custom logging configuration for debugging - both formats supported
 npx tsx src/enhanced-workflow-runner.ts --log-level=debug --log-components=workflow,claude --output-format=detailed
+npx tsx src/enhanced-workflow-runner.ts --log-level debug --log-components workflow,claude --output-format detailed
 ```
 
 ## Architecture Overview
@@ -199,6 +203,7 @@ src/
 The Enhanced Workflow Runner includes a comprehensive logging system designed for production use:
 
 ### Logging Levels
+
 - **ERROR**: Critical failures and errors only
 - **WARN**: Warnings and deprecation notices
 - **INFO**: General workflow progress (default)
@@ -208,39 +213,47 @@ The Enhanced Workflow Runner includes a comprehensive logging system designed fo
 ### Quick Start Examples
 
 ```bash
-# Quiet mode for batch operations (90% less output)
+# Quiet mode for batch operations (90% less output) - both formats supported
 npx tsx src/enhanced-workflow-runner.ts -b batch-config.json --parallel --quiet
+npx tsx src/enhanced-workflow-runner.ts --batch=batch-config.json --parallel --quiet
 
-# Debug mode for troubleshooting
+# Debug mode for troubleshooting - both formats supported
 npx tsx src/enhanced-workflow-runner.ts workflows/security-scan.yml --verbose
+npx tsx src/enhanced-workflow-runner.ts --workflow=workflows/security-scan.yml --verbose
 
-# Silent mode with file logging only
+# Silent mode with file logging only - both formats supported
 npx tsx src/enhanced-workflow-runner.ts -b batch-config.json --silent --log-file=./batch-run.log
+npx tsx src/enhanced-workflow-runner.ts --batch=batch-config.json --silent --log-file=./batch-run.log
 
-# Component-specific logging
+# Component-specific logging - both formats supported
 npx tsx src/enhanced-workflow-runner.ts --log-components=workflow,claude --exclude-logs=shell-output
+npx tsx src/enhanced-workflow-runner.ts --log-components workflow,claude --exclude-logs shell-output
 ```
 
 ### Logging Options
 
 **Log Levels:**
+
 - `--log-level=<level>`: Set specific level (error, warn, info, debug, trace)
 - `--quiet` / `-q`: Show errors only (equivalent to --log-level=error)
 - `--verbose` / `-v`: Show debug info (equivalent to --log-level=debug)
 - `--silent`: No terminal output, logs to file only
 
 **Component Filtering:**
+
 - `--log-components=<list>`: Only show logs from specified components
 - `--exclude-logs=<list>`: Hide logs from specified components
 - Components: `workflow`, `path-manager`, `claude`, `shell-output`, `batch`, `validation`, `system`
 
 **Output Formatting:**
+
 - `--output-format=<format>`: `minimal`, `summary`, `detailed`, `json`
 - `--shell-logs=<mode>`: Shell command logging: `all`, `errors-only`, `none`
 - `--show-commands=<bool>`: Show executed commands
 - `--show-progress=<bool>`: Show progress indicators
 
 **File Logging:**
+
 - `--log-file=auto`: Auto-generated timestamped log file (default)
 - `--log-file=<path>`: Custom log file path
 - `--no-file-logs`: Disable file logging
@@ -265,6 +278,7 @@ This project includes comprehensive research and planning for next-generation AI
 - **🎯 Task Organization**: Follow naming conventions in `docs/research/TASK_ORGANIZATION_SYSTEM.md`
 
 When working on advanced workflows:
+
 1. Reference the task taxonomy for proper task naming
 2. Follow implementation plans for detailed guidance
 3. Use progress tracking tools for project management

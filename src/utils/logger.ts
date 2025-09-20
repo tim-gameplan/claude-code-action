@@ -397,7 +397,11 @@ export class WorkflowLogger {
 }
 
 // Utility functions for parsing CLI options
-export function parseLogLevel(levelString: string): LogLevel {
+export function parseLogLevel(levelString?: string): LogLevel | null {
+  if (!levelString || typeof levelString !== 'string') {
+    return null;
+  }
+
   const level = levelString.toUpperCase();
   switch (level) {
     case "ERROR":
@@ -411,33 +415,38 @@ export function parseLogLevel(levelString: string): LogLevel {
     case "TRACE":
       return LogLevel.TRACE;
     default:
-      throw new Error(
-        `Invalid log level: ${levelString}. Valid levels: error, warn, info, debug, trace`,
-      );
+      return null;
   }
 }
 
-export function parseLogComponents(componentsString: string): LogComponent[] {
+export function parseLogComponents(componentsString?: string): LogComponent[] {
+  if (!componentsString || typeof componentsString !== 'string') {
+    return [];
+  }
+
   return componentsString
     .split(",")
     .map((c) => c.trim())
+    .filter((c) => c.length > 0)
     .map((c) => {
       const component = Object.values(LogComponent).find((comp) => comp === c);
       if (!component) {
-        throw new Error(
-          `Invalid log component: ${c}. Valid components: ${Object.values(LogComponent).join(", ")}`,
-        );
+        // Return null instead of throwing an error, filter out later
+        return null;
       }
       return component;
-    });
+    })
+    .filter((c): c is LogComponent => c !== null);
 }
 
-export function parseOutputFormat(formatString: string): OutputFormat {
+export function parseOutputFormat(formatString?: string): OutputFormat | null {
+  if (!formatString || typeof formatString !== 'string') {
+    return null;
+  }
+
   const format = formatString.toLowerCase() as OutputFormat;
   if (!Object.values(OutputFormat).includes(format)) {
-    throw new Error(
-      `Invalid output format: ${formatString}. Valid formats: ${Object.values(OutputFormat).join(", ")}`,
-    );
+    return null;
   }
   return format;
 }

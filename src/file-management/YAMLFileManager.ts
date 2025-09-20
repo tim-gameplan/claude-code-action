@@ -110,16 +110,29 @@ export class YAMLFileManager implements IFileManager {
     // Add category-specific directory variables
     const categories = this.categoryManager.getAllCategories();
     for (const [categoryName, categoryConfig] of Object.entries(categories)) {
-      if (!categoryName) {
-        console.warn("Warning: Found undefined category name in getAllCategories()");
+      // Defensive check for undefined or null category names
+      if (!categoryName || typeof categoryName !== 'string') {
+        console.warn(`Warning: Found invalid category name: ${categoryName}, skipping`);
         continue;
       }
-      const categoryPath = this.pathResolver.resolveTemplate(
-        `${this.config.basePath}/${categoryConfig.path}`,
-        this.pathResolver['prepareTemplateVariables']({ category: categoryName } as FileOutput, context)
-      );
-      const varName = `WF_CATEGORY_${categoryName.toUpperCase()}`;
-      vars[varName] = categoryPath;
+
+      // Defensive check for undefined or null category config
+      if (!categoryConfig || typeof categoryConfig !== 'object' || !categoryConfig.path) {
+        console.warn(`Warning: Found invalid category config for '${categoryName}', skipping`);
+        continue;
+      }
+
+      try {
+        const categoryPath = this.pathResolver.resolveTemplate(
+          `${this.config.basePath}/${categoryConfig.path}`,
+          this.pathResolver['prepareTemplateVariables']({ category: categoryName } as FileOutput, context)
+        );
+        const varName = `WF_CATEGORY_${categoryName.toUpperCase()}`;
+        vars[varName] = categoryPath;
+      } catch (error) {
+        console.warn(`Warning: Failed to process category '${categoryName}': ${error.message}`);
+        continue;
+      }
     }
 
     return vars;
@@ -441,14 +454,25 @@ export class YAMLFileManager implements IFileManager {
   }
 
   private generateVariableName(prefix: string, fileName: string): string {
-    if (!fileName) {
-      throw new Error(`File name is undefined when generating variable name with prefix: ${prefix}`);
+    if (!fileName || typeof fileName !== 'string') {
+      throw new Error(`File name is undefined or not a string when generating variable name with prefix: ${prefix}. Got: ${typeof fileName} - ${fileName}`);
     }
-    return `WF_${prefix}_${fileName
+
+    // Ensure prefix is also valid
+    if (!prefix || typeof prefix !== 'string') {
+      throw new Error(`Prefix is undefined or not a string when generating variable name. Got: ${typeof prefix} - ${prefix}`);
+    }
+
+    const sanitizedFileName = fileName
       .replace(/[^a-zA-Z0-9]/g, '_')
       .replace(/_+/g, '_')
-      .replace(/^_|_$/g, '')
-      .toUpperCase()}`;
+      .replace(/^_|_$/g, '');
+
+    if (!sanitizedFileName) {
+      throw new Error(`Sanitized file name is empty after processing: '${fileName}' with prefix: ${prefix}`);
+    }
+
+    return `WF_${prefix}_${sanitizedFileName.toUpperCase()}`;
   }
 
   private getStepOutputDirectory(stepName: string, context: ExecutionContext): string {

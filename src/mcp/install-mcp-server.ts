@@ -85,6 +85,14 @@ export async function prepareMcpConfig(
       tool.startsWith("mcp__github_ci__"),
     );
 
+    const hasSonarQubeTools = allowedToolsList.some((tool) =>
+      tool.startsWith("mcp__sonarqube__"),
+    );
+
+    const hasCodeClimateTools = allowedToolsList.some((tool) =>
+      tool.startsWith("mcp__codeclimate__"),
+    );
+
     const baseMcpConfig: { mcpServers: Record<string, unknown> } = {
       mcpServers: {},
     };
@@ -214,6 +222,37 @@ export async function prepareMcpConfig(
         env: {
           GITHUB_PERSONAL_ACCESS_TOKEN: githubToken,
           GITHUB_HOST: GITHUB_SERVER_URL,
+        },
+      };
+    }
+
+    // Include SonarQube MCP server when requested
+    if (hasSonarQubeTools) {
+      baseMcpConfig.mcpServers.sonarqube = {
+        command: "bun",
+        args: [
+          "run",
+          `${process.env.GITHUB_ACTION_PATH}/src/mcp/sonarqube-server.ts`,
+        ],
+        env: {
+          SONARQUBE_HOST: process.env.SONARQUBE_HOST || "https://sonarcloud.io",
+          SONARQUBE_TOKEN: process.env.SONARQUBE_TOKEN || "",
+          SONARQUBE_PROJECT_KEY: process.env.SONARQUBE_PROJECT_KEY || "",
+          SONARQUBE_ORGANIZATION: process.env.SONARQUBE_ORGANIZATION || "",
+        },
+      };
+    }
+
+    // Include CodeClimate MCP server when requested
+    if (hasCodeClimateTools) {
+      baseMcpConfig.mcpServers.codeclimate = {
+        command: "bun",
+        args: [
+          "run",
+          `${process.env.GITHUB_ACTION_PATH}/src/mcp/codeclimate-server.ts`,
+        ],
+        env: {
+          CODECLIMATE_API_TOKEN: process.env.CODECLIMATE_API_TOKEN || "",
         },
       };
     }

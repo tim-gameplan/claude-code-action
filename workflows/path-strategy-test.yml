@@ -1,0 +1,281 @@
+name: Universal Path Strategy Test
+description: Test workflow to validate universal path resolution capabilities
+version: "2.0"
+fileManagement:
+  strategy: structured
+  basePath: ${OUTPUT_DIR}
+  categories:
+    security_scans:
+      path: scans/
+      retention: 7d
+      formats:
+        - json
+        - xml
+        - sarif
+      validation:
+        minSize: 50
+        formatCheck: true
+    reports:
+      path: reports/
+      retention: 30d
+      formats:
+        - html
+        - md
+        - txt
+    execution_logs:
+      path: logs/
+      retention: 3d
+      formats:
+        - log
+        - txt
+    quality_reports:
+      path: quality/
+      retention: 14d
+      formats:
+        - json
+        - xml
+        - html
+    documentation:
+      path: docs/
+      retention: 90d
+      formats:
+        - md
+        - html
+        - txt
+    analysis:
+      path: analysis/
+      retention: 30d
+      formats:
+        - json
+        - md
+        - txt
+config:
+  timeout: 300
+  retry_attempts: 1
+steps:
+  - name: test_environment_variables
+    type: shell
+    description: Verify all universal path environment variables are set correctly
+    fileOutputs:
+      - name: environment-test.log
+        category: quality_reports
+        description: environment_test output file
+        required: true
+        format: text
+        validation:
+          minSize: 50
+          formatCheck: true
+    commands:
+      - |
+        {
+          echo "🔍 Testing Universal Path Environment Variables"
+          echo "============================================="
+
+          # Test primary path variables
+          echo "Primary Paths:"
+          echo "  WORKFLOW_OUTPUT_DIR: ${WORKFLOW_OUTPUT_DIR:-NOT SET}"
+          echo "  WORKFLOW_NAME: ${WORKFLOW_NAME:-NOT SET}"
+          echo "  WORKFLOW_TIMESTAMP: ${WORKFLOW_TIMESTAMP:-NOT SET}"
+          echo "  WORKFLOW_ROOT_DIR: ${WORKFLOW_ROOT_DIR:-NOT SET}"
+          echo "  WORKFLOW_SCRIPTS_DIR: ${WORKFLOW_SCRIPTS_DIR:-NOT SET}"
+          echo "  WORKFLOW_TARGET_DIR: ${WORKFLOW_TARGET_DIR:-NOT SET}"
+
+          # Test Universal Path Manager integration
+          echo ""
+          echo "Universal Path Manager Integration:"
+          echo "  REPORTS_ROOT: ${REPORTS_ROOT:-NOT SET}"
+          echo "  RUN_LOG_PATH: ${RUN_LOG_PATH:-NOT SET}"
+
+          # Test script discovery paths
+          echo ""
+          echo "Script Discovery:"
+          echo "  CLAUDE_CODE_ACTION_DIR: ${CLAUDE_CODE_ACTION_DIR:-NOT SET}"
+          echo "  SCRIPT_SEARCH_PATHS: ${SCRIPT_SEARCH_PATHS:-NOT SET}"
+
+          # Test legacy compatibility
+          echo ""
+          echo "Legacy Compatibility:"
+          echo "  OUTPUT_DIR: ${OUTPUT_DIR:-NOT SET}"
+          echo "  CLAUDE_OUTPUT_DIR: ${CLAUDE_OUTPUT_DIR:-NOT SET}"
+
+          # Verify directories exist
+          echo ""
+          echo "Directory Verification:"
+          [ -d "$WORKFLOW_OUTPUT_DIR" ] && echo "  ✅ WORKFLOW_OUTPUT_DIR exists" || echo "  ❌ WORKFLOW_OUTPUT_DIR missing"
+          [ -d "$WORKFLOW_ROOT_DIR" ] && echo "  ✅ WORKFLOW_ROOT_DIR exists" || echo "  ❌ WORKFLOW_ROOT_DIR missing"
+          [ -d "$WORKFLOW_SCRIPTS_DIR" ] && echo "  ✅ WORKFLOW_SCRIPTS_DIR exists" || echo "  ❌ WORKFLOW_SCRIPTS_DIR missing"
+          [ -d "$WORKFLOW_TARGET_DIR" ] && echo "  ✅ WORKFLOW_TARGET_DIR exists" || echo "  ❌ WORKFLOW_TARGET_DIR missing"
+        } > "${WF_OUTPUT_ENVIRONMENT_TEST_LOG}" 2>&1
+
+        echo "Environment test completed and saved to: $WORKFLOW_OUTPUT_DIR/environment-test.log"
+  - name: test_script_finder
+    type: shell
+    description: Test universal script finder function
+    fileOutputs:
+      - name: script-finder-test.log
+        category: quality_reports
+        description: script_finder_test output file
+        required: true
+        format: text
+        validation:
+          minSize: 50
+          formatCheck: true
+    commands:
+      - |
+        {
+          echo "🔧 Testing Universal Script Finder Function"
+          echo "==========================================="
+
+          # Test finding existing scripts
+          echo ""
+          echo "Testing script discovery:"
+
+          # Test HTML generator script
+          if SCRIPT_PATH=$(find_script "generate-universal-html-report.js"); then
+            echo "  ✅ Found HTML generator: $SCRIPT_PATH"
+            [ -x "$SCRIPT_PATH" ] && echo "    ✅ Script is executable" || echo "    ⚠️  Script exists but not executable"
+          else
+            echo "  ❌ HTML generator not found"
+          fi
+
+          # Test security report script
+          if SCRIPT_PATH=$(find_script "generate-html-security-report.js"); then
+            echo "  ✅ Found security report generator: $SCRIPT_PATH"
+            [ -x "$SCRIPT_PATH" ] && echo "    ✅ Script is executable" || echo "    ⚠️  Script exists but not executable"
+          else
+            echo "  ❌ Security report generator not found"
+          fi
+
+          # Test non-existent script
+          echo ""
+          echo "Testing non-existent script:"
+          if SCRIPT_PATH=$(find_script "non-existent-script.js"); then
+            echo "  ❌ Unexpectedly found non-existent script: $SCRIPT_PATH"
+          else
+            echo "  ✅ Correctly reported non-existent script as not found"
+          fi
+
+          # Test system command
+          echo ""
+          echo "Testing system command discovery:"
+          if SCRIPT_PATH=$(find_script "node"); then
+            echo "  ✅ Found system command: $SCRIPT_PATH"
+          else
+            echo "  ⚠️  Node.js not found in PATH"
+          fi
+        } > "${WF_OUTPUT_SCRIPT_FINDER_TEST_LOG}" 2>&1
+
+        echo "Script finder test completed and saved to: $WORKFLOW_OUTPUT_DIR/script-finder-test.log"
+  - name: test_html_generation
+    type: shell
+    description: Test HTML generation using universal path strategy
+    fileOutputs:
+      - name: html-generation-test.log
+        category: quality_reports
+        description: html_generation_test output file
+        required: true
+        format: text
+        validation:
+          minSize: 50
+          formatCheck: true
+      - name: test-report.html
+        category: reports
+        description: test_report output file
+        required: true
+        format: html
+        validation:
+          minSize: 50
+          formatCheck: true
+    commands:
+      - |
+        {
+          echo "📊 Testing HTML Generation with Universal Paths"
+          echo "==============================================="
+
+          # Create sample data for HTML generation
+          echo "Creating test data..."
+          cat > "$WORKFLOW_OUTPUT_DIR/test-data.json" << 'EOF'
+        {
+          "test_results": {
+            "total_tests": 42,
+            "passed": 38,
+            "failed": 4,
+            "score": 90.5
+          },
+          "timestamp": "2025-09-19T00:00:00Z"
+        }
+        EOF
+
+          # Try to generate HTML report using universal script finder
+          if SCRIPT_PATH=$(find_script "generate-universal-html-report.js"); then
+            echo "✅ Script found: $SCRIPT_PATH"
+            echo "Generating HTML report..."
+
+            if node "$SCRIPT_PATH" "$WORKFLOW_OUTPUT_DIR" "${WF_OUTPUT_TEST_REPORT_HTML}" "test"; then
+              echo "✅ HTML report generated successfully"
+
+              # Verify the HTML file was created and has content
+              if [ -f "${WF_OUTPUT_TEST_REPORT_HTML}" ] && [ -s "${WF_OUTPUT_TEST_REPORT_HTML}" ]; then
+                echo "✅ HTML file exists and has content"
+                FILE_SIZE=$(wc -c < "${WF_OUTPUT_TEST_REPORT_HTML}")
+                echo "  📏 File size: $FILE_SIZE bytes"
+              else
+                echo "❌ HTML file was not created or is empty"
+              fi
+            else
+              echo "❌ HTML generation failed"
+            fi
+          else
+            echo "❌ HTML generator script not found - universal path strategy failed"
+          fi
+        } > "${WF_OUTPUT_HTML_GENERATION_TEST_LOG}" 2>&1
+
+        echo "HTML generation test completed and saved to: $WORKFLOW_OUTPUT_DIR/html-generation-test.log"
+  - name: analyze_path_strategy_results
+    type: claude
+    description: Analyze the results of universal path strategy testing
+    fileOutputs:
+      - name: path-strategy-analysis.md
+        category: reports
+        description: path_strategy_analysis output file
+        required: true
+        format: markdown
+        validation:
+          minSize: 50
+          formatCheck: true
+    prompt: |
+      Analyze the results of the universal path strategy testing and provide a comprehensive assessment.
+
+      Review the test outputs and determine:
+
+      1. **Environment Variable Coverage**
+         - Are all required variables being set correctly?
+         - Is legacy compatibility maintained?
+         - Are directories being created and validated properly?
+
+      2. **Script Discovery Functionality**
+         - Does the find_script function work across all strategies?
+         - Can it find existing scripts reliably?
+         - Does it handle non-existent scripts gracefully?
+         - Are error messages clear and helpful?
+
+      3. **HTML Generation Integration**
+         - Can workflows successfully generate HTML reports?
+         - Is the path resolution transparent to the workflow?
+         - Are output files created in the correct locations?
+
+      4. **Overall Assessment**
+         - Is the universal path strategy working as designed?
+         - What are the strengths and weaknesses?
+         - Are there any gaps or issues that need addressing?
+
+      5. **Recommendations**
+         - What improvements could be made?
+         - Are there additional test cases needed?
+         - Should any changes be made to the implementation?
+
+      Provide specific examples from the test results and actionable recommendations.
+    tools:
+      allowed:
+        - Read
+        - Glob

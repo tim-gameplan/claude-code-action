@@ -1,0 +1,36 @@
+{
+  "name": "Parallel Execution Test",
+  "description": "Quick test of parallel workflow execution",
+  "defaults": {
+    "output_base": "./parallel-test-reports",
+    "workflow": "workflows/trivy-quick-scan.yml",
+    "parallel": true,
+    "timestamp_format": "YYYY-MM-DD_HH-mm-ss"
+  },
+  "projects": [
+    {
+      "name": "main-project-test1",
+      "path": ".",
+      "output_dir": "${output_base}/test1/${name}_${timestamp}",
+      "config": {
+        "timeout": 60,
+        "custom_params": {
+          "PROJECT_TYPE": "github-action",
+          "TEST_MODE": "fast"
+        }
+      }
+    },
+    {
+      "name": "main-project-test2",
+      "path": ".",
+      "output_dir": "${output_base}/test2/${name}_${timestamp}",
+      "config": {
+        "timeout": 60,
+        "custom_params": {
+          "PROJECT_TYPE": "github-action",
+          "TEST_MODE": "quick"
+        }
+      }
+    }
+  ]
+}

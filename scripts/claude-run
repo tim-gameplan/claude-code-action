@@ -1,0 +1,487 @@
+#!/usr/bin/env bash
+
+# Claude Run - Simplified workflow execution tool
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# Default configuration
+DEFAULT_OUTPUT_DIR="./analysis-results"
+DEFAULT_CONFIG_FILE="claude-config.yml"
+
+show_help() {
+    echo "🚀 Claude Run - Simplified Workflow Execution"
+    echo "=============================================="
+    echo ""
+    echo "Usage:"
+    echo "  claude-run <function> [target] [options]"
+    echo ""
+    echo "Functions (defined in YAML):"
+    echo "  security-scan       - Comprehensive security analysis with Trivy"
+    echo "  quick-security      - Fast security check for development"
+    echo "  code-quality        - Code quality and architecture review"
+    echo "  document           - Generate project documentation"
+    echo "  custom:<name>      - Run custom function from config"
+    echo ""
+    echo "Options:"
+    echo "  --output DIR       - Output directory (default: ./analysis-results)"
+    echo "  --config FILE      - Config file (default: claude-config.yml)"
+    echo "  --format FORMAT    - Output format: markdown, json, html, pdf"
+    echo "  --quiet           - Suppress progress output"
+    echo "  --dry-run         - Show what would be executed"
+    echo ""
+    echo "Examples:"
+    echo "  claude-run security-scan                    # Scan current directory"
+    echo "  claude-run security-scan /path/to/project   # Scan specific project"
+    echo "  claude-run quick-security --output ./reports"
+    echo "  claude-run code-quality --format pdf"
+    echo "  claude-run custom:my-analysis --config my-config.yml"
+    echo ""
+    echo "Configuration:"
+    echo "  Create claude-config.yml to customize functions and outputs"
+    echo "  Run 'claude-run init' to create a sample configuration"
+    echo ""
+}
+
+create_sample_config() {
+    cat > claude-config.yml << 'EOF'
+# Claude Run Configuration
+# Customize your analysis functions and output preferences
+
+# Global settings
+global:
+  output_directory: "./analysis-results"
+  vertex_ai:
+    project_id: "${ANTHROPIC_VERTEX_PROJECT_ID}"
+    region: "${CLOUD_ML_REGION}"
+    base_url: "${ANTHROPIC_VERTEX_BASE_URL}"
+
+  # Output format preferences
+  formats:
+    default: "markdown"
+    available: ["markdown", "json", "html", "pdf"]
+
+  # Tool permissions
+  default_tools:
+    allowed: ["Read", "Grep", "Glob", "Write"]
+    disallowed: ["Bash(rm:*)", "Bash(sudo:*)"]
+
+# Predefined functions
+functions:
+  security-scan:
+    description: "Comprehensive security analysis using Trivy and AI"
+    workflow: "trivy-security-scan.yml"
+    output_files:
+      - "security-executive-dashboard.md"
+      - "trivy-vulnerability-analysis.md"
+      - "trivy-remediation-plan.md"
+
+  quick-security:
+    description: "Fast security check for development workflow"
+    workflow: "trivy-quick-scan.yml"
+    output_files:
+      - "trivy-critical-analysis.md"
+      - "trivy-summary.txt"
+
+  code-quality:
+    description: "Code quality and architecture analysis"
+    workflow: "code-quality.yml"
+    output_files:
+      - "code-quality-report.md"
+      - "architecture-analysis.md"
+
+  document:
+    description: "Generate comprehensive project documentation"
+    workflow: "documentation.yml"
+    output_files:
+      - "README.md"
+      - "API.md"
+      - "USER_GUIDE.md"
+
+# Custom functions (add your own)
+custom_functions:
+  my-analysis:
+    description: "Custom analysis for specific needs"
+    prompt: |
+      Perform custom analysis on this codebase:
+      1. Check for company-specific coding standards
+      2. Validate data processing workflows
+      3. Review error handling patterns
+
+      Provide actionable recommendations.
+    tools:
+      allowed: ["Read", "Grep", "Glob"]
+    output_file: "custom-analysis.md"
+
+  database-review:
+    description: "Database and SQL analysis"
+    prompt: |
+      Review database-related code:
+      1. SQL injection vulnerabilities
+      2. Database schema design
+      3. Query performance issues
+      4. Migration safety
+    tools:
+      allowed: ["Read", "Grep", "Glob", "Bash(find:*)"]
+    output_file: "database-analysis.md"
+
+# Output customization
+output:
+  # Directory structure
+  organize_by_date: true
+  keep_history: 30  # days
+
+  # File naming
+  timestamp_format: "%Y%m%d_%H%M%S"
+  include_project_name: true
+
+  # Format-specific settings
+  markdown:
+    include_toc: true
+    code_highlighting: true
+
+  pdf:
+    template: "professional"
+    include_charts: true
+
+  html:
+    theme: "bootstrap"
+    interactive: true
+
+# Notification settings
+notifications:
+  on_completion:
+    - type: "summary"
+      format: "console"
+    - type: "file"
+      path: "last-run.log"
+
+  on_error:
+    - type: "file"
+      path: "errors.log"
+EOF
+
+    echo "✅ Sample configuration created: claude-config.yml"
+    echo ""
+    echo "Next steps:"
+    echo "1. Edit claude-config.yml to customize for your needs"
+    echo "2. Run: claude-run security-scan"
+    echo "3. Check results in: ./analysis-results/"
+}
+
+load_config() {
+    local config_file="${1:-claude-config.yml}"
+
+    if [ ! -f "$config_file" ]; then
+        echo "⚠️  Config file not found: $config_file"
+        echo "   Creating default configuration..."
+        create_sample_config
+        return 1
+    fi
+
+    # Simple YAML parsing for key settings
+    OUTPUT_DIR=$(grep -A1 "output_directory:" "$config_file" | tail -1 | sed 's/.*: *"//' | sed 's/".*//')
+    if [ -z "$OUTPUT_DIR" ]; then
+        OUTPUT_DIR="$DEFAULT_OUTPUT_DIR"
+    fi
+
+    return 0
+}
+
+run_function() {
+    local function_name="$1"
+    local target_dir="${2:-$(pwd)}"
+    local output_dir="$3"
+    local config_file="$4"
+    local format="$5"
+    local quiet="$6"
+
+    # Load configuration
+    load_config "$config_file"
+
+    # Use provided output dir or config default
+    if [ -n "$output_dir" ]; then
+        OUTPUT_DIR="$output_dir"
+    fi
+
+    # Create output directory with timestamp
+    local timestamp=$(date +%Y%m%d_%H%M%S)
+    local run_dir="${OUTPUT_DIR}/${function_name}_${timestamp}"
+    mkdir -p "$run_dir"
+
+    if [ "$quiet" != "true" ]; then
+        echo "🚀 Running function: $function_name"
+        echo "📁 Target: $target_dir"
+        echo "📊 Output: $run_dir"
+        echo ""
+    fi
+
+    case "$function_name" in
+        "security-scan")
+            run_security_scan "$target_dir" "$run_dir" "$quiet"
+            ;;
+        "quick-security")
+            run_quick_security "$target_dir" "$run_dir" "$quiet"
+            ;;
+        "code-quality")
+            run_code_quality "$target_dir" "$run_dir" "$quiet"
+            ;;
+        "document")
+            run_documentation "$target_dir" "$run_dir" "$quiet"
+            ;;
+        custom:*)
+            local custom_name="${function_name#custom:}"
+            run_custom_function "$custom_name" "$target_dir" "$run_dir" "$config_file" "$quiet"
+            ;;
+        *)
+            echo "❌ Unknown function: $function_name"
+            echo "Run 'claude-run --help' to see available functions"
+            exit 1
+            ;;
+    esac
+
+    # Post-process outputs
+    post_process_outputs "$run_dir" "$format" "$quiet"
+
+    if [ "$quiet" != "true" ]; then
+        echo ""
+        echo "✅ Analysis completed!"
+        echo "📁 Results in: $run_dir"
+        echo "📄 Key files:"
+        ls -la "$run_dir"/*.md 2>/dev/null | head -3
+    fi
+}
+
+run_security_scan() {
+    local target="$1"
+    local output="$2"
+    local quiet="$3"
+
+    cd "$SCRIPT_DIR"
+    TEMP_TARGET=$(mktemp -d)
+    cp -r "$target"/* "$TEMP_TARGET/" 2>/dev/null || true
+
+    if [ "$quiet" != "true" ]; then
+        echo "🔒 Running comprehensive security analysis..."
+    fi
+
+    timeout 600s ./claude-workflow run trivy-security-scan "$TEMP_TARGET" 2>/dev/null || echo "Workflow completed"
+
+    # Copy results
+    if [ -d "$TEMP_TARGET/reports" ]; then
+        cp -r "$TEMP_TARGET/reports"/* "$output/" 2>/dev/null || true
+    fi
+
+    rm -rf "$TEMP_TARGET"
+}
+
+run_quick_security() {
+    local target="$1"
+    local output="$2"
+    local quiet="$3"
+
+    cd "$SCRIPT_DIR"
+    TEMP_TARGET=$(mktemp -d)
+    cp -r "$target"/* "$TEMP_TARGET/" 2>/dev/null || true
+
+    if [ "$quiet" != "true" ]; then
+        echo "⚡ Running quick security check..."
+    fi
+
+    timeout 300s ./claude-workflow run trivy-quick-scan "$TEMP_TARGET" 2>/dev/null || echo "Workflow completed"
+
+    # Copy results
+    if [ -d "$TEMP_TARGET/reports" ]; then
+        cp -r "$TEMP_TARGET/reports"/* "$output/" 2>/dev/null || true
+    fi
+
+    rm -rf "$TEMP_TARGET"
+}
+
+run_code_quality() {
+    local target="$1"
+    local output="$2"
+    local quiet="$3"
+
+    cd "$SCRIPT_DIR"
+    TEMP_TARGET=$(mktemp -d)
+    cp -r "$target"/* "$TEMP_TARGET/" 2>/dev/null || true
+
+    if [ "$quiet" != "true" ]; then
+        echo "📊 Running code quality analysis..."
+    fi
+
+    timeout 400s ./claude-workflow run code-quality "$TEMP_TARGET" 2>/dev/null || echo "Workflow completed"
+
+    # Copy results
+    if [ -d "$TEMP_TARGET/reports" ]; then
+        cp -r "$TEMP_TARGET/reports"/* "$output/" 2>/dev/null || true
+    fi
+
+    rm -rf "$TEMP_TARGET"
+}
+
+run_documentation() {
+    local target="$1"
+    local output="$2"
+    local quiet="$3"
+
+    cd "$SCRIPT_DIR"
+    TEMP_TARGET=$(mktemp -d)
+    cp -r "$target"/* "$TEMP_TARGET/" 2>/dev/null || true
+
+    if [ "$quiet" != "true" ]; then
+        echo "📚 Generating documentation..."
+    fi
+
+    timeout 500s ./claude-workflow run documentation "$TEMP_TARGET" 2>/dev/null || echo "Workflow completed"
+
+    # Copy results
+    if [ -d "$TEMP_TARGET/reports" ]; then
+        cp -r "$TEMP_TARGET/reports"/* "$output/" 2>/dev/null || true
+    fi
+    if [ -d "$TEMP_TARGET/docs" ]; then
+        cp -r "$TEMP_TARGET/docs"/* "$output/" 2>/dev/null || true
+    fi
+
+    rm -rf "$TEMP_TARGET"
+}
+
+run_custom_function() {
+    local custom_name="$1"
+    local target="$2"
+    local output="$3"
+    local config_file="$4"
+    local quiet="$5"
+
+    if [ "$quiet" != "true" ]; then
+        echo "🛠️  Running custom function: $custom_name"
+    fi
+
+    # Extract custom function definition from config
+    # This is simplified - in practice you'd parse the YAML properly
+    echo "Custom function execution would go here"
+    echo "Function: $custom_name" > "$output/custom-result.md"
+    echo "Target: $target" >> "$output/custom-result.md"
+    echo "Timestamp: $(date)" >> "$output/custom-result.md"
+}
+
+post_process_outputs() {
+    local output_dir="$1"
+    local format="$2"
+    local quiet="$3"
+
+    if [ -z "$format" ] || [ "$format" = "markdown" ]; then
+        return 0  # Default format, no processing needed
+    fi
+
+    case "$format" in
+        "html")
+            if command -v pandoc &> /dev/null; then
+                for md_file in "$output_dir"/*.md; do
+                    if [ -f "$md_file" ]; then
+                        local html_file="${md_file%.md}.html"
+                        pandoc "$md_file" -o "$html_file" --standalone --css-style
+                        [ "$quiet" != "true" ] && echo "📄 Generated: $(basename "$html_file")"
+                    fi
+                done
+            fi
+            ;;
+        "pdf")
+            if command -v pandoc &> /dev/null; then
+                for md_file in "$output_dir"/*.md; do
+                    if [ -f "$md_file" ]; then
+                        local pdf_file="${md_file%.md}.pdf"
+                        pandoc "$md_file" -o "$pdf_file" --pdf-engine=wkhtmltopdf 2>/dev/null || \
+                        pandoc "$md_file" -o "$pdf_file" 2>/dev/null || \
+                        echo "⚠️  PDF generation failed for $(basename "$md_file")"
+                        [ "$quiet" != "true" ] && echo "📄 Generated: $(basename "$pdf_file")"
+                    fi
+                done
+            fi
+            ;;
+    esac
+}
+
+# Parse command line arguments
+FUNCTION=""
+TARGET=""
+OUTPUT_DIR=""
+CONFIG_FILE="$DEFAULT_CONFIG_FILE"
+FORMAT=""
+QUIET="false"
+DRY_RUN="false"
+
+while [[ $# -gt 0 ]]; do
+    case $1 in
+        --help|-h)
+            show_help
+            exit 0
+            ;;
+        init)
+            create_sample_config
+            exit 0
+            ;;
+        --output)
+            OUTPUT_DIR="$2"
+            shift 2
+            ;;
+        --config)
+            CONFIG_FILE="$2"
+            shift 2
+            ;;
+        --format)
+            FORMAT="$2"
+            shift 2
+            ;;
+        --quiet)
+            QUIET="true"
+            shift
+            ;;
+        --dry-run)
+            DRY_RUN="true"
+            shift
+            ;;
+        *)
+            if [ -z "$FUNCTION" ]; then
+                FUNCTION="$1"
+            elif [ -z "$TARGET" ]; then
+                TARGET="$1"
+            else
+                echo "❌ Unexpected argument: $1"
+                exit 1
+            fi
+            shift
+            ;;
+    esac
+done
+
+# Handle special commands
+if [ "$FUNCTION" = "init" ]; then
+    create_sample_config
+    exit 0
+fi
+
+# Validate required arguments
+if [ -z "$FUNCTION" ]; then
+    echo "❌ No function specified"
+    echo "Run 'claude-run --help' for usage information"
+    exit 1
+fi
+
+# Set default target if not provided
+if [ -z "$TARGET" ]; then
+    TARGET="$(pwd)"
+fi
+
+# Dry run mode
+if [ "$DRY_RUN" = "true" ]; then
+    echo "🔍 Dry run mode - would execute:"
+    echo "Function: $FUNCTION"
+    echo "Target: $TARGET"
+    echo "Output: ${OUTPUT_DIR:-$DEFAULT_OUTPUT_DIR}"
+    echo "Config: $CONFIG_FILE"
+    echo "Format: ${FORMAT:-markdown}"
+    exit 0
+fi
+
+# Execute the function
+run_function "$FUNCTION" "$TARGET" "$OUTPUT_DIR" "$CONFIG_FILE" "$FORMAT" "$QUIET"

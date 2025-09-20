@@ -1,0 +1,4 @@
+#!/bin/bash
+
+# Quick security scan wrapper - analysis only
+exec "$(dirname "$0")/claude-security-suite" "$@" --scan-only

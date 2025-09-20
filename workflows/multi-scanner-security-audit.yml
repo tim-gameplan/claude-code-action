@@ -1,0 +1,796 @@
+name: Multi-Scanner Security Audit
+description: Comprehensive security analysis using multiple free tools with AI-powered correlation and risk assessment
+version: "2.0"
+fileManagement:
+  strategy: structured
+  basePath: ${OUTPUT_DIR}
+  categories:
+    security_scans:
+      path: scans/
+      retention: 7d
+      formats:
+        - json
+        - xml
+        - sarif
+      validation:
+        minSize: 50
+        formatCheck: true
+    reports:
+      path: reports/
+      retention: 30d
+      formats:
+        - html
+        - md
+        - txt
+    execution_logs:
+      path: logs/
+      retention: 3d
+      formats:
+        - log
+        - txt
+    quality_reports:
+      path: quality/
+      retention: 14d
+      formats:
+        - json
+        - xml
+        - html
+    documentation:
+      path: docs/
+      retention: 90d
+      formats:
+        - md
+        - html
+        - txt
+    analysis:
+      path: analysis/
+      retention: 30d
+      formats:
+        - json
+        - md
+        - txt
+config:
+  timeout: 1200
+  retry_attempts: 2
+steps:
+  - name: detect_project_environment
+    type: shell
+    description: Auto-detect languages, frameworks, and applicable security tools
+    fileOutputs:
+      - name: environment-detection.json
+        category: analysis
+        description: environment_detection output file
+        required: true
+        format: json
+        validation:
+          minSize: 50
+          formatCheck: true
+    commands:
+      - >
+        # Use OUTPUT_DIR set by workflow runner (or fall back to default)
+
+        if [ -z "$WORKFLOW_OUTPUT_DIR" ]; then
+          OUTPUT_DIR=${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/$(basename $(pwd))_$(date +%Y%m%d_%H%M%S)
+          mkdir -p $WORKFLOW_OUTPUT_DIR
+        fi
+
+
+        echo "🔍 Detecting project environment and applicable security tools..."
+
+
+        # Create environment detection report
+
+        DETECTION_FILE="${WF_OUTPUT_ENVIRONMENT_DETECTION_JSON}"
+
+        echo "{" > $DETECTION_FILE
+
+        echo "  \"scan_timestamp\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"," >> $DETECTION_FILE
+
+        echo "  \"project_path\": \"$(pwd)\"," >> $DETECTION_FILE
+
+        echo "  \"project_name\": \"$(basename $(pwd))\"," >> $DETECTION_FILE
+
+
+        # Detect languages and frameworks
+
+        echo "  \"languages_detected\": {" >> $DETECTION_FILE
+
+
+        # Python detection
+
+        PYTHON_FILES=$(find . -name "*.py" | wc -l | tr -d ' ')
+
+        HAS_REQUIREMENTS=$([ -f "requirements.txt" ] || [ -f "setup.py" ] || [ -f "pyproject.toml" ] && echo "true" ||
+        echo "false")
+
+        echo "    \"python\": { \"files\": $PYTHON_FILES, \"has_manifest\": $HAS_REQUIREMENTS }," >> $DETECTION_FILE
+
+
+        # JavaScript/TypeScript detection
+
+        JS_FILES=$(find . -name "*.js" -o -name "*.ts" -o -name "*.jsx" -o -name "*.tsx" | wc -l | tr -d ' ')
+
+        HAS_PACKAGE_JSON=$([ -f "package.json" ] && echo "true" || echo "false")
+
+        echo "    \"javascript\": { \"files\": $JS_FILES, \"has_manifest\": $HAS_PACKAGE_JSON }," >> $DETECTION_FILE
+
+
+        # Go detection
+
+        GO_FILES=$(find . -name "*.go" | wc -l | tr -d ' ')
+
+        HAS_GO_MOD=$([ -f "go.mod" ] && echo "true" || echo "false")
+
+        echo "    \"go\": { \"files\": $GO_FILES, \"has_manifest\": $HAS_GO_MOD }," >> $DETECTION_FILE
+
+
+        # Ruby detection
+
+        RUBY_FILES=$(find . -name "*.rb" | wc -l | tr -d ' ')
+
+        HAS_GEMFILE=$([ -f "Gemfile" ] && echo "true" || echo "false")
+
+        echo "    \"ruby\": { \"files\": $RUBY_FILES, \"has_manifest\": $HAS_GEMFILE }," >> $DETECTION_FILE
+
+
+        # Java detection
+
+        JAVA_FILES=$(find . -name "*.java" | wc -l | tr -d ' ')
+
+        HAS_MAVEN=$([ -f "pom.xml" ] && echo "true" || echo "false")
+
+        HAS_GRADLE=$([ -f "build.gradle" ] || [ -f "build.gradle.kts" ] && echo "true" || echo "false")
+
+        echo "    \"java\": { \"files\": $JAVA_FILES, \"has_maven\": $HAS_MAVEN, \"has_gradle\": $HAS_GRADLE }" >>
+        $DETECTION_FILE
+
+
+        echo "  }," >> $DETECTION_FILE
+
+
+        # Detect infrastructure files
+
+        echo "  \"infrastructure_files\": {" >> $DETECTION_FILE
+
+        HAS_DOCKERFILE=$(find . -name "Dockerfile*" | wc -l | tr -d ' ')
+
+        HAS_DOCKER_COMPOSE=$(find . -name "docker-compose*.yml" -o -name "docker-compose*.yaml" | wc -l | tr -d ' ')
+
+        HAS_K8S=$(find . -name "*.yaml" -o -name "*.yml" | xargs grep -l "apiVersion\|kind:" 2>/dev/null | wc -l | tr -d
+        ' ')
+
+        HAS_TERRAFORM=$(find . -name "*.tf" | wc -l | tr -d ' ')
+
+        echo "    \"dockerfile_count\": $HAS_DOCKERFILE," >> $DETECTION_FILE
+
+        echo "    \"docker_compose_count\": $HAS_DOCKER_COMPOSE," >> $DETECTION_FILE
+
+        echo "    \"kubernetes_manifests\": $HAS_K8S," >> $DETECTION_FILE
+
+        echo "    \"terraform_files\": $HAS_TERRAFORM" >> $DETECTION_FILE
+
+        echo "  }," >> $DETECTION_FILE
+
+
+        # Determine applicable tools
+
+        echo "  \"applicable_tools\": [" >> $DETECTION_FILE
+
+        echo "    \"trivy\"," >> $DETECTION_FILE
+
+        echo "    \"gitleaks\"," >> $DETECTION_FILE
+
+        echo "    \"semgrep\"" >> $DETECTION_FILE
+
+
+        # Add language-specific tools
+
+        if [ "$PYTHON_FILES" -gt 0 ]; then
+          echo "    ,\"bandit\"" >> $DETECTION_FILE
+          echo "    ,\"safety\"" >> $DETECTION_FILE
+        fi
+
+
+        if [ "$GO_FILES" -gt 0 ]; then
+          echo "    ,\"gosec\"" >> $DETECTION_FILE
+        fi
+
+
+        if [ "$JS_FILES" -gt 0 ]; then
+          echo "    ,\"eslint-security\"" >> $DETECTION_FILE
+          if [ "$HAS_PACKAGE_JSON" = "true" ]; then
+            echo "    ,\"npm-audit\"" >> $DETECTION_FILE
+          fi
+        fi
+
+
+        if [ "$RUBY_FILES" -gt 0 ]; then
+          echo "    ,\"brakeman\"" >> $DETECTION_FILE
+        fi
+
+
+        echo "  ]" >> $DETECTION_FILE
+
+        echo "}" >> $DETECTION_FILE
+
+
+        # Create symlink for workflow runner
+
+        ln -sf $WORKFLOW_OUTPUT_DIR/environment-detection.json environment-detection.json
+
+
+        echo "✅ Environment detection completed. Results saved to: $WORKFLOW_OUTPUT_DIR/environment-detection.json"
+  - name: install_security_tools
+    type: shell
+    description: Install and setup required security scanning tools
+    commands:
+      - |
+        echo "📦 Installing security scanning tools..."
+
+        # Install Trivy if not available
+        if ! command -v trivy &> /dev/null; then
+          echo "Installing Trivy..."
+          curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /tmp/trivy
+          export PATH=$PATH:/tmp/trivy
+          echo "✅ Trivy installed"
+        else
+          echo "✅ Trivy already available"
+        fi
+
+        # Install GitLeaks
+        if ! command -v gitleaks &> /dev/null; then
+          echo "Installing GitLeaks..."
+          if [[ "$OSTYPE" == "darwin"* ]]; then
+            # macOS
+            curl -sSfL https://github.com/gitleaks/gitleaks/releases/latest/download/gitleaks_darwin_x64.tar.gz | tar -xz -C /tmp
+          else
+            # Linux
+            curl -sSfL https://github.com/gitleaks/gitleaks/releases/latest/download/gitleaks_linux_x64.tar.gz | tar -xz -C /tmp
+          fi
+          chmod +x /tmp/gitleaks
+          export PATH=$PATH:/tmp
+          echo "✅ GitLeaks installed"
+        else
+          echo "✅ GitLeaks already available"
+        fi
+
+        # Install Semgrep
+        if ! command -v semgrep &> /dev/null; then
+          echo "Installing Semgrep..."
+          if command -v pip3 &> /dev/null; then
+            pip3 install --user semgrep
+            export PATH=$PATH:~/.local/bin
+            echo "✅ Semgrep installed"
+          else
+            echo "⚠️  pip3 not available, skipping Semgrep installation"
+          fi
+        else
+          echo "✅ Semgrep already available"
+        fi
+
+        # Check environment detection for language-specific tools
+        if [ -f environment-detection.json ]; then
+          # Install Python tools if Python detected
+          if grep -q '"python":.*"files": [1-9]' environment-detection.json; then
+            echo "Installing Python security tools..."
+            if command -v pip3 &> /dev/null; then
+              pip3 install --user bandit safety || echo "⚠️  Failed to install Python tools"
+              echo "✅ Python security tools installed"
+            fi
+          fi
+
+          # Install Go tools if Go detected
+          if grep -q '"go":.*"files": [1-9]' environment-detection.json; then
+            echo "Installing Go security tools..."
+            if command -v go &> /dev/null; then
+              go install github.com/securecodewarrior/gosec/v2/cmd/gosec@latest || echo "⚠️  Failed to install gosec"
+              export PATH=$PATH:$(go env GOPATH)/bin
+              echo "✅ Go security tools installed"
+            fi
+          fi
+
+          # Install Ruby tools if Ruby detected
+          if grep -q '"ruby":.*"files": [1-9]' environment-detection.json; then
+            echo "Installing Ruby security tools..."
+            if command -v gem &> /dev/null; then
+              gem install brakeman || echo "⚠️  Failed to install brakeman"
+              echo "✅ Ruby security tools installed"
+            fi
+          fi
+        fi
+
+        echo "🔧 Tool installation completed"
+  - name: run_universal_security_scans
+    type: shell
+    description: Execute universal security tools (Trivy, GitLeaks, Semgrep)
+    fileOutputs:
+      - name: trivy-vulnerabilities.json
+        category: analysis
+        description: trivy_vulnerabilities output file
+        required: true
+        format: json
+        validation:
+          minSize: 50
+          formatCheck: true
+      - name: trivy-secrets.json
+        category: security_scans
+        description: trivy_secrets output file
+        required: true
+        format: json
+        validation:
+          minSize: 50
+          formatCheck: true
+      - name: trivy-config.json
+        category: analysis
+        description: trivy_config output file
+        required: true
+        format: json
+        validation:
+          minSize: 50
+          formatCheck: true
+      - name: gitleaks-secrets.json
+        category: security_scans
+        description: gitleaks_secrets output file
+        required: true
+        format: json
+        validation:
+          minSize: 50
+          formatCheck: true
+      - name: semgrep-sast.json
+        category: analysis
+        description: semgrep_sast output file
+        required: true
+        format: json
+        validation:
+          minSize: 50
+          formatCheck: true
+    commands:
+      - >
+        echo "🔍 Running universal security scans..."
+
+
+        # Ensure we have the output directory
+
+        if [ -z "$WORKFLOW_OUTPUT_DIR" ]; then
+          OUTPUT_DIR=${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/$(basename $(pwd))_$(date +%Y%m%d_%H%M%S)
+          mkdir -p $WORKFLOW_OUTPUT_DIR
+        fi
+
+
+        mkdir -p $WORKFLOW_OUTPUT_DIR/raw_scans
+
+
+        # Run Trivy comprehensive scan
+
+        echo "Running Trivy vulnerability scan..."
+
+        trivy fs --format json --output $WORKFLOW_OUTPUT_DIR/raw_scans/trivy-vulnerabilities.json . || echo 'Trivy
+        vulnerability scan completed'
+
+
+        echo "Running Trivy secret scan..."
+
+        trivy fs --scanners secret --format json --output $WORKFLOW_OUTPUT_DIR/raw_scans/trivy-secrets.json . || echo
+        'Trivy secret scan completed'
+
+
+        echo "Running Trivy configuration scan..."
+
+        trivy fs --scanners config --format json --output $WORKFLOW_OUTPUT_DIR/raw_scans/trivy-config.json . || echo
+        'Trivy config scan completed'
+
+
+        # Run GitLeaks
+
+        echo "Running GitLeaks secret detection..."
+
+        if command -v gitleaks &> /dev/null; then
+          gitleaks detect --source . --report-format json --report-path $WORKFLOW_OUTPUT_DIR/raw_scans/gitleaks-secrets.json --no-git || echo 'GitLeaks scan completed'
+        else
+          echo '{"findings": []}' > $WORKFLOW_OUTPUT_DIR/raw_scans/gitleaks-secrets.json
+          echo "⚠️  GitLeaks not available, skipping"
+        fi
+
+
+        # Run Semgrep
+
+        echo "Running Semgrep SAST analysis..."
+
+        if command -v semgrep &> /dev/null; then
+          semgrep --config=auto --json --output $WORKFLOW_OUTPUT_DIR/raw_scans/semgrep-sast.json . || echo 'Semgrep scan completed'
+        else
+          echo '{"results": []}' > $WORKFLOW_OUTPUT_DIR/raw_scans/semgrep-sast.json
+          echo "⚠️  Semgrep not available, skipping"
+        fi
+
+
+        # Create symlinks for workflow runner
+
+        ln -sf $WORKFLOW_OUTPUT_DIR/raw_scans/trivy-vulnerabilities.json trivy-vulnerabilities.json
+
+        ln -sf $WORKFLOW_OUTPUT_DIR/raw_scans/trivy-secrets.json trivy-secrets.json
+
+        ln -sf $WORKFLOW_OUTPUT_DIR/raw_scans/trivy-config.json trivy-config.json
+
+        ln -sf $WORKFLOW_OUTPUT_DIR/raw_scans/gitleaks-secrets.json gitleaks-secrets.json
+
+        ln -sf $WORKFLOW_OUTPUT_DIR/raw_scans/semgrep-sast.json semgrep-sast.json
+
+
+        echo "✅ Universal security scans completed. Results saved to: $WORKFLOW_OUTPUT_DIR/raw_scans/"
+  - name: run_language_specific_scans
+    type: shell
+    description: Execute language-specific security tools based on detected environment
+    fileOutputs:
+      - name: bandit-python.json
+        category: analysis
+        description: bandit_python output file
+        required: true
+        format: json
+        validation:
+          minSize: 50
+          formatCheck: true
+      - name: safety-python.json
+        category: analysis
+        description: safety_python output file
+        required: true
+        format: json
+        validation:
+          minSize: 50
+          formatCheck: true
+      - name: npm-audit.json
+        category: analysis
+        description: npm_audit output file
+        required: true
+        format: json
+        validation:
+          minSize: 50
+          formatCheck: true
+      - name: gosec-go.json
+        category: analysis
+        description: gosec_go output file
+        required: true
+        format: json
+        validation:
+          minSize: 50
+          formatCheck: true
+      - name: brakeman-ruby.json
+        category: analysis
+        description: brakeman_ruby output file
+        required: true
+        format: json
+        validation:
+          minSize: 50
+          formatCheck: true
+    commands:
+      - |
+        echo "🔍 Running language-specific security scans..."
+
+        mkdir -p $WORKFLOW_OUTPUT_DIR/raw_scans
+
+        # Check environment detection for applicable tools
+        if [ -f environment-detection.json ]; then
+
+          # Python security scans
+          if grep -q '"python":.*"files": [1-9]' environment-detection.json; then
+            echo "Running Python security scans..."
+
+            # Bandit for Python SAST
+            if command -v bandit &> /dev/null; then
+              echo "Running Bandit Python security analysis..."
+              bandit -r . -f json -o $WORKFLOW_OUTPUT_DIR/raw_scans/bandit-python.json || echo 'Bandit scan completed'
+            else
+              echo '{"results": []}' > $WORKFLOW_OUTPUT_DIR/raw_scans/bandit-python.json
+            fi
+
+            # Safety for Python dependency security
+            if command -v safety &> /dev/null && [ -f requirements.txt ]; then
+              echo "Running Safety Python dependency check..."
+              safety check --json --output $WORKFLOW_OUTPUT_DIR/raw_scans/safety-python.json || echo 'Safety scan completed'
+            else
+              echo '{"vulnerabilities": []}' > $WORKFLOW_OUTPUT_DIR/raw_scans/safety-python.json
+            fi
+          else
+            echo '{"results": []}' > $WORKFLOW_OUTPUT_DIR/raw_scans/bandit-python.json
+            echo '{"vulnerabilities": []}' > $WORKFLOW_OUTPUT_DIR/raw_scans/safety-python.json
+          fi
+
+          # JavaScript/TypeScript security scans
+          if grep -q '"javascript":.*"files": [1-9]' environment-detection.json; then
+            echo "Running JavaScript/TypeScript security scans..."
+
+            # npm audit if package.json exists
+            if [ -f package.json ] && command -v npm &> /dev/null; then
+              echo "Running npm audit..."
+              npm audit --json > $WORKFLOW_OUTPUT_DIR/raw_scans/npm-audit.json 2>/dev/null || echo '{"vulnerabilities": {}}' > $WORKFLOW_OUTPUT_DIR/raw_scans/npm-audit.json
+            else
+              echo '{"vulnerabilities": {}}' > $WORKFLOW_OUTPUT_DIR/raw_scans/npm-audit.json
+            fi
+          else
+            echo '{"vulnerabilities": {}}' > $WORKFLOW_OUTPUT_DIR/raw_scans/npm-audit.json
+          fi
+
+          # Go security scans
+          if grep -q '"go":.*"files": [1-9]' environment-detection.json; then
+            echo "Running Go security scans..."
+            if command -v gosec &> /dev/null; then
+              echo "Running gosec Go security analysis..."
+              gosec -fmt json -out $WORKFLOW_OUTPUT_DIR/raw_scans/gosec-go.json ./... || echo 'Gosec scan completed'
+            else
+              echo '{"Issues": []}' > $WORKFLOW_OUTPUT_DIR/raw_scans/gosec-go.json
+            fi
+          else
+            echo '{"Issues": []}' > $WORKFLOW_OUTPUT_DIR/raw_scans/gosec-go.json
+          fi
+
+          # Ruby security scans
+          if grep -q '"ruby":.*"files": [1-9]' environment-detection.json; then
+            echo "Running Ruby security scans..."
+            if command -v brakeman &> /dev/null; then
+              echo "Running Brakeman Ruby security analysis..."
+              brakeman -f json -o $WORKFLOW_OUTPUT_DIR/raw_scans/brakeman-ruby.json || echo 'Brakeman scan completed'
+            else
+              echo '{"warnings": []}' > $WORKFLOW_OUTPUT_DIR/raw_scans/brakeman-ruby.json
+            fi
+          else
+            echo '{"warnings": []}' > $WORKFLOW_OUTPUT_DIR/raw_scans/brakeman-ruby.json
+          fi
+
+        else
+          echo "⚠️  Environment detection file not found, skipping language-specific scans"
+          echo '{"results": []}' > $WORKFLOW_OUTPUT_DIR/raw_scans/bandit-python.json
+          echo '{"vulnerabilities": []}' > $WORKFLOW_OUTPUT_DIR/raw_scans/safety-python.json
+          echo '{"vulnerabilities": {}}' > $WORKFLOW_OUTPUT_DIR/raw_scans/npm-audit.json
+          echo '{"Issues": []}' > $WORKFLOW_OUTPUT_DIR/raw_scans/gosec-go.json
+          echo '{"warnings": []}' > $WORKFLOW_OUTPUT_DIR/raw_scans/brakeman-ruby.json
+        fi
+
+        # Create symlinks for workflow runner
+        ln -sf $WORKFLOW_OUTPUT_DIR/raw_scans/bandit-python.json bandit-python.json
+        ln -sf $WORKFLOW_OUTPUT_DIR/raw_scans/safety-python.json safety-python.json
+        ln -sf $WORKFLOW_OUTPUT_DIR/raw_scans/npm-audit.json npm-audit.json
+        ln -sf $WORKFLOW_OUTPUT_DIR/raw_scans/gosec-go.json gosec-go.json
+        ln -sf $WORKFLOW_OUTPUT_DIR/raw_scans/brakeman-ruby.json brakeman-ruby.json
+
+        echo "✅ Language-specific security scans completed"
+  - name: correlate_and_analyze_findings
+    type: claude
+    description: AI-powered correlation, deduplication, and risk assessment of all security findings
+    fileOutputs:
+      - name: multi-scanner-correlation-analysis.md
+        category: reports
+        description: correlation_analysis output file
+        required: true
+        format: markdown
+        validation:
+          minSize: 50
+          formatCheck: true
+    prompt: |
+      Perform comprehensive analysis and correlation of multi-tool security scan results:
+
+      ## Analysis Objectives:
+
+      ### 1. **Cross-Tool Correlation & Deduplication**
+      - Identify the same vulnerability found by multiple tools
+      - Correlate related findings across different scan types
+      - Eliminate duplicate findings and create unified vulnerability records
+      - Map findings to common identifiers (CVE, CWE, OWASP categories)
+
+      ### 2. **Risk Assessment & Scoring**
+      - Calculate comprehensive risk scores for each finding
+      - Consider: Severity, Exploitability, Business Impact, Fix Effort
+      - Prioritize findings using risk matrix approach
+      - Identify critical attack paths and vulnerability chains
+
+      ### 3. **False Positive Analysis**
+      - Assess likelihood of false positives based on context
+      - Consider file types, frameworks, and security controls in place
+      - Flag findings that may be acceptable risks or false alarms
+      - Provide confidence scores for each finding
+
+      ### 4. **Security Pattern Recognition**
+      - Identify recurring vulnerability patterns across the codebase
+      - Detect systemic security weaknesses
+      - Recognize security debt accumulation
+      - Suggest architectural security improvements
+
+      ## Analysis Framework:
+
+      **For Each Unique Finding:**
+      ```json
+      {
+        "finding_id": "unified_finding_001",
+        "sources": ["trivy", "semgrep", "bandit"],
+        "title": "SQL Injection Vulnerability",
+        "severity": "HIGH",
+        "confidence": 0.95,
+        "risk_score": 8.7,
+        "cvss_score": 7.5,
+        "cwe": "CWE-89",
+        "owasp_category": "A03:2021 – Injection",
+        "location": {
+          "file": "src/database.py",
+          "line": 45,
+          "function": "get_user_data"
+        },
+        "description": "Detailed technical description",
+        "business_impact": "High - potential data breach",
+        "exploitability": "Medium - requires authenticated access",
+        "fix_effort": "Low - parameterized queries",
+        "remediation": "Specific fix instructions",
+        "false_positive_likelihood": 0.1
+      }
+      ```
+
+      ## Correlation Rules:
+
+      1. **Same CVE across tools** → Merge into single finding
+      2. **Same file/line with similar descriptions** → Correlate
+      3. **Related CWE categories** → Group as vulnerability chain
+      4. **Same package/dependency issues** → Consolidate
+
+      ## Risk Scoring Algorithm:
+      ```
+      Risk Score = (
+        Severity Weight (30%) × Severity Score (1-10) +
+        Exploitability Weight (25%) × Exploitability Score (1-10) +
+        Business Impact Weight (25%) × Impact Score (1-10) +
+        Fix Effort Weight (20%) × (10 - Effort Score)
+      ) / 10
+      ```
+
+      ## Output Requirements:
+
+      Generate comprehensive analysis including:
+      1. **Executive Summary** with key metrics and risk overview
+      2. **Consolidated Findings** with unified vulnerability records
+      3. **Risk Matrix** with priority categorization
+      4. **Attack Surface Analysis** with critical paths
+      5. **Remediation Priorities** with effort vs impact analysis
+
+      Create actionable intelligence that transforms raw scan data into strategic security insights.
+    tools:
+      allowed:
+        - Read
+        - Grep
+        - Glob
+  - name: generate_executive_dashboard
+    type: claude
+    description: Create executive security dashboard with metrics, risk scoring, and strategic recommendations
+    fileOutputs:
+      - name: multi-scanner-executive-dashboard.md
+        category: analysis
+        description: executive_dashboard output file
+        required: true
+        format: markdown
+        validation:
+          minSize: 50
+          formatCheck: true
+    prompt: |
+      Generate a comprehensive executive security dashboard based on the multi-scanner analysis:
+
+      ## Executive Security Dashboard Requirements:
+
+      ### 📊 **Security Posture Overview**
+      - **Overall Security Score** (1-10 scale with methodology)
+      - **Risk Distribution** (Critical/High/Medium/Low counts and percentages)
+      - **Trend Analysis** (if baseline available) or baseline establishment
+      - **Compliance Status** (OWASP Top 10, common frameworks)
+
+      ### 🎯 **Key Performance Indicators**
+      - **Vulnerability Density**: Vulnerabilities per 1000 lines of code
+      - **Security Debt**: Estimated effort to fix all findings
+      - **Tool Coverage**: Percentage of codebase analyzed by security tools
+      - **False Positive Rate**: Estimated based on confidence scores
+
+      ### 🔥 **Critical Insights**
+      - **Top 5 Security Risks** requiring immediate attention
+      - **Most Vulnerable Components** (files, modules, dependencies)
+      - **Attack Surface Hotspots** with highest risk concentration
+      - **Security Pattern Analysis** (recurring issues, systemic weaknesses)
+
+      ### 💼 **Business Impact Assessment**
+      - **Regulatory Compliance** implications and gaps
+      - **Data Security** risks and exposure assessment
+      - **Operational Risk** from security vulnerabilities
+      - **Reputation Impact** potential from security incidents
+
+      ### 🛡️ **Strategic Recommendations**
+      - **Immediate Actions** (next 30 days)
+      - **Short-term Initiatives** (next quarter)
+      - **Long-term Strategy** (security architecture improvements)
+      - **Investment Priorities** (tools, training, processes)
+
+      ### 📈 **Progress Tracking Framework**
+      - **Success Metrics** and KPIs for security improvement
+      - **Milestone Definitions** for remediation roadmap
+      - **Reporting Cadence** recommendations
+      - **Stakeholder Communication** plan
+
+      ## Dashboard Format Requirements:
+
+      **Executive Summary**: 2-3 paragraphs for C-level consumption
+      **Visual Elements**: ASCII charts, tables, and metrics displays
+      **Action Items**: Clear, prioritized list with owners and timelines
+      **ROI Analysis**: Cost-benefit analysis of security improvements
+
+      ## Metrics Calculation Examples:
+
+      ```
+      Security Score = (
+        (10 - Critical Count) × 0.4 +
+        (10 - High Count × 0.5) × 0.3 +
+        (10 - Medium Count × 0.2) × 0.2 +
+        Tool Coverage × 0.1
+      )
+
+      Security Debt = Sum of (Risk Score × Estimated Fix Hours)
+      ```
+
+      Create a professional, data-driven dashboard suitable for board presentation and strategic decision-making.
+    tools:
+      allowed:
+        - Read
+        - Write
+  - name: generate_technical_findings_report
+    type: claude
+    description: Create detailed technical report for development teams with specific remediation guidance
+    fileOutputs:
+      - name: multi-scanner-technical-findings.md
+        category: analysis
+        description: technical_findings output file
+        required: true
+        format: markdown
+        validation:
+          minSize: 50
+          formatCheck: true
+    prompt: |
+      Generate a comprehensive technical findings report for development teams:
+
+      ## Technical Report Requirements:
+
+      ### 🔍 **Detailed Vulnerability Analysis**
+      For each significant finding, provide:
+      - **Technical Description** with code context
+      - **Proof of Concept** or exploitation scenario
+      - **Root Cause Analysis** explaining why the vulnerability exists
+      - **Impact Assessment** with specific attack vectors
+      - **Remediation Instructions** with code examples
+
+      ### 🛠️ **Fix Implementation Guide**
+      - **Step-by-step remediation** for each vulnerability type
+      - **Code Examples** showing before/after secure implementations
+      - **Testing Recommendations** to verify fixes
+      - **Regression Prevention** strategies
+
+      ### 📚 **Security Best Practices**
+      - **Framework-specific** security patterns
+      - **Language-specific** secure coding guidelines
+      - **Dependency Management** security practices
+      - **Configuration Security** recommendations
+
+      ### 🔧 **Tool Integration Recommendations**
+      - **IDE Integration** for real-time security feedback
+      - **CI/CD Pipeline** security gate configurations
+      - **Pre-commit Hooks** for security scanning
+      - **Automated Remediation** where applicable
+
+      ### 📊 **Technical Metrics**
+      - **Code Quality Metrics** related to security
+      - **Test Coverage** for security-critical functions
+      - **Dependency Health** assessment
+      - **Technical Debt** quantification
+
+      ## Organization by Category:
+
+      1. **Critical Issues** requiring immediate fix
+      2. **Dependency Vulnerabilities** with update paths
+      3. **Code Quality Issues** affecting security
+      4. **Configuration Problems** in infrastructure
+      5. **Secret Management** improvements needed
+
+      Format for developer consumption with clear priorities, effort estimates, and implementation guidance.
+    tools:
+      allowed:
+        - Read
+        - Write

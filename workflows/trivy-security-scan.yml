@@ -1,0 +1,514 @@
+name: Trivy Security Analysis
+description: Comprehensive security scanning using Trivy with AI-powered analysis
+version: "2.0"
+fileManagement:
+  strategy: structured
+  basePath: ${OUTPUT_DIR}
+  categories:
+    security_scans:
+      path: scans/
+      retention: 7d
+      formats:
+        - json
+        - xml
+        - sarif
+      validation:
+        minSize: 50
+        formatCheck: true
+    reports:
+      path: reports/
+      retention: 30d
+      formats:
+        - html
+        - md
+        - txt
+    execution_logs:
+      path: logs/
+      retention: 3d
+      formats:
+        - log
+        - txt
+    quality_reports:
+      path: quality/
+      retention: 14d
+      formats:
+        - json
+        - xml
+        - html
+    documentation:
+      path: docs/
+      retention: 90d
+      formats:
+        - md
+        - html
+        - txt
+    analysis:
+      path: analysis/
+      retention: 30d
+      formats:
+        - json
+        - md
+        - txt
+config:
+  timeout: 600
+  retry_attempts: 2
+steps:
+  - name: trivy_vulnerability_scan
+    type: shell
+    description: Run Trivy vulnerability scanning on filesystem and dependencies
+    fileOutputs:
+      - name: filesystem-scan.json
+        category: analysis
+        description: trivy_filesystem output file
+        required: true
+        format: json
+        validation:
+          minSize: 50
+          formatCheck: true
+      - name: secrets-scan.json
+        category: security_scans
+        description: trivy_secrets output file
+        required: true
+        format: json
+        validation:
+          minSize: 50
+          formatCheck: true
+      - name: config-scan.json
+        category: analysis
+        description: trivy_config output file
+        required: true
+        format: json
+        validation:
+          minSize: 50
+          formatCheck: true
+      - name: summary.txt
+        category: reports
+        description: trivy_summary output file
+        required: true
+        format: text
+        validation:
+          minSize: 50
+          formatCheck: true
+    commands:
+      - >-
+        if ! command -v trivy &> /dev/null; then echo 'Installing Trivy...'; curl -sfL
+        https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /tmp/trivy; export
+        PATH=$PATH:/tmp/trivy; else echo 'Trivy already installed'; fi
+      - >
+        # Use OUTPUT_DIR set by workflow runner (or fall back to default)
+
+        if [ -z "$WORKFLOW_OUTPUT_DIR" ]; then
+          OUTPUT_DIR=${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/$(basename $(pwd))_$(date +%Y%m%d_%H%M%S)
+          mkdir -p $WORKFLOW_OUTPUT_DIR
+        fi
+
+
+        # Scan filesystem for vulnerabilities
+
+        trivy fs --format json --output $WORKFLOW_OUTPUT_DIR/filesystem-scan.json . || echo 'Filesystem scan completed
+        with findings'
+
+
+        # Scan for secrets
+
+        trivy fs --scanners secret --format json --output $WORKFLOW_OUTPUT_DIR/secrets-scan.json . || echo 'Secret scan
+        completed with findings'
+
+
+        # Scan for misconfigurations
+
+        trivy fs --scanners config --format json --output $WORKFLOW_OUTPUT_DIR/config-scan.json . || echo 'Config scan
+        completed with findings'
+
+
+        # Scan container images if Dockerfile exists
+
+        if [ -f Dockerfile ]; then
+          trivy config --format json --output $WORKFLOW_OUTPUT_DIR/dockerfile-scan.json Dockerfile || echo 'Dockerfile scan completed with findings'
+        fi
+
+
+        # Generate human-readable summary
+
+        trivy fs --format table --output $WORKFLOW_OUTPUT_DIR/summary.txt . || echo 'Summary generated'
+
+
+        # Create symlinks for workflow runner to find outputs
+
+        ln -sf $WORKFLOW_OUTPUT_DIR/filesystem-scan.json filesystem-scan.json
+
+        ln -sf $WORKFLOW_OUTPUT_DIR/secrets-scan.json secrets-scan.json
+
+        ln -sf $WORKFLOW_OUTPUT_DIR/config-scan.json config-scan.json
+
+        ln -sf $WORKFLOW_OUTPUT_DIR/summary.txt summary.txt
+
+
+        echo "Trivy scan completed. Results saved to: $WORKFLOW_OUTPUT_DIR"
+  - name: analyze_vulnerability_results
+    type: claude
+    description: Analyze Trivy vulnerability scan results with AI
+    fileOutputs:
+      - name: trivy-vulnerability-analysis.md
+        category: security_scans
+        description: vulnerability_analysis output file
+        required: true
+        format: markdown
+        validation:
+          minSize: 50
+          formatCheck: true
+    prompt: |
+      Analyze the Trivy security scan results and provide a comprehensive security assessment:
+
+      ## Vulnerability Analysis Tasks:
+
+      1. **Critical Findings Review**
+         - Parse the JSON reports from Trivy scans
+         - Identify CRITICAL and HIGH severity vulnerabilities
+         - Prioritize based on exploitability and impact
+
+      2. **Dependency Security Assessment**
+         - Review vulnerable dependencies and their versions
+         - Identify direct vs transitive dependencies
+         - Suggest upgrade paths and alternative packages
+
+      3. **Secret Detection Analysis**
+         - Review any detected secrets or sensitive data
+         - Assess the risk level of exposed secrets
+         - Provide remediation guidance
+
+      4. **Configuration Security Review**
+         - Analyze infrastructure-as-code misconfigurations
+         - Review Docker and container security settings
+         - Identify security best practice violations
+
+      5. **Risk Prioritization**
+         - Create a risk matrix (impact vs likelihood)
+         - Categorize findings: Fix Immediately, Fix Soon, Monitor
+         - Consider the specific context of this project
+
+      ## Analysis Framework:
+
+      **For each vulnerability found:**
+      - CVE ID and CVSS score
+      - Affected component and version
+      - Attack vector and complexity
+      - Business impact assessment
+      - Recommended fix with effort estimate
+
+      **Generate executive summary with:**
+      - Overall security posture score (1-10)
+      - Number of findings by severity
+      - Critical actions required
+      - Timeline for remediation
+
+      Please read and analyze all the Trivy scan result files.
+    tools:
+      allowed:
+        - Read
+        - Grep
+        - Glob
+  - name: generate_remediation_plan
+    type: claude
+    description: Create actionable remediation plan based on findings
+    fileOutputs:
+      - name: trivy-remediation-plan.md
+        category: analysis
+        description: remediation_plan output file
+        required: true
+        format: markdown
+        validation:
+          minSize: 50
+          formatCheck: true
+    prompt: |
+      Based on the Trivy scan results and vulnerability analysis, create a comprehensive remediation plan:
+
+      ## Remediation Plan Structure:
+
+      1. **Immediate Actions (Fix Today)**
+         - Critical vulnerabilities requiring emergency patches
+         - Exposed secrets that need immediate rotation
+         - High-risk misconfigurations
+
+      2. **Short-term Actions (Fix This Week)**
+         - High-severity vulnerabilities with available fixes
+         - Dependency updates with low breaking change risk
+         - Security configuration improvements
+
+      3. **Medium-term Actions (Fix This Month)**
+         - Medium-severity vulnerabilities
+         - Complex dependency upgrades requiring testing
+         - Infrastructure hardening tasks
+
+      4. **Long-term Actions (Strategic Improvements)**
+         - Security process improvements
+         - Tool and pipeline enhancements
+         - Security training and awareness
+
+      ## For Each Action Item Include:
+      - **Specific task description**
+      - **Technical implementation steps**
+      - **Risk if not addressed**
+      - **Estimated effort (hours/days)**
+      - **Dependencies and prerequisites**
+      - **Testing requirements**
+      - **Rollback plan if applicable**
+
+      ## Automation Recommendations:
+      - Security scanning integration into CI/CD
+      - Automated dependency updates (Dependabot, Renovate)
+      - Policy-as-code implementation
+      - Monitoring and alerting setup
+
+      ## Compliance Considerations:
+      - Map findings to compliance frameworks (OWASP, CIS, etc.)
+      - Document required evidence for audits
+      - Identify gaps in security controls
+
+      Create a practical, implementable plan that balances security improvements with development velocity.
+    tools:
+      allowed:
+        - Read
+        - Write
+  - name: create_security_dashboard
+    type: claude
+    description: Generate executive security dashboard and metrics
+    fileOutputs:
+      - name: security-executive-dashboard.md
+        category: security_scans
+        description: security_dashboard output file
+        required: true
+        format: markdown
+        validation:
+          minSize: 50
+          formatCheck: true
+    prompt: |
+      Create a security dashboard and executive summary based on all Trivy findings:
+
+      ## Executive Security Dashboard
+
+      ### Security Score & Metrics
+      - Overall security posture score (1-10 scale)
+      - Vulnerability count by severity (Critical/High/Medium/Low)
+      - Trend analysis (if historical data available)
+      - Risk score calculation methodology
+
+      ### Key Performance Indicators
+      - Mean Time to Remediation (MTTR) targets
+      - Vulnerability density (vulnerabilities per KLOC)
+      - Security debt measurement
+      - Compliance coverage percentage
+
+      ### Critical Insights
+      - Top 5 security risks requiring attention
+      - Most vulnerable components/dependencies
+      - Security hotspots in the codebase
+      - Recurring vulnerability patterns
+
+      ### Business Impact Assessment
+      - Potential financial impact of vulnerabilities
+      - Regulatory compliance implications
+      - Customer trust and reputation risks
+      - Operational continuity concerns
+
+      ### Recommended Actions
+      - Immediate executive decisions needed
+      - Resource allocation recommendations
+      - Process improvement suggestions
+      - Strategic security investments
+
+      ### Progress Tracking
+      - Remediation timeline with milestones
+      - Success metrics and KPIs
+      - Reporting cadence recommendations
+      - Stakeholder communication plan
+
+      Format this as a professional executive briefing suitable for C-level presentation.
+      Include data visualizations in ASCII/markdown format where helpful.
+    tools:
+      allowed:
+        - Read
+        - Write
+  - name: generate_fast_html_report
+    type: shell
+    description: Generate HTML security report using fast JavaScript generator
+    fileOutputs:
+      - name: trivy-security-report.html
+        category: reports
+        description: html_report output file
+        required: true
+        format: html
+        validation:
+          minSize: 50
+          formatCheck: true
+    commands:
+      - >
+        # ROBUST PATH RESOLUTION STRATEGY
+
+        # Use WORKFLOW_OUTPUT_DIR (new standard) with fallback to OUTPUT_DIR (legacy)
+
+        REPORT_DIR=${WORKFLOW_OUTPUT_DIR:-${OUTPUT_DIR:-${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/$(basename
+        $(pwd))_$(date +%Y%m%d_%H%M%S)}}
+
+
+        echo "📂 Using output directory: $REPORT_DIR"
+
+
+        # Ensure output directory exists
+
+        mkdir -p "$REPORT_DIR"
+
+
+        # UNIVERSAL SCRIPT PATH RESOLUTION
+
+        # Find HTML generator script using multiple strategies
+
+        SCRIPT_PATH=""
+
+
+        # Strategy 1: Check absolute paths first (most reliable)
+
+        for abs_path in \
+          "/Users/tim/gameplan.ai/claude-github/claude-code-action/scripts/generate-universal-html-report.js" \
+          "/Users/tim/gameplan.ai/claude-github/claude-code-action/scripts/generate-html-security-report.js"; do
+          if [ -f "$abs_path" ]; then
+            SCRIPT_PATH="$abs_path"
+            echo "✅ Found script at absolute path: $SCRIPT_PATH"
+            break
+          fi
+        done
+
+
+        # Strategy 2: Check environment variable for script directory
+
+        if [ -z "$SCRIPT_PATH" ] && [ -n "$CLAUDE_CODE_ACTION_DIR" ]; then
+          for script_name in "generate-universal-html-report.js" "generate-html-security-report.js"; do
+            env_path="$CLAUDE_CODE_ACTION_DIR/scripts/$script_name"
+            if [ -f "$env_path" ]; then
+              SCRIPT_PATH="$env_path"
+              echo "✅ Found script via environment variable: $SCRIPT_PATH"
+              break
+            fi
+          done
+        fi
+
+
+        # Strategy 3: Search relative paths from common locations
+
+        if [ -z "$SCRIPT_PATH" ]; then
+          for rel_path in \
+            "scripts/generate-universal-html-report.js" \
+            "../claude-code-action/scripts/generate-universal-html-report.js" \
+            "../../claude-code-action/scripts/generate-universal-html-report.js" \
+            "scripts/generate-html-security-report.js" \
+            "../claude-code-action/scripts/generate-html-security-report.js" \
+            "../../claude-code-action/scripts/generate-html-security-report.js"; do
+            if [ -f "$rel_path" ]; then
+              SCRIPT_PATH="$(realpath "$rel_path")"
+              echo "✅ Found script at relative path: $SCRIPT_PATH"
+              break
+            fi
+          done
+        fi
+
+
+        # Strategy 4: Search using find command as last resort
+
+        if [ -z "$SCRIPT_PATH" ]; then
+          echo "🔍 Searching for HTML generator script..."
+          for script_name in "generate-universal-html-report.js" "generate-html-security-report.js"; do
+            found_path=$(find /Users/tim -name "$script_name" -type f 2>/dev/null | head -1)
+            if [ -n "$found_path" ] && [ -f "$found_path" ]; then
+              SCRIPT_PATH="$found_path"
+              echo "✅ Found script via search: $SCRIPT_PATH"
+              break
+            fi
+          done
+        fi
+
+
+        # Generate HTML report using the universal generator
+
+        if [ -n "$SCRIPT_PATH" ] && [ -f "$SCRIPT_PATH" ]; then
+          echo "🚀 Generating HTML report with: $SCRIPT_PATH"
+
+          # Execute with proper error handling
+          if node "$SCRIPT_PATH" "$REPORT_DIR" "$REPORT_DIR/trivy-security-report.html" "security"; then
+            echo "✅ HTML report generated successfully at: $REPORT_DIR/trivy-security-report.html"
+
+            # Also create a copy in the project directory for easy access
+            if cp "$REPORT_DIR/trivy-security-report.html" "./trivy-security-report.html" 2>/dev/null; then
+              echo "📋 HTML report copy available at: ./trivy-security-report.html"
+            else
+              echo "ℹ️  Note: Could not create local copy (permissions or path issue)"
+            fi
+          else
+            echo "❌ HTML generation failed with script: $SCRIPT_PATH"
+            echo "📄 Check that Node.js is available and script is executable"
+          fi
+        else
+          echo "❌ HTML generator script not found after exhaustive search"
+          echo "🔍 Searched strategies:"
+          echo "  1. Absolute paths: /Users/tim/gameplan.ai/claude-github/claude-code-action/scripts/"
+          echo "  2. Environment variable: \$CLAUDE_CODE_ACTION_DIR/scripts/"
+          echo "  3. Relative paths: ./scripts/, ../claude-code-action/scripts/, etc."
+          echo "  4. System-wide search: find /Users/tim -name 'generate-*-html-report.js'"
+          echo "💡 To fix: Set CLAUDE_CODE_ACTION_DIR=/path/to/claude-code-action or ensure script is in expected location"
+        fi
+  - name: generate_trivy_summary
+    type: shell
+    description: Create consolidated summary of all outputs
+    fileOutputs:
+      - name: trivy-scan-summary.md
+        category: reports
+        description: scan_summary output file
+        required: true
+        format: markdown
+        validation:
+          minSize: 50
+          formatCheck: true
+    commands:
+      - >
+        # Use OUTPUT_DIR set by workflow runner
+
+        SUMMARY_DIR=${OUTPUT_DIR:-${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/$(basename $(pwd))_$(date
+        +%Y%m%d_%H%M%S)}
+
+
+        echo '# Trivy Security Scan Summary' > $SUMMARY_DIR/trivy-scan-summary.md
+
+        echo "**Scan Date:** $(date)" >> $SUMMARY_DIR/trivy-scan-summary.md
+
+        echo "**Project:** ${PROJECT_NAME:-$(basename $(pwd))}" >> $SUMMARY_DIR/trivy-scan-summary.md
+
+        echo '' >> $SUMMARY_DIR/trivy-scan-summary.md
+
+        echo '## Files Generated:' >> $SUMMARY_DIR/trivy-scan-summary.md
+
+        ls -la $SUMMARY_DIR/*.md $SUMMARY_DIR/*.json 2>/dev/null | grep -v '^total' >>
+        $SUMMARY_DIR/trivy-scan-summary.md || echo 'No files found'
+
+        echo '' >> $SUMMARY_DIR/trivy-scan-summary.md
+
+        echo '## Quick Stats:' >> $SUMMARY_DIR/trivy-scan-summary.md
+
+
+        # Try to get Trivy version
+
+        if command -v trivy &> /dev/null; then
+          echo "- Trivy version: $(trivy version --format json 2>/dev/null | grep -o '\"Version\":\"[^\"]*\"' | cut -d'\"' -f4)" >> $SUMMARY_DIR/trivy-scan-summary.md
+        else
+          echo "- Trivy version: Not available" >> $SUMMARY_DIR/trivy-scan-summary.md
+        fi
+
+
+        # Count vulnerabilities if file exists
+
+        if [ -f $SUMMARY_DIR/filesystem-scan.json ]; then
+          echo "- Vulnerabilities found: $(cat $SUMMARY_DIR/filesystem-scan.json | grep -o '\"Severity\":' | wc -l)" >> $SUMMARY_DIR/trivy-scan-summary.md
+        else
+          echo "- Vulnerabilities found: Unable to count (file not found)" >> $SUMMARY_DIR/trivy-scan-summary.md
+        fi
+
+
+        echo "Summary generated at: $SUMMARY_DIR/trivy-scan-summary.md"

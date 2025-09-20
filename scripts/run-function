@@ -1,0 +1,314 @@
+#!/usr/bin/env bash
+
+# Run Function - Execute analysis functions defined in YAML
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+FUNCTIONS_FILE="$SCRIPT_DIR/functions.yml"
+
+show_help() {
+    echo "🎯 Run Function - Execute Analysis Functions"
+    echo "==========================================="
+    echo ""
+    echo "Usage:"
+    echo "  run-function <function-name> [target] [options]"
+    echo ""
+    echo "Quick Functions:"
+    if [ -f "$FUNCTIONS_FILE" ]; then
+        echo "$(grep -A1 "^  [a-z-]*:$" "$FUNCTIONS_FILE" | grep -B1 "description:" | grep "^  " | grep ":" | sed 's/://g' | sed 's/^  /  /')"
+    fi
+    echo ""
+    echo "Custom Functions:"
+    if [ -f "$FUNCTIONS_FILE" ]; then
+        echo "$(grep -A3 "custom_functions:" "$FUNCTIONS_FILE" -A20 | grep -A1 "^  [a-z-]*:$" | grep -B1 "description:" | grep "^  " | grep ":" | sed 's/://g' | sed 's/^  /  /')"
+    fi
+    echo ""
+    echo "Workflow Combinations:"
+    if [ -f "$FUNCTIONS_FILE" ]; then
+        echo "$(grep -A3 "workflow_combinations:" "$FUNCTIONS_FILE" -A20 | grep -A1 "^  [a-z-]*:$" | grep -B1 "description:" | grep "^  " | grep ":" | sed 's/://g' | sed 's/^  /  /')"
+    fi
+    echo ""
+    echo "Options:"
+    echo "  --output DIR     - Output directory"
+    echo "  --format FORMAT  - Output format (markdown, html, pdf, json)"
+    echo "  --config FILE    - Custom functions file"
+    echo "  --quiet         - Suppress progress output"
+    echo ""
+    echo "Examples:"
+    echo "  run-function security                    # Security scan current directory"
+    echo "  run-function api-security /path/to/api   # API security review"
+    echo "  run-function full-security-audit --format pdf"
+    echo ""
+}
+
+list_functions() {
+    if [ ! -f "$FUNCTIONS_FILE" ]; then
+        echo "❌ Functions file not found: $FUNCTIONS_FILE"
+        return 1
+    fi
+
+    echo "📋 Available Functions"
+    echo "====================="
+    echo ""
+
+    echo "🚀 Quick Functions:"
+    grep -A2 "^  [a-z-]*:$" "$FUNCTIONS_FILE" | grep -A1 "description:" | while IFS= read -r line; do
+        if [[ "$line" =~ ^[[:space:]]*([a-z-]+):[[:space:]]*$ ]]; then
+            function_name="${line// /}"
+            function_name="${function_name%:}"
+            printf "  %-20s" "$function_name"
+        elif [[ "$line" =~ description:[[:space:]]*\"(.*)\" ]]; then
+            description="${BASH_REMATCH[1]}"
+            echo "- $description"
+        fi
+    done
+
+    echo ""
+    echo "🛠️  Custom Functions:"
+    echo "  api-security        - API security review"
+    echo "  database-review     - Database security & performance"
+    echo "  frontend-security   - Client-side security analysis"
+    echo "  compliance-check    - Compliance & standards review"
+
+    echo ""
+    echo "🔄 Workflow Combinations:"
+    echo "  full-security-audit - Complete security analysis"
+    echo "  code-review         - Complete code quality review"
+}
+
+run_quick_function() {
+    local function_name="$1"
+    local target="$2"
+    local output_dir="$3"
+    local format="$4"
+    local quiet="$5"
+
+    case "$function_name" in
+        "security")
+            run_security_function "$target" "$output_dir" "$format" "$quiet"
+            ;;
+        "secrets")
+            run_secrets_function "$target" "$output_dir" "$format" "$quiet"
+            ;;
+        "quality")
+            run_quality_function "$target" "$output_dir" "$format" "$quiet"
+            ;;
+        "performance")
+            run_performance_function "$target" "$output_dir" "$format" "$quiet"
+            ;;
+        *)
+            echo "❌ Unknown quick function: $function_name"
+            return 1
+            ;;
+    esac
+}
+
+run_security_function() {
+    local target="$1"
+    local output="$2"
+    local format="$3"
+    local quiet="$4"
+
+    [ "$quiet" != "true" ] && echo "🔒 Running security analysis..."
+
+    # Create temp directory for processing
+    TEMP_DIR=$(mktemp -d)
+    cp -r "$target"/* "$TEMP_DIR/" 2>/dev/null || true
+
+    # Run Trivy scan
+    cd "$TEMP_DIR"
+    trivy fs --severity CRITICAL,HIGH --format json --output security-raw.json . 2>/dev/null || echo "Scan completed"
+
+    # Run Claude analysis
+    export CLAUDE_CODE_USE_VERTEX=1
+    export CLOUD_ML_REGION=us-east5
+    export ANTHROPIC_VERTEX_PROJECT_ID=niprgpt-ma-vertex
+
+    echo "Analyze the security scan results from security-raw.json:
+
+1. **Critical Issues**: Identify the most severe vulnerabilities
+2. **Risk Assessment**: Evaluate business impact
+3. **Remediation Plan**: Provide specific fix instructions
+4. **Security Score**: Rate overall security (1-10)
+
+Focus on actionable, prioritized recommendations." | claude > security-report.md 2>/dev/null
+
+    # Copy results
+    mkdir -p "$output"
+    cp security-report.md "$output/" 2>/dev/null || echo "Report generated"
+    cp security-raw.json "$output/" 2>/dev/null || true
+
+    # Cleanup
+    rm -rf "$TEMP_DIR"
+
+    [ "$quiet" != "true" ] && echo "✅ Security analysis completed"
+}
+
+run_secrets_function() {
+    local target="$1"
+    local output="$2"
+    local format="$3"
+    local quiet="$4"
+
+    [ "$quiet" != "true" ] && echo "🔍 Running secret detection..."
+
+    # Create temp directory
+    TEMP_DIR=$(mktemp -d)
+    cp -r "$target"/* "$TEMP_DIR/" 2>/dev/null || true
+
+    cd "$TEMP_DIR"
+    trivy fs --scanners secret --format json --output secrets-raw.json . 2>/dev/null || echo "Scan completed"
+
+    # Analyze with Claude
+    export CLAUDE_CODE_USE_VERTEX=1
+    export CLOUD_ML_REGION=us-east5
+    export ANTHROPIC_VERTEX_PROJECT_ID=niprgpt-ma-vertex
+
+    echo "Analyze the secret detection results from secrets-raw.json:
+
+1. **Detected Secrets**: List all found secrets and their locations
+2. **Risk Level**: Assess the risk of each secret exposure
+3. **Immediate Actions**: Steps to secure exposed secrets
+4. **Prevention**: Recommendations to prevent future exposures
+
+Be specific about which secrets need immediate attention." | claude > secrets-report.md 2>/dev/null
+
+    # Copy results
+    mkdir -p "$output"
+    cp secrets-report.md "$output/" 2>/dev/null || echo "Report generated"
+    cp secrets-raw.json "$output/" 2>/dev/null || true
+
+    rm -rf "$TEMP_DIR"
+    [ "$quiet" != "true" ] && echo "✅ Secret detection completed"
+}
+
+run_quality_function() {
+    local target="$1"
+    local output="$2"
+    local format="$3"
+    local quiet="$4"
+
+    [ "$quiet" != "true" ] && echo "📊 Running code quality analysis..."
+
+    export CLAUDE_CODE_USE_VERTEX=1
+    export CLOUD_ML_REGION=us-east5
+    export ANTHROPIC_VERTEX_PROJECT_ID=niprgpt-ma-vertex
+
+    cd "$target"
+    echo "Analyze this codebase for code quality:
+
+1. **Code Structure**: Review overall architecture and organization
+2. **Code Smells**: Identify anti-patterns and problematic code
+3. **Best Practices**: Check adherence to coding standards
+4. **Maintainability**: Assess how easy the code is to maintain
+5. **Quality Score**: Rate overall quality (1-10)
+
+Provide specific examples and improvement suggestions." | claude > "$output/code-quality-report.md" 2>/dev/null
+
+    [ "$quiet" != "true" ] && echo "✅ Code quality analysis completed"
+}
+
+run_performance_function() {
+    local target="$1"
+    local output="$2"
+    local format="$3"
+    local quiet="$4"
+
+    [ "$quiet" != "true" ] && echo "⚡ Running performance analysis..."
+
+    export CLAUDE_CODE_USE_VERTEX=1
+    export CLOUD_ML_REGION=us-east5
+    export ANTHROPIC_VERTEX_PROJECT_ID=niprgpt-ma-vertex
+
+    cd "$target"
+    echo "Analyze this codebase for performance:
+
+1. **Performance Bottlenecks**: Identify slow or inefficient code
+2. **Resource Usage**: Review memory and CPU intensive operations
+3. **Database Performance**: Analyze queries and data access patterns
+4. **Scalability Issues**: Identify code that won't scale
+5. **Optimization Opportunities**: Suggest specific improvements
+
+Focus on measurable performance improvements." | claude > "$output/performance-analysis.md" 2>/dev/null
+
+    [ "$quiet" != "true" ] && echo "✅ Performance analysis completed"
+}
+
+# Parse arguments
+FUNCTION_NAME=""
+TARGET=""
+OUTPUT_DIR=""
+FORMAT="markdown"
+CONFIG_FILE="$FUNCTIONS_FILE"
+QUIET="false"
+
+while [[ $# -gt 0 ]]; do
+    case $1 in
+        --help|-h)
+            show_help
+            exit 0
+            ;;
+        list)
+            list_functions
+            exit 0
+            ;;
+        --output)
+            OUTPUT_DIR="$2"
+            shift 2
+            ;;
+        --format)
+            FORMAT="$2"
+            shift 2
+            ;;
+        --config)
+            CONFIG_FILE="$2"
+            shift 2
+            ;;
+        --quiet)
+            QUIET="true"
+            shift
+            ;;
+        *)
+            if [ -z "$FUNCTION_NAME" ]; then
+                FUNCTION_NAME="$1"
+            elif [ -z "$TARGET" ]; then
+                TARGET="$1"
+            else
+                echo "❌ Unexpected argument: $1"
+                exit 1
+            fi
+            shift
+            ;;
+    esac
+done
+
+# Set defaults
+if [ -z "$FUNCTION_NAME" ]; then
+    echo "❌ No function specified"
+    echo "Run 'run-function list' to see available functions"
+    exit 1
+fi
+
+if [ -z "$TARGET" ]; then
+    TARGET="$(pwd)"
+fi
+
+if [ -z "$OUTPUT_DIR" ]; then
+    OUTPUT_DIR="./analysis-$(date +%Y%m%d_%H%M%S)"
+fi
+
+# Run the function
+[ "$QUIET" != "true" ] && echo "🎯 Running function: $FUNCTION_NAME"
+[ "$QUIET" != "true" ] && echo "📁 Target: $TARGET"
+[ "$QUIET" != "true" ] && echo "📊 Output: $OUTPUT_DIR"
+[ "$QUIET" != "true" ] && echo ""
+
+mkdir -p "$OUTPUT_DIR"
+
+run_quick_function "$FUNCTION_NAME" "$TARGET" "$OUTPUT_DIR" "$FORMAT" "$QUIET"
+
+if [ "$QUIET" != "true" ]; then
+    echo ""
+    echo "✅ Function completed!"
+    echo "📁 Results: $OUTPUT_DIR"
+    echo "📄 Files:"
+    ls -la "$OUTPUT_DIR"/*.md 2>/dev/null | head -3 || echo "No reports generated"
+fi

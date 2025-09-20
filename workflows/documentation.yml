@@ -1,0 +1,218 @@
+name: Documentation Generator
+description: Generate comprehensive project documentation
+version: "2.0"
+fileManagement:
+  strategy: structured
+  basePath: ${OUTPUT_DIR}
+  categories:
+    security_scans:
+      path: scans/
+      retention: 7d
+      formats:
+        - json
+        - xml
+        - sarif
+      validation:
+        minSize: 50
+        formatCheck: true
+    reports:
+      path: reports/
+      retention: 30d
+      formats:
+        - html
+        - md
+        - txt
+    execution_logs:
+      path: logs/
+      retention: 3d
+      formats:
+        - log
+        - txt
+    quality_reports:
+      path: quality/
+      retention: 14d
+      formats:
+        - json
+        - xml
+        - html
+    documentation:
+      path: docs/
+      retention: 90d
+      formats:
+        - md
+        - html
+        - txt
+    analysis:
+      path: analysis/
+      retention: 30d
+      formats:
+        - json
+        - md
+        - txt
+config:
+  timeout: 240
+  retry_attempts: 1
+steps:
+  - name: project_overview
+    type: claude
+    description: Generate project overview and architecture documentation
+    fileOutputs:
+      - name: docs/PROJECT.md
+        category: documentation
+        description: project_docs output file
+        required: true
+        format: markdown
+        validation:
+          minSize: 50
+          formatCheck: true
+    prompt: |
+      Create comprehensive project documentation by analyzing this codebase:
+
+      ## Project Overview
+      1. **Purpose and Goals**: What does this project do?
+      2. **Architecture**: How is the code organized?
+      3. **Key Components**: Main modules and their responsibilities
+      4. **Technologies**: Languages, frameworks, and tools used
+
+      ## Getting Started
+      1. **Prerequisites**: What's needed to run this project?
+      2. **Installation**: Step-by-step setup instructions
+      3. **Configuration**: Environment variables and config files
+      4. **First Run**: How to start and verify the project works
+
+      ## API Documentation
+      1. **Endpoints**: If it's a web service, document the APIs
+      2. **Functions**: Key public functions and their usage
+      3. **Data Models**: Important data structures
+      4. **Examples**: Code examples and usage patterns
+
+      Generate professional markdown documentation suitable for a README.md file.
+    tools:
+      allowed:
+        - Read
+        - Grep
+        - Glob
+  - name: api_reference
+    type: claude
+    description: Generate detailed API reference
+    fileOutputs:
+      - name: docs/API.md
+        category: documentation
+        description: api_docs output file
+        required: true
+        format: markdown
+        validation:
+          minSize: 50
+          formatCheck: true
+    prompt: |
+      Create detailed API reference documentation:
+
+      1. **Function Documentation**: Document all public functions with:
+         - Purpose and description
+         - Parameters and types
+         - Return values
+         - Usage examples
+         - Error conditions
+
+      2. **Class Documentation**: For each class:
+         - Purpose and responsibilities
+         - Constructor parameters
+         - Public methods
+         - Properties
+         - Usage examples
+
+      3. **Module Documentation**: For each module:
+         - Purpose and exports
+         - Dependencies
+         - Usage patterns
+         - Configuration options
+
+      Format as structured markdown with clear sections and examples.
+    tools:
+      allowed:
+        - Read
+        - Grep
+        - Glob
+  - name: user_guide
+    type: claude
+    description: Create user-friendly guide
+    fileOutputs:
+      - name: docs/USER_GUIDE.md
+        category: analysis
+        description: user_guide output file
+        required: true
+        format: markdown
+        validation:
+          minSize: 50
+          formatCheck: true
+    prompt: |
+      Create a user-friendly guide for this project:
+
+      1. **Quick Start**: Get users up and running in 5 minutes
+      2. **Common Use Cases**: Real-world examples of how to use the project
+      3. **Configuration Guide**: How to customize and configure
+      4. **Troubleshooting**: Common issues and solutions
+      5. **FAQ**: Frequently asked questions
+      6. **Best Practices**: Recommended usage patterns
+
+      Write for users who want to use the project, not necessarily developers.
+      Include practical examples and clear explanations.
+    tools:
+      allowed:
+        - Read
+        - Grep
+        - Glob
+  - name: generate_readme
+    type: claude
+    description: Create comprehensive README.md
+    fileOutputs:
+      - name: README.md
+        category: documentation
+        description: readme output file
+        required: true
+        format: markdown
+        validation:
+          minSize: 50
+          formatCheck: true
+    prompt: |
+      Create a comprehensive README.md by combining insights from:
+
+      1. Project documentation from docs/PROJECT.md
+      2. API reference from docs/API.md
+      3. User guide from docs/USER_GUIDE.md
+
+      Generate a **Professional README.md** with:
+
+      ## Header Section
+      - Project name and tagline
+      - Badges for build status, version, license
+      - Brief description and key features
+
+      ## Quick Start
+      - Installation instructions
+      - Basic usage example
+      - Link to detailed documentation
+
+      ## Features
+      - Key capabilities and benefits
+      - What makes this project unique
+
+      ## Documentation
+      - Links to detailed docs
+      - API reference
+      - User guides
+
+      ## Contributing
+      - How to contribute
+      - Development setup
+      - Testing and quality standards
+
+      ## License and Credits
+      - License information
+      - Acknowledgments
+
+      Format as professional GitHub README with proper markdown structure.
+    tools:
+      allowed:
+        - Read
+        - Write

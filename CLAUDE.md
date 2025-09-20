@@ -7,6 +7,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Runtime: Bun 1.2.11
 - TypeScript with strict configuration
 
+## Project Organization
+
+- **config/**: Configuration files for workflows, batch processing, and AI tools
+- **scripts/**: Executable scripts and automation tools
+- **reports/**: Generated reports and analysis outputs (gitignored)
+- **workflows/**: YAML workflow definitions for enhanced workflow runner
+- **src/**: Core source code and implementation
+- **docs/**: Documentation and research materials
+
 ## Common Development Tasks
 
 ### Available npm/bun scripts from package.json:
@@ -21,6 +30,46 @@ bun run format:check    # Check code formatting
 
 # Type checking
 bun run typecheck       # Run TypeScript type checker
+
+# Install git hooks
+bun run install-hooks   # Install pre-commit/pre-push hooks
+```
+
+### Local Testing
+
+```bash
+# Test main action locally using act
+./test-local.sh         # Requires ANTHROPIC_API_KEY environment variable
+
+# Test base action locally (from base-action/ directory)
+cd base-action && ./test-local.sh
+
+# Test specific test files
+bun test test/specific-test.test.ts
+
+# Enhanced Workflow Runner v2 (Primary Interface)
+npx tsx src/cli-v2.ts run --help                                  # Show help and available options
+npx tsx src/cli-v2.ts validate workflows/workflow-name.yml        # Validate workflow configuration
+npx tsx src/cli-v2.ts info workflows/workflow-name.yml            # Show detailed workflow information
+
+# Basic workflow execution with YAML file management
+npx tsx src/cli-v2.ts run workflows/trivy-quick-scan.yml
+
+# Workflow execution with custom options
+npx tsx src/cli-v2.ts run workflows/trivy-security-scan.yml --verbose --output-dir ./custom-output
+
+# Dry-run mode (show what would be executed without running)
+npx tsx src/cli-v2.ts run workflows/path-strategy-test.yml --dry-run
+
+# Validation-only mode (check workflow configuration)
+npx tsx src/cli-v2.ts run workflows/enterprise-cve-resolution.yml --validate-only
+
+# Silent execution with custom logging
+npx tsx src/cli-v2.ts run workflows/technical-debt-intelligence-enhanced.yml --silent --log-level=error
+
+# Legacy Enhanced Workflow Runner (Deprecated - use CLI v2 above)
+npx tsx src/enhanced-workflow-runner.ts --log-level=debug --log-components=workflow,claude --output-format=detailed
+npx tsx src/enhanced-workflow-runner.ts --log-level debug --log-components workflow,claude --output-format detailed
 ```
 
 ## Architecture Overview
@@ -134,3 +183,218 @@ src/
 - Prefer explicit error handling with detailed error messages
 - Use discriminated unions for GitHub context types
 - Implement retry logic for GitHub API operations via `utils/retry.ts`
+
+## Testing Strategy
+
+### Local Development Testing
+
+- Uses `act` tool to simulate GitHub Actions workflows locally
+- Requires `ANTHROPIC_API_KEY` environment variable for testing
+- Both main action and base-action have separate test scripts
+- Install act via `brew install act` on macOS
+
+### Test File Structure
+
+- Unit tests for individual components in `test/` directories
+- Integration tests that validate end-to-end workflows
+- MCP server testing in `base-action/test/mcp-test/`
+
+## Enhanced Workflow Runner Logging
+
+The Enhanced Workflow Runner includes a comprehensive logging system designed for production use:
+
+### Logging Levels
+
+- **ERROR**: Critical failures and errors only
+- **WARN**: Warnings and deprecation notices
+- **INFO**: General workflow progress (default)
+- **DEBUG**: Detailed execution information
+- **TRACE**: Verbose debugging including shell output
+
+### Quick Start Examples
+
+```bash
+# Quiet mode for batch operations (90% less output) - both formats supported
+npx tsx src/enhanced-workflow-runner.ts -b batch-config.json --parallel --quiet
+npx tsx src/enhanced-workflow-runner.ts --batch=batch-config.json --parallel --quiet
+
+# Debug mode for troubleshooting - both formats supported
+npx tsx src/enhanced-workflow-runner.ts workflows/security-scan.yml --verbose
+npx tsx src/enhanced-workflow-runner.ts --workflow=workflows/security-scan.yml --verbose
+
+# Silent mode with file logging only - both formats supported
+npx tsx src/enhanced-workflow-runner.ts -b batch-config.json --silent --log-file=./batch-run.log
+npx tsx src/enhanced-workflow-runner.ts --batch=batch-config.json --silent --log-file=./batch-run.log
+
+# Component-specific logging - both formats supported
+npx tsx src/enhanced-workflow-runner.ts --log-components=workflow,claude --exclude-logs=shell-output
+npx tsx src/enhanced-workflow-runner.ts --log-components workflow,claude --exclude-logs shell-output
+```
+
+### Logging Options
+
+**Log Levels:**
+
+- `--log-level=<level>`: Set specific level (error, warn, info, debug, trace)
+- `--quiet` / `-q`: Show errors only (equivalent to --log-level=error)
+- `--verbose` / `-v`: Show debug info (equivalent to --log-level=debug)
+- `--silent`: No terminal output, logs to file only
+
+**Component Filtering:**
+
+- `--log-components=<list>`: Only show logs from specified components
+- `--exclude-logs=<list>`: Hide logs from specified components
+- Components: `workflow`, `path-manager`, `claude`, `shell-output`, `batch`, `validation`, `system`
+
+**Output Formatting:**
+
+- `--output-format=<format>`: `minimal`, `summary`, `detailed`, `json`
+- `--shell-logs=<mode>`: Shell command logging: `all`, `errors-only`, `none`
+- `--show-commands=<bool>`: Show executed commands
+- `--show-progress=<bool>`: Show progress indicators
+
+**File Logging:**
+
+- `--log-file=auto`: Auto-generated timestamped log file (default)
+- `--log-file=<path>`: Custom log file path
+- `--no-file-logs`: Disable file logging
+
+### Use Cases
+
+**Batch Operations:** Use `--quiet` to reduce terminal noise by 90% while maintaining complete audit trails in log files.
+
+**Debugging:** Use `--verbose` with `--log-components=workflow,claude` to focus on specific components.
+
+**CI/CD Integration:** Use `--silent --log-file=ci-run.log --output-format=json` for automation.
+
+**Development:** Use `--shell-logs=all --show-commands=true` to see all command execution.
+
+## YAML File Management System
+
+The Enhanced Workflow Runner now includes a comprehensive YAML-driven file management system that eliminates chronic file management issues and provides declarative control over file organization.
+
+### Key Features
+
+- **Declarative Configuration**: File management defined directly in workflow YAML
+- **Category-Based Organization**: Structured file organization with retention policies
+- **Automatic Path Resolution**: No more manual path configuration
+- **Environment Variable Injection**: Seamless integration with shell commands
+- **Validation & Error Handling**: Robust file validation and error reporting
+- **Legacy Compatibility**: Works alongside existing workflow formats
+
+### Enhanced Workflow Format
+
+```yaml
+name: "Enhanced Security Scan"
+description: "Security scan with declarative file management"
+version: "2.0"
+
+# File management configuration
+fileManagement:
+  strategy: "structured"
+  basePath: "${OUTPUT_DIR}"
+  categories:
+    security_scans:
+      path: "scans/"
+      retention: "7d"
+      formats: ["json", "xml", "sarif"]
+    reports:
+      path: "reports/"
+      retention: "30d"
+      formats: ["html", "md", "txt"]
+
+steps:
+  - name: "vulnerability_scan"
+    type: "shell"
+    description: "Run security vulnerability scan"
+    fileOutputs:
+      - name: "vulnerabilities.json"
+        category: "security_scans"
+        description: "Vulnerability scan results"
+        required: true
+        format: "json"
+        validation:
+          minSize: 50
+          formatCheck: true
+    commands:
+      - 'trivy fs --format json --output "${WF_OUTPUT_VULNERABILITIES_JSON}" .'
+
+  - name: "generate_report"
+    type: "shell"
+    description: "Generate security report"
+    fileInputs:
+      - step: "vulnerability_scan"
+        file: "vulnerabilities.json"
+        variable: "VULNS_FILE"
+        required: true
+    fileOutputs:
+      - name: "security-report.html"
+        category: "reports"
+        description: "Security analysis report"
+        required: true
+        format: "html"
+    commands:
+      - 'generate-report "${VULNS_FILE}" > "${WF_OUTPUT_SECURITY_REPORT_HTML}"'
+```
+
+### Usage Examples
+
+```bash
+# Run enhanced workflow with YAML file management
+npx tsx src/cli-v2.ts run workflows/examples/trivy-quick-scan-enhanced.yml
+
+# Validate enhanced workflow format
+npx tsx src/cli-v2.ts validate workflows/examples/trivy-quick-scan-enhanced.yml
+
+# Show enhanced workflow information
+npx tsx src/cli-v2.ts info workflows/examples/trivy-quick-scan-enhanced.yml
+
+# Dry run to see file organization without execution
+npx tsx src/cli-v2.ts run workflows/security-scan.yml --dry-run
+
+# Validate workflow structure only
+npx tsx src/cli-v2.ts run workflows/security-scan.yml --validate-only
+```
+
+### File Management Strategies
+
+- **structured**: Organized by category/workflow/timestamp (recommended)
+- **flat**: All files in base directory
+- **timestamped**: Organized by timestamp only
+- **hybrid**: Custom path templates with fallbacks
+
+### Environment Variables
+
+The system automatically generates environment variables for shell steps:
+
+- `WF_OUTPUT_<FILENAME>`: Full path to output file (underscores, uppercase)
+- `WF_CATEGORY_<CATEGORY>`: Directory path for category
+- Input variables: Custom names specified in fileInputs
+
+### Testing
+
+```bash
+# Run comprehensive validation test suite
+npx tsx test-comprehensive-validation.ts
+
+# Test specific file management features
+bun test src/file-management/
+```
+
+## Advanced Workflow Development
+
+This project includes comprehensive research and planning for next-generation AI-powered development intelligence:
+
+- **📊 Research Documentation**: See `docs/research/` for comprehensive workflow analysis
+- **🏗️ Implementation Plans**: See `docs/implementation/` for detailed development guides
+- **📈 Progress Tracking**: See `docs/tracking/` for project management tools
+- **🎯 Task Organization**: Follow naming conventions in `docs/research/TASK_ORGANIZATION_SYSTEM.md`
+
+When working on advanced workflows:
+
+1. Reference the task taxonomy for proper task naming
+2. Follow implementation plans for detailed guidance
+3. Use progress tracking tools for project management
+4. Create ADRs in `docs/decisions/` for significant technical decisions
+
+> **[Complete Documentation Hub →](./docs/README.md)**

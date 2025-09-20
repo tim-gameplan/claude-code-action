@@ -1,0 +1,493 @@
+# Enhanced Workflow YAML Schema with File Management
+# Version: 1.0
+# This schema defines the structure for workflows with declarative file management
+
+# Root workflow definition
+workflow_schema:
+  # Standard workflow metadata
+  name:
+    type: string
+    required: true
+    description: "Human-readable workflow name"
+
+  description:
+    type: string
+    required: true
+    description: "Brief description of workflow purpose"
+
+  version:
+    type: string
+    required: true
+    pattern: "^\\d+\\.\\d+(\\.\\d+)?$"
+    description: "Semantic version (e.g., '1.0.0')"
+
+  # Enhanced file management configuration
+  file_management:
+    type: object
+    required: false
+    description: "Declarative file management configuration"
+    properties:
+      # Core strategy selection
+      strategy:
+        type: string
+        enum: ["unified", "structured", "legacy", "hybrid"]
+        default: "structured"
+        description: |
+          File organization strategy:
+          - unified: All files in single directory
+          - structured: Category-based subdirectories
+          - legacy: Backward compatibility mode
+          - hybrid: Mix of strategies based on context
+
+      # Base path configuration
+      base_path:
+        type: string
+        default: "${OUTPUT_DIR}"
+        description: "Base directory for all workflow outputs"
+        examples:
+          - "${OUTPUT_DIR}"
+          - "./outputs"
+          - "/tmp/workflow-results"
+
+      # File categories definition
+      categories:
+        type: object
+        required: false
+        description: "File category definitions with routing and policies"
+        additionalProperties:
+          type: object
+          properties:
+            path:
+              type: string
+              description: "Relative path within base_path"
+              examples: ["data/", "analysis/", "logs/", "reports/"]
+
+            retention:
+              type: string
+              pattern: "^\\d+[dwmy]$"
+              description: "Retention period (e.g., '7d', '30d', '1y')"
+              examples: ["1d", "7d", "30d", "90d", "1y"]
+
+            formats:
+              type: array
+              items:
+                type: string
+              description: "Allowed file formats for this category"
+              examples: [["json", "xml"], ["markdown", "html"], ["txt", "log"]]
+
+            compression:
+              type: boolean
+              default: false
+              description: "Enable compression for files in this category"
+
+            backup:
+              type: boolean
+              default: false
+              description: "Enable backup for files in this category"
+
+            cleanup:
+              type: boolean
+              default: true
+              description: "Enable automatic cleanup based on retention"
+
+        default:
+          raw_data:
+            path: "data/"
+            retention: "7d"
+            formats: ["json", "xml", "csv", "txt"]
+            compression: true
+
+          analysis:
+            path: "analysis/"
+            retention: "30d"
+            formats: ["markdown", "html", "pdf"]
+            backup: true
+
+          logs:
+            path: "logs/"
+            retention: "1d"
+            formats: ["txt", "log"]
+            cleanup: true
+
+          reports:
+            path: "reports/"
+            retention: "90d"
+            formats: ["html", "pdf", "markdown"]
+            backup: true
+
+      # Path template system
+      path_templates:
+        type: object
+        required: false
+        description: "Path generation templates for different strategies"
+        properties:
+          structured:
+            type: string
+            default: "${base_path}/${category}/${workflow_name}/${timestamp}/"
+            description: "Template for structured strategy"
+
+          flat:
+            type: string
+            default: "${base_path}/"
+            description: "Template for unified strategy"
+
+          timestamped:
+            type: string
+            default: "${base_path}/${timestamp}/"
+            description: "Template for time-based organization"
+
+          custom:
+            type: string
+            description: "Custom path template"
+
+        # Available template variables
+        variables:
+          base_path: "Base directory path"
+          category: "File category name"
+          workflow_name: "Workflow name (sanitized)"
+          timestamp: "ISO timestamp or custom format"
+          step_name: "Current step name"
+          execution_id: "Unique execution identifier"
+          date: "Date in YYYY-MM-DD format"
+          time: "Time in HH-MM-SS format"
+
+      # Lifecycle management
+      cleanup:
+        type: object
+        required: false
+        description: "Automatic cleanup and lifecycle policies"
+        properties:
+          auto_cleanup:
+            type: boolean
+            default: true
+            description: "Enable automatic cleanup"
+
+          policies:
+            type: array
+            items:
+              type: object
+              properties:
+                category:
+                  type: string
+                  description: "Category to apply policy to"
+
+                retention:
+                  type: string
+                  pattern: "^\\d+[dwmy]$"
+                  description: "Retention period"
+
+                action:
+                  type: string
+                  enum: ["delete", "compress", "archive", "move"]
+                  description: "Action to take when retention expires"
+
+                conditions:
+                  type: object
+                  description: "Additional conditions for policy application"
+                  properties:
+                    min_age:
+                      type: string
+                      description: "Minimum age before policy applies"
+                    max_size:
+                      type: string
+                      description: "Maximum size threshold"
+                    file_pattern:
+                      type: string
+                      description: "File pattern to match"
+
+      # Symlink management
+      symlinks:
+        type: object
+        required: false
+        description: "Symlink creation and management"
+        properties:
+          create_latest:
+            type: boolean
+            default: true
+            description: "Create 'latest' symlink to most recent run"
+
+          create_named:
+            type: array
+            items:
+              type: string
+            description: "Additional named symlinks to create"
+            examples: [["current", "last-success", "stable"]]
+
+          cleanup_broken:
+            type: boolean
+            default: true
+            description: "Automatically remove broken symlinks"
+
+      # Metadata generation
+      metadata:
+        type: object
+        required: false
+        description: "File metadata and manifest generation"
+        properties:
+          generate_manifest:
+            type: boolean
+            default: true
+            description: "Generate workflow execution manifest"
+
+          include_checksums:
+            type: boolean
+            default: true
+            description: "Include file checksums in metadata"
+
+          track_dependencies:
+            type: boolean
+            default: true
+            description: "Track file dependencies between steps"
+
+          custom_fields:
+            type: object
+            description: "Additional metadata fields to include"
+
+  # Standard workflow configuration
+  config:
+    type: object
+    required: false
+    properties:
+      timeout:
+        type: integer
+        description: "Workflow timeout in seconds"
+      retry_attempts:
+        type: integer
+        description: "Number of retry attempts on failure"
+
+  # Enhanced step definitions
+  steps:
+    type: array
+    required: true
+    minItems: 1
+    items:
+      type: object
+      properties:
+        name:
+          type: string
+          required: true
+          description: "Step name (used in file path generation)"
+
+        type:
+          type: string
+          required: true
+          enum: ["shell", "claude", "python", "node", "custom"]
+          description: "Step execution type"
+
+        description:
+          type: string
+          description: "Step description"
+
+        # File outputs specification
+        file_outputs:
+          type: array
+          required: false
+          description: "Files this step produces"
+          items:
+            type: object
+            required: ["name", "category"]
+            properties:
+              name:
+                type: string
+                required: true
+                description: "Output file name"
+                pattern: "^[a-zA-Z0-9][a-zA-Z0-9._-]*$"
+
+              category:
+                type: string
+                required: true
+                description: "File category (must match categories definition)"
+
+              description:
+                type: string
+                description: "Description of file contents and purpose"
+
+              format:
+                type: string
+                description: "File format/extension"
+                examples: ["json", "markdown", "html", "txt", "csv"]
+
+              required:
+                type: boolean
+                default: true
+                description: "Whether file creation is required for step success"
+
+              # File validation rules
+              validation:
+                type: object
+                required: false
+                properties:
+                  min_size:
+                    type: integer
+                    description: "Minimum file size in bytes"
+
+                  max_size:
+                    type: string
+                    description: "Maximum file size (e.g., '10MB', '1GB')"
+                    pattern: "^\\d+[KMGT]?B$"
+
+                  format_check:
+                    type: boolean
+                    default: true
+                    description: "Validate file format matches extension"
+
+                  schema_validation:
+                    type: string
+                    description: "Path to schema file for validation"
+
+                  custom_validation:
+                    type: string
+                    description: "Custom validation command/script"
+
+              # Conditional creation
+              conditions:
+                type: object
+                required: false
+                properties:
+                  create_if:
+                    type: string
+                    description: "Condition for file creation"
+                    examples: ["exit_code == 0", "vulnerabilities_found > 0"]
+
+                  skip_if:
+                    type: string
+                    description: "Condition to skip file creation"
+
+              # Post-processing options
+              post_process:
+                type: array
+                required: false
+                items:
+                  type: object
+                  properties:
+                    action:
+                      type: string
+                      enum:
+                        ["compress", "backup", "upload", "notify", "transform"]
+                    config:
+                      type: object
+                      description: "Action-specific configuration"
+
+        # File inputs from previous steps
+        file_inputs:
+          type: array
+          required: false
+          description: "Files this step consumes from previous steps"
+          items:
+            type: object
+            required: ["step", "file", "variable"]
+            properties:
+              step:
+                type: string
+                required: true
+                description: "Source step name"
+
+              file:
+                type: string
+                required: true
+                description: "Source file name"
+
+              variable:
+                type: string
+                required: true
+                description: "Environment variable name for file path"
+                pattern: "^[A-Z][A-Z0-9_]*$"
+
+              required:
+                type: boolean
+                default: true
+                description: "Whether input is required for step execution"
+
+              validation:
+                type: object
+                description: "Input file validation rules"
+
+        # Legacy outputs support (for backward compatibility)
+        outputs:
+          type: array
+          required: false
+          description: "Legacy output specification (deprecated)"
+          deprecated: true
+
+# Validation rules and constraints
+validation_rules:
+  file_management:
+    - "All file_outputs.category values must exist in file_management.categories"
+    - "All file_inputs.step values must reference existing step names"
+    - "file_outputs.name must be unique within a step"
+    - "Path templates must contain valid template variables"
+    - "Retention periods must be valid duration strings"
+
+  steps:
+    - "Step names must be unique within workflow"
+    - "file_inputs.step must reference steps defined before current step"
+    - "file_inputs.variable names must be unique within step"
+
+# Example complete workflow
+example_workflow:
+  name: "Enhanced Security Scan"
+  description: "Security scanning with AI analysis using declarative file management"
+  version: "1.0"
+
+  file_management:
+    strategy: "structured"
+    base_path: "${OUTPUT_DIR}"
+
+    categories:
+      scan_data:
+        path: "scans/"
+        retention: "7d"
+        formats: ["json", "xml"]
+        compression: true
+
+      security_analysis:
+        path: "analysis/"
+        retention: "30d"
+        formats: ["markdown", "html"]
+        backup: true
+
+      execution_logs:
+        path: "logs/"
+        retention: "1d"
+        formats: ["txt", "log"]
+
+  steps:
+    - name: "vulnerability_scan"
+      type: "shell"
+      description: "Run comprehensive vulnerability scan"
+
+      file_outputs:
+        - name: "vulnerabilities.json"
+          category: "scan_data"
+          description: "Raw vulnerability scan results"
+          format: "json"
+          required: true
+          validation:
+            min_size: 100
+            format_check: true
+
+        - name: "scan-execution.log"
+          category: "execution_logs"
+          description: "Scan execution log"
+          format: "txt"
+          required: false
+
+    - name: "ai_analysis"
+      type: "claude"
+      description: "AI-powered vulnerability analysis"
+
+      file_inputs:
+        - step: "vulnerability_scan"
+          file: "vulnerabilities.json"
+          variable: "VULN_DATA_FILE"
+          required: true
+
+      file_outputs:
+        - name: "security-analysis.md"
+          category: "security_analysis"
+          description: "AI-generated security analysis and recommendations"
+          format: "markdown"
+          required: true
+          validation:
+            min_size: 1000
+            format_check: true

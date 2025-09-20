@@ -2,9 +2,61 @@
 
 # Claude Code Action
 
-A general-purpose [Claude Code](https://claude.ai/code) action for GitHub PRs and issues that can answer questions and implement code changes. This action intelligently detects when to activate based on your workflow context—whether responding to @claude mentions, issue assignments, or executing automation tasks with explicit prompts. It supports multiple authentication methods including Anthropic direct API, Amazon Bedrock, and Google Vertex AI.
+A **dual-purpose AI automation system** that works both as a GitHub Action for PR/issue automation AND as a standalone YAML workflow runner for any environment. This enables consistent AI-powered analysis from local development to production CI/CD pipelines.
 
-## Features
+## 🎯 **Two Modes of Operation**
+
+### **GitHub Action Mode** (Traditional)
+
+Automated PR and issue processing within GitHub workflows:
+
+```yaml
+- uses: anthropic-ai/claude-code-action@main
+  with:
+    anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+    prompt: "Review this PR for security issues"
+```
+
+### **Standalone Workflow Mode** (Enhanced v2)
+
+Execute YAML-defined AI workflows with advanced file management:
+
+```bash
+# 🆕 Enhanced Workflow Runner v2 (Primary Interface)
+npx tsx src/cli-v2.ts run workflows/trivy-security-scan.yml
+npx tsx src/cli-v2.ts run workflows/enterprise-cve-resolution.yml --verbose
+
+# Workflow validation and information
+npx tsx src/cli-v2.ts validate workflows/workflow-name.yml
+npx tsx src/cli-v2.ts info workflows/workflow-name.yml
+
+# Advanced execution modes
+npx tsx src/cli-v2.ts run workflows/path-strategy-test.yml --dry-run
+npx tsx src/cli-v2.ts run workflows/technical-debt-intelligence-enhanced.yml --validate-only
+
+# Custom output and logging
+npx tsx src/cli-v2.ts run workflows/trivy-quick-scan.yml --output-dir ./custom-output --silent
+```
+
+**🆕 Enhanced v2 Features** - Advanced workflow execution with:
+
+- **YAML-driven file management** with declarative configuration
+- **Structured output organization** with category-based file placement
+- **Environment variable injection** for seamless script integration
+- **File validation engine** with format checking and constraints
+- **Retention policies** and automated cleanup capabilities
+- **5+ security tools** (Trivy, GitLeaks, Semgrep, Bandit, Gosec, etc.)
+- **AI-powered correlation** and deduplication across tools
+- **Intelligent auto-remediation** with backup and verification
+- **Executive dashboards** with business metrics and ROI analysis
+
+> 📘 **[See Complete Documentation Hub →](./docs/README.md)**
+>
+> 🚀 **[Advanced Workflow Development →](./docs/research/README.md)** - Research and roadmap for next-generation AI-powered development intelligence
+
+---
+
+## **GitHub Action Features**
 
 - 🎯 **Intelligent Mode Detection**: Automatically selects the appropriate execution mode based on your workflow context—no configuration needed
 - 🤖 **Interactive Code Assistant**: Claude can answer questions about code, architecture, and programming
@@ -60,6 +112,36 @@ Each solution includes complete working examples, configuration details, and exp
 - [Capabilities & Limitations](./docs/capabilities-and-limitations.md) - What Claude can and cannot do
 - [Security](./docs/security.md) - Access control, permissions, and commit signing
 - [FAQ](./docs/faq.md) - Common questions and troubleshooting
+
+## 📖 **Documentation**
+
+### **📋 Complete Documentation Hub**
+
+> **[📘 Documentation Hub →](./docs/README.md)** - Complete navigation for all documentation
+
+### **🚀 Advanced Workflow Development**
+
+> **[📊 Research & Strategy →](./docs/research/README.md)** - Comprehensive research on next-generation workflows
+>
+> **[🏗️ Implementation Plans →](./docs/implementation/README.md)** - Detailed implementation guides
+>
+> **[📈 Progress Tracking →](./docs/tracking/README.md)** - Project management and tracking tools
+
+### **Architecture & Design**
+
+- [System Design Rules](./docs/architecture/SYSTEM_DESIGN_RULES.md) - Core principles for configurability and reusability
+- [Workflow System Architecture](./docs/architecture/WORKFLOW_SYSTEM.md) - Technical overview of the hybrid system
+- [Multi-Scanner Implementation Plan](./docs/architecture/MULTI_SCANNER_WORKFLOW_PLAN.md) - Technical design for showcase workflow
+
+### **Usage & Configuration**
+
+- [Configuration Examples](./docs/usage/CONFIGURATION_EXAMPLE.md) - Complete setup and usage patterns
+- [Usage Examples](./docs/usage/USAGE_EXAMPLES.md) - Real-world scenarios and best practices
+- [Auto-Fix Security Guide](./docs/usage/AUTO_FIX_GUIDE.md) - Intelligent vulnerability remediation
+
+### **Development**
+
+- [CLAUDE.md](./CLAUDE.md) - Development workflow and project conventions
 
 ## 📚 FAQ
 

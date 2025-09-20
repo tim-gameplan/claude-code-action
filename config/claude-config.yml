@@ -1,0 +1,61 @@
+# Claude Workflow Configuration
+# Environment-based configuration following system design rules
+
+# Global settings
+global:
+  output_directory: "${CLAUDE_OUTPUT_DIR:-./analysis-results}"
+  temp_directory: "${CLAUDE_TEMP_DIR:-/tmp/claude-workflows}"
+  project_name: "${PROJECT_NAME:-$(basename $(pwd))}"
+
+# Default behavior
+defaults:
+  format: "${CLAUDE_DEFAULT_FORMAT:-markdown}"
+  timeout: "${CLAUDE_TIMEOUT:-300}"
+  retry_attempts: "${CLAUDE_RETRY:-2}"
+  allowed_tools: ["Read", "Grep", "Glob"]
+
+# Provider configuration
+providers:
+  vertex:
+    enabled: "${CLAUDE_CODE_USE_VERTEX:-false}"
+    project_id: "${ANTHROPIC_VERTEX_PROJECT_ID}"
+    region: "${CLOUD_ML_REGION:-us-east5}"
+
+  anthropic:
+    api_key: "${ANTHROPIC_API_KEY}"
+
+# Output organization
+output:
+  organize_by_date: true
+  include_project_name: true
+  timestamp_format: "%Y%m%d_%H%M%S"
+  keep_history_days: 30
+
+# Workflow definitions
+workflows:
+  security_scan:
+    description: "Comprehensive security analysis"
+    timeout: 600
+    output_files:
+      - "security-analysis.md"
+      - "vulnerability-summary.json"
+      - "remediation-plan.md"
+
+  quick_security:
+    description: "Fast security check"
+    timeout: 180
+    output_files:
+      - "security-summary.md"
+
+  code_quality:
+    description: "Code quality analysis"
+    timeout: 300
+    output_files:
+      - "quality-analysis.md"
+
+# Scanner configuration
+scanners:
+  trivy:
+    enabled: true
+    severities: ["CRITICAL", "HIGH", "MEDIUM"]
+    scan_types: ["vuln", "secret", "config"]

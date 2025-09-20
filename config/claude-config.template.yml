@@ -1,0 +1,130 @@
+# Claude Workflow System - Configuration Template
+# Copy this file to claude-config.yml and customize for your environment
+
+# Global Configuration
+global:
+  # Output directory - uses environment variable with fallback
+  output_directory: "${CLAUDE_OUTPUT_DIR:-./analysis-results}"
+
+  # Temporary directory for processing
+  temp_directory: "${CLAUDE_TEMP_DIR:-/tmp/claude-workflows}"
+
+  # Whether to keep intermediate files after completion
+  keep_artifacts: "${CLAUDE_KEEP_ARTIFACTS:-false}"
+
+  # Project metadata (auto-detected if not specified)
+  project_name: "${PROJECT_NAME:-$(basename $(pwd))}"
+
+# Default Settings
+defaults:
+  # Default output format for analysis
+  format: "${CLAUDE_DEFAULT_FORMAT:-markdown}"
+
+  # Default timeout for Claude analysis steps (seconds)
+  timeout: "${CLAUDE_TIMEOUT:-300}"
+
+  # Default retry attempts for failed operations
+  retry_attempts: "${CLAUDE_RETRY:-2}"
+
+  # Default tool restrictions for Claude steps
+  allowed_tools: ["Read", "Grep", "Glob"]
+
+# Provider Configuration
+providers:
+  # Anthropic API (direct)
+  anthropic:
+    api_key: "${ANTHROPIC_API_KEY}"
+    model: "${ANTHROPIC_MODEL:-claude-3-5-sonnet-20241022}"
+
+  # Google Vertex AI
+  vertex:
+    enabled: "${CLAUDE_CODE_USE_VERTEX:-false}"
+    project_id: "${ANTHROPIC_VERTEX_PROJECT_ID}"
+    region: "${CLOUD_ML_REGION:-us-east5}"
+
+  # AWS Bedrock
+  bedrock:
+    enabled: "${CLAUDE_CODE_USE_BEDROCK:-false}"
+    region: "${AWS_REGION:-us-east-1}"
+
+# Output Configuration
+output:
+  # Organization strategy
+  organize_by_date: "${CLAUDE_ORGANIZE_BY_DATE:-true}"
+  include_project_name: "${CLAUDE_INCLUDE_PROJECT:-true}"
+  timestamp_format: "${CLAUDE_TIMESTAMP_FORMAT:-%Y%m%d_%H%M%S}"
+
+  # File naming patterns
+  naming:
+    analysis: "${PROJECT_NAME}-analysis-${TIMESTAMP}"
+    reports: "${PROJECT_NAME}-report-${TIMESTAMP}"
+    raw_data: "${PROJECT_NAME}-data-${TIMESTAMP}"
+
+# Workflow Defaults
+workflows:
+  # Default workflow settings
+  security_scan:
+    description: "Comprehensive security analysis"
+    timeout: 600
+    output_files:
+      - "security-analysis.md"
+      - "vulnerability-summary.json"
+      - "remediation-plan.md"
+
+  code_quality:
+    description: "Code quality and architecture analysis"
+    timeout: 300
+    output_files:
+      - "quality-analysis.md"
+      - "architecture-review.md"
+
+# Scanner Configuration
+scanners:
+  trivy:
+    enabled: true
+    version: "latest"
+    severities: ["CRITICAL", "HIGH", "MEDIUM"]
+    scan_types: ["vuln", "secret", "config"]
+
+  # Future scanner integrations
+  snyk:
+    enabled: false
+    api_key: "${SNYK_API_KEY}"
+
+  custom:
+    enabled: false
+    command: "${CUSTOM_SCANNER_COMMAND}"
+
+# Notification Settings
+notifications:
+  # Slack integration
+  slack:
+    enabled: "${SLACK_NOTIFICATIONS:-false}"
+    webhook_url: "${SLACK_WEBHOOK_URL}"
+    channels:
+      critical: "${SLACK_CRITICAL_CHANNEL:-#security-alerts}"
+      info: "${SLACK_INFO_CHANNEL:-#dev-notifications}"
+
+  # Email notifications
+  email:
+    enabled: "${EMAIL_NOTIFICATIONS:-false}"
+    smtp_config: "${EMAIL_SMTP_CONFIG}"
+    recipients: "${EMAIL_RECIPIENTS}"
+
+# Advanced Settings
+advanced:
+  # Caching configuration
+  cache:
+    enabled: "${CLAUDE_CACHE_ENABLED:-true}"
+    directory: "${CLAUDE_CACHE_DIR:-~/.claude/cache}"
+    ttl: "${CLAUDE_CACHE_TTL:-3600}"
+
+  # Parallel execution settings
+  parallel:
+    max_concurrent_steps: "${CLAUDE_MAX_PARALLEL:-3}"
+    scanner_threads: "${SCANNER_THREADS:-2}"
+
+  # Resource limits
+  limits:
+    max_memory: "${CLAUDE_MAX_MEMORY:-2GB}"
+    max_execution_time: "${CLAUDE_MAX_TIME:-1800}"

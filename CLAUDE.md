@@ -47,26 +47,27 @@ cd base-action && ./test-local.sh
 # Test specific test files
 bun test test/specific-test.test.ts
 
-# Enhanced Workflow Runner
-npx tsx src/enhanced-workflow-runner.ts --help                    # Show help and logging options
-npx tsx src/enhanced-workflow-runner.ts --list                    # List workflows
+# Enhanced Workflow Runner v2 (Primary Interface)
+npx tsx src/cli-v2.ts run --help                                  # Show help and available options
+npx tsx src/cli-v2.ts validate workflows/workflow-name.yml        # Validate workflow configuration
+npx tsx src/cli-v2.ts info workflows/workflow-name.yml            # Show detailed workflow information
 
-# Basic workflow execution
-npx tsx src/enhanced-workflow-runner.ts workflows/trivy-quick-scan.yml
+# Basic workflow execution with YAML file management
+npx tsx src/cli-v2.ts run workflows/trivy-quick-scan.yml
 
-# Quick security scan for CI/CD (clean, fast output) - both formats supported
-npx tsx src/enhanced-workflow-runner.ts -b config/batch-security-quick.json --quiet
-npx tsx src/enhanced-workflow-runner.ts --batch=config/batch-security-quick.json --quiet
+# Workflow execution with custom options
+npx tsx src/cli-v2.ts run workflows/trivy-security-scan.yml --verbose --output-dir ./custom-output
 
-# Comprehensive analysis with parallel processing
-npx tsx src/enhanced-workflow-runner.ts -b config/batch-comprehensive-analysis.json --parallel --verbose
-npx tsx src/enhanced-workflow-runner.ts --batch=config/batch-comprehensive-analysis.json --parallel --verbose
+# Dry-run mode (show what would be executed without running)
+npx tsx src/cli-v2.ts run workflows/path-strategy-test.yml --dry-run
 
-# Silent batch processing with file logging only
-npx tsx src/enhanced-workflow-runner.ts -b config/batch-markitdown-complete.json --silent --log-file=./batch-run.log
-npx tsx src/enhanced-workflow-runner.ts --batch=config/batch-markitdown-complete.json --silent --log-file=./batch-run.log
+# Validation-only mode (check workflow configuration)
+npx tsx src/cli-v2.ts run workflows/enterprise-cve-resolution.yml --validate-only
 
-# Custom logging configuration for debugging - both formats supported
+# Silent execution with custom logging
+npx tsx src/cli-v2.ts run workflows/technical-debt-intelligence-enhanced.yml --silent --log-level=error
+
+# Legacy Enhanced Workflow Runner (Deprecated - use CLI v2 above)
 npx tsx src/enhanced-workflow-runner.ts --log-level=debug --log-components=workflow,claude --output-format=detailed
 npx tsx src/enhanced-workflow-runner.ts --log-level debug --log-components workflow,claude --output-format detailed
 ```

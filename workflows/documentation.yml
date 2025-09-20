@@ -1,15 +1,70 @@
-name: "Documentation Generator"
-description: "Generate comprehensive project documentation"
-version: "1.0"
-
+name: Documentation Generator
+description: Generate comprehensive project documentation
+version: "2.0"
+fileManagement:
+  strategy: structured
+  basePath: ${OUTPUT_DIR}
+  categories:
+    security_scans:
+      path: scans/
+      retention: 7d
+      formats:
+        - json
+        - xml
+        - sarif
+      validation:
+        minSize: 50
+        formatCheck: true
+    reports:
+      path: reports/
+      retention: 30d
+      formats:
+        - html
+        - md
+        - txt
+    execution_logs:
+      path: logs/
+      retention: 3d
+      formats:
+        - log
+        - txt
+    quality_reports:
+      path: quality/
+      retention: 14d
+      formats:
+        - json
+        - xml
+        - html
+    documentation:
+      path: docs/
+      retention: 90d
+      formats:
+        - md
+        - html
+        - txt
+    analysis:
+      path: analysis/
+      retention: 30d
+      formats:
+        - json
+        - md
+        - txt
 config:
   timeout: 240
   retry_attempts: 1
-
 steps:
-  - name: "project_overview"
-    type: "claude"
-    description: "Generate project overview and architecture documentation"
+  - name: project_overview
+    type: claude
+    description: Generate project overview and architecture documentation
+    fileOutputs:
+      - name: docs/PROJECT.md
+        category: documentation
+        description: project_docs output file
+        required: true
+        format: markdown
+        validation:
+          minSize: 50
+          formatCheck: true
     prompt: |
       Create comprehensive project documentation by analyzing this codebase:
 
@@ -32,18 +87,23 @@ steps:
       4. **Examples**: Code examples and usage patterns
 
       Generate professional markdown documentation suitable for a README.md file.
-
     tools:
-      allowed: ["Read", "Grep", "Glob"]
-
-    outputs:
-      - name: "project_docs"
-        format: "markdown"
-        file: "docs/PROJECT.md"
-
-  - name: "api_reference"
-    type: "claude"
-    description: "Generate detailed API reference"
+      allowed:
+        - Read
+        - Grep
+        - Glob
+  - name: api_reference
+    type: claude
+    description: Generate detailed API reference
+    fileOutputs:
+      - name: docs/API.md
+        category: documentation
+        description: api_docs output file
+        required: true
+        format: markdown
+        validation:
+          minSize: 50
+          formatCheck: true
     prompt: |
       Create detailed API reference documentation:
 
@@ -68,18 +128,23 @@ steps:
          - Configuration options
 
       Format as structured markdown with clear sections and examples.
-
     tools:
-      allowed: ["Read", "Grep", "Glob"]
-
-    outputs:
-      - name: "api_docs"
-        format: "markdown"
-        file: "docs/API.md"
-
-  - name: "user_guide"
-    type: "claude"
-    description: "Create user-friendly guide"
+      allowed:
+        - Read
+        - Grep
+        - Glob
+  - name: user_guide
+    type: claude
+    description: Create user-friendly guide
+    fileOutputs:
+      - name: docs/USER_GUIDE.md
+        category: analysis
+        description: user_guide output file
+        required: true
+        format: markdown
+        validation:
+          minSize: 50
+          formatCheck: true
     prompt: |
       Create a user-friendly guide for this project:
 
@@ -92,18 +157,23 @@ steps:
 
       Write for users who want to use the project, not necessarily developers.
       Include practical examples and clear explanations.
-
     tools:
-      allowed: ["Read", "Grep", "Glob"]
-
-    outputs:
-      - name: "user_guide"
-        format: "markdown"
-        file: "docs/USER_GUIDE.md"
-
-  - name: "generate_readme"
-    type: "claude"
-    description: "Create comprehensive README.md"
+      allowed:
+        - Read
+        - Grep
+        - Glob
+  - name: generate_readme
+    type: claude
+    description: Create comprehensive README.md
+    fileOutputs:
+      - name: README.md
+        category: documentation
+        description: readme output file
+        required: true
+        format: markdown
+        validation:
+          minSize: 50
+          formatCheck: true
     prompt: |
       Create a comprehensive README.md by combining insights from:
 
@@ -142,29 +212,7 @@ steps:
       - Acknowledgments
 
       Format as professional GitHub README with proper markdown structure.
-
     tools:
-      allowed: ["Read", "Write"]
-
-    inputs:
-      - step: "project_overview"
-        output: "project_docs"
-      - step: "api_reference"
-        output: "api_docs"
-      - step: "user_guide"
-        output: "user_guide"
-
-    outputs:
-      - name: "readme"
-        format: "markdown"
-        file: "README.md"
-
-triggers:
-  manual: true
-  schedule:
-    - cron: "0 6 * * 1" # Monday at 6 AM
-
-notifications:
-  on_success:
-    - type: "file"
-      path: "docs/last-updated.txt"
+      allowed:
+        - Read
+        - Write

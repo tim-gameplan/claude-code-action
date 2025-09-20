@@ -1,6 +1,27 @@
 name: "Trivy Quick Security Scan"
 description: "Fast Trivy security scan with AI analysis for immediate feedback"
-version: "1.0"
+version: "2.0"
+
+# Enhanced file management configuration
+fileManagement:
+  strategy: "structured"
+  basePath: "${OUTPUT_DIR}"
+  categories:
+    security_scans:
+      path: "scans/"
+      retention: "7d"
+      formats: ["json", "xml", "sarif"]
+      validation:
+        minSize: 50
+        formatCheck: true
+    reports:
+      path: "reports/"
+      retention: "30d"
+      formats: ["html", "md", "txt"]
+    execution_logs:
+      path: "logs/"
+      retention: "3d"
+      formats: ["log", "txt"]
 
 config:
   timeout: 300 # 5 minutes for quick scan
@@ -10,9 +31,15 @@ steps:
   - name: "install_trivy"
     type: "shell"
     description: "Install Trivy scanner"
+    fileOutputs:
+      - name: "trivy-install.log"
+        category: "execution_logs"
+        description: "Trivy installation log"
+        required: false
+        format: "log"
     commands:
       # Check if Trivy is already installed
-      - "if ! command -v trivy &> /dev/null; then echo 'Installing Trivy...'; curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /tmp/trivy; export PATH=$PATH:/tmp/trivy; else echo 'Trivy already installed'; fi"
+      - "if ! command -v trivy &> /dev/null; then echo 'Installing Trivy...' | tee \"${WF_OUTPUT_TRIVY_INSTALL_LOG}\"; curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /tmp/trivy 2>&1 | tee -a \"${WF_OUTPUT_TRIVY_INSTALL_LOG}\"; export PATH=$PATH:/tmp/trivy; else echo 'Trivy already installed' | tee \"${WF_OUTPUT_TRIVY_INSTALL_LOG}\"; fi"
 
       # Verify installation
       - "trivy version || /tmp/trivy/trivy version"
@@ -20,60 +47,99 @@ steps:
   - name: "trivy_quick_scan"
     type: "shell"
     description: "Run focused Trivy scan on most critical areas"
+    fileOutputs:
+      - name: "trivy-critical.json"
+        category: "security_scans"
+        description: "Critical and high severity vulnerabilities"
+        required: true
+        format: "json"
+        validation:
+          minSize: 50
+          formatCheck: true
+      - name: "trivy-secrets.json"
+        category: "security_scans"
+        description: "Secret scan results"
+        required: true
+        format: "json"
+        validation:
+          minSize: 50
+          formatCheck: true
+      - name: "trivy-summary.txt"
+        category: "reports"
+        description: "Human-readable vulnerability summary"
+        required: true
+        format: "txt"
+        validation:
+          minSize: 100
+      - name: "trivy-stats.txt"
+        category: "reports"
+        description: "Scan statistics and metrics"
+        required: true
+        format: "txt"
     commands:
-      # Use WORKFLOW_OUTPUT_DIR set by workflow runner (or fall back to default)
-      - 'if [ -z "$WORKFLOW_OUTPUT_DIR" ]; then WORKFLOW_OUTPUT_DIR=${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/$(basename $(pwd))_$(date +%Y%m%d_%H%M%S); mkdir -p "$WORKFLOW_OUTPUT_DIR" || { echo ''Error: Failed to create output directory''; exit 1; }; fi'
-      - 'if [ ! -d "$WORKFLOW_OUTPUT_DIR" ]; then echo ''Error: Output directory does not exist''; exit 1; fi'
-
       # Quick vulnerability scan (most critical only)
-      - 'trivy fs --severity CRITICAL,HIGH --format json --output "$WORKFLOW_OUTPUT_DIR/trivy-critical.json" . || echo ''Critical scan completed'''
+      - 'trivy fs --severity CRITICAL,HIGH --format json --output "${WF_OUTPUT_TRIVY_CRITICAL_JSON}" . || echo "Critical scan completed"'
 
       # Quick secret scan
-      - 'trivy fs --scanners secret --format json --output "$WORKFLOW_OUTPUT_DIR/trivy-secrets.json" . || echo ''Secret scan completed'''
+      - 'trivy fs --scanners secret --format json --output "${WF_OUTPUT_TRIVY_SECRETS_JSON}" . || echo "Secret scan completed"'
 
       # Generate readable summary
-      - 'trivy fs --severity CRITICAL,HIGH --format table > "$WORKFLOW_OUTPUT_DIR/trivy-summary.txt" || echo ''Summary generated'''
+      - 'trivy fs --severity CRITICAL,HIGH --format table > "${WF_OUTPUT_TRIVY_SUMMARY_TXT}" || echo "Summary generated"'
 
       # Show quick stats
-      - 'echo ''Scan completed at: ''$(date) > "$WORKFLOW_OUTPUT_DIR/trivy-stats.txt"'
-      - "echo 'Critical/High vulnerabilities: '$(cat \"$WORKFLOW_OUTPUT_DIR/trivy-critical.json\" | grep -o '\"Severity\":\"\\(CRITICAL\\|HIGH\\)\"' | wc -l) >> \"$WORKFLOW_OUTPUT_DIR/trivy-stats.txt\""
-      - 'echo ''Secrets found: ''$(cat "$WORKFLOW_OUTPUT_DIR/trivy-secrets.json" | grep -o ''"RuleID":'' | wc -l) >> "$WORKFLOW_OUTPUT_DIR/trivy-stats.txt"'
-
-    outputs:
-      - name: "critical_vulns"
-        format: "json"
-        file: "trivy-critical.json"
-      - name: "secrets_found"
-        format: "json"
-        file: "trivy-secrets.json"
-      - name: "summary_table"
-        format: "text"
-        file: "trivy-summary.txt"
+      - 'echo "Scan completed at: $(date)" > "${WF_OUTPUT_TRIVY_STATS_TXT}"'
+      - 'echo "Critical/High vulnerabilities: $(cat "${WF_OUTPUT_TRIVY_CRITICAL_JSON}" | grep -o "\"Severity\":\"\\(CRITICAL\\|HIGH\\)\"" | wc -l)" >> "${WF_OUTPUT_TRIVY_STATS_TXT}"'
+      - 'echo "Secrets found: $(cat "${WF_OUTPUT_TRIVY_SECRETS_JSON}" | grep -o "\"RuleID\":" | wc -l)" >> "${WF_OUTPUT_TRIVY_STATS_TXT}"'
 
   - name: "analyze_critical_findings"
     type: "claude"
     description: "AI analysis of critical Trivy findings"
+    fileInputs:
+      - step: "trivy_quick_scan"
+        file: "trivy-critical.json"
+        variable: "CRITICAL_VULNS_FILE"
+        required: true
+      - step: "trivy_quick_scan"
+        file: "trivy-secrets.json"
+        variable: "SECRETS_FILE"
+        required: true
+      - step: "trivy_quick_scan"
+        file: "trivy-stats.txt"
+        variable: "SCAN_STATS_FILE"
+        required: false
+    fileOutputs:
+      - name: "security-analysis.md"
+        category: "reports"
+        description: "AI-generated security analysis and recommendations"
+        required: true
+        format: "md"
+        validation:
+          minSize: 1000
     prompt: |
       Analyze the Trivy security scan results focusing on CRITICAL and HIGH severity findings:
 
       ## Analysis Tasks:
 
       1. **Critical Vulnerability Assessment**
-         - Review all CRITICAL and HIGH severity vulnerabilities
+         - Review all CRITICAL and HIGH severity vulnerabilities from: ${CRITICAL_VULNS_FILE}
          - Identify the most exploitable and impactful issues
          - Assess immediate risk to the application
 
       2. **Secret Detection Review**
-         - Analyze any secrets or credentials found in the code
+         - Analyze any secrets or credentials found in: ${SECRETS_FILE}
          - Determine if they are real secrets or false positives
          - Assess the risk level of any exposed secrets
 
-      3. **Immediate Action Items**
+      3. **Scan Statistics Analysis**
+         - Review scan metrics from: ${SCAN_STATS_FILE}
+         - Provide context on scan coverage and completeness
+
+      4. **Immediate Action Items**
          - List the top 3 most critical issues that need fixing today
          - Provide specific remediation steps for each
          - Estimate fix complexity (Easy/Medium/Hard)
 
-      4. **Quick Wins**
+      5. **Quick Wins**
          - Identify vulnerabilities that can be fixed quickly
          - Suggest simple configuration changes
          - Recommend immediate protective measures

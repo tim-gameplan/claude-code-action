@@ -1,15 +1,70 @@
-name: "Release Readiness Intelligence"
-description: "AI-powered deployment risk assessment and readiness prediction to prevent deployment failures"
-version: "1.0"
-
+name: Release Readiness Intelligence
+description: AI-powered deployment risk assessment and readiness prediction to prevent deployment failures
+version: "2.0"
+fileManagement:
+  strategy: structured
+  basePath: ${OUTPUT_DIR}
+  categories:
+    security_scans:
+      path: scans/
+      retention: 7d
+      formats:
+        - json
+        - xml
+        - sarif
+      validation:
+        minSize: 50
+        formatCheck: true
+    reports:
+      path: reports/
+      retention: 30d
+      formats:
+        - html
+        - md
+        - txt
+    execution_logs:
+      path: logs/
+      retention: 3d
+      formats:
+        - log
+        - txt
+    quality_reports:
+      path: quality/
+      retention: 14d
+      formats:
+        - json
+        - xml
+        - html
+    documentation:
+      path: docs/
+      retention: 90d
+      formats:
+        - md
+        - html
+        - txt
+    analysis:
+      path: analysis/
+      retention: 30d
+      formats:
+        - json
+        - md
+        - txt
 config:
-  timeout: 1800 # 30 minutes for comprehensive analysis
+  timeout: 1800
   retry_attempts: 2
-
 steps:
-  - name: "analyze_git_history"
-    type: "shell"
-    description: "Analyze git commit history and change patterns for risk assessment"
+  - name: analyze_git_history
+    type: shell
+    description: Analyze git commit history and change patterns for risk assessment
+    fileOutputs:
+      - name: git-analysis.json
+        category: reports
+        description: git_analysis output file
+        required: true
+        format: json
+        validation:
+          minSize: 50
+          formatCheck: true
     commands:
       - |
         # Use WORKFLOW_OUTPUT_DIR set by workflow runner (or fall back to default)
@@ -22,7 +77,7 @@ steps:
         echo "🔍 Analyzing git history for release readiness assessment..."
 
         # Create git analysis report
-        GIT_ANALYSIS="$WORKFLOW_OUTPUT_DIR/git-analysis.json"
+        GIT_ANALYSIS="${WF_OUTPUT_GIT_ANALYSIS_JSON}"
         echo "{" > $GIT_ANALYSIS
         echo "  \"analysis_timestamp\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"," >> $GIT_ANALYSIS
         echo "  \"repository_path\": \"$(pwd)\"," >> $GIT_ANALYSIS
@@ -148,27 +203,37 @@ steps:
         ln -sf $WORKFLOW_OUTPUT_DIR/git-analysis.json git-analysis.json
 
         echo "✅ Git history analysis completed. Results saved to: $WORKFLOW_OUTPUT_DIR/git-analysis.json"
-
-    outputs:
-      - name: "git_analysis"
-        format: "json"
-        file: "git-analysis.json"
-
-  - name: "analyze_ci_cd_metrics"
-    type: "shell"
-    description: "Analyze CI/CD pipeline health and historical success patterns"
+  - name: analyze_ci_cd_metrics
+    type: shell
+    description: Analyze CI/CD pipeline health and historical success patterns
+    fileOutputs:
+      - name: ci-metrics.json
+        category: analysis
+        description: ci_metrics output file
+        required: true
+        format: json
+        validation:
+          minSize: 50
+          formatCheck: true
     commands:
-      - |
+      - >
         echo "📊 Analyzing CI/CD metrics and pipeline health..."
+
 
         mkdir -p "$WORKFLOW_OUTPUT_DIR/ci_analysis" || { echo 'Error: Failed to create ci_analysis directory'; exit 1; }
 
+
         # Create CI/CD analysis report
+
         CI_ANALYSIS="$WORKFLOW_OUTPUT_DIR/ci_analysis/ci-metrics.json"
+
         echo "{" > $CI_ANALYSIS
+
         echo "  \"analysis_timestamp\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"," >> $CI_ANALYSIS
 
+
         # Check for GitHub Actions workflows
+
         if [ -d ".github/workflows" ]; then
           echo "  \"github_actions\": {" >> $CI_ANALYSIS
           echo "    \"workflows_present\": true," >> $CI_ANALYSIS
@@ -191,65 +256,106 @@ steps:
           echo "  }," >> $CI_ANALYSIS
         fi
 
+
         # Check for other CI indicators
+
         echo "  \"ci_indicators\": {" >> $CI_ANALYSIS
+
         HAS_JENKINS=$([ -f "Jenkinsfile" ] && echo "true" || echo "false")
+
         HAS_GITLAB_CI=$([ -f ".gitlab-ci.yml" ] && echo "true" || echo "false")
+
         HAS_CIRCLE_CI=$([ -f ".circleci/config.yml" ] && echo "true" || echo "false")
+
         HAS_TRAVIS=$([ -f ".travis.yml" ] && echo "true" || echo "false")
 
+
         echo "    \"jenkins\": $HAS_JENKINS," >> $CI_ANALYSIS
+
         echo "    \"gitlab_ci\": $HAS_GITLAB_CI," >> $CI_ANALYSIS
+
         echo "    \"circle_ci\": $HAS_CIRCLE_CI," >> $CI_ANALYSIS
+
         echo "    \"travis_ci\": $HAS_TRAVIS" >> $CI_ANALYSIS
+
         echo "  }," >> $CI_ANALYSIS
 
+
         # Analyze testing setup
+
         echo "  \"testing_analysis\": {" >> $CI_ANALYSIS
 
+
         # Check for test files
-        TEST_FILES=$(find . -name "*test*" -o -name "*spec*" -type f | grep -E "\.(js|ts|py|go|java|rb)$" | wc -l | tr -d ' ')
+
+        TEST_FILES=$(find . -name "*test*" -o -name "*spec*" -type f | grep -E "\.(js|ts|py|go|java|rb)$" | wc -l | tr
+        -d ' ')
+
         echo "    \"test_files_count\": $TEST_FILES," >> $CI_ANALYSIS
 
+
         # Check for test configuration
+
         HAS_PACKAGE_JSON_TESTS=$([ -f "package.json" ] && grep -q "test" package.json && echo "true" || echo "false")
-        HAS_PYTEST=$([ -f "pytest.ini" ] || [ -f "pyproject.toml" ] && grep -q "pytest" pyproject.toml 2>/dev/null && echo "true" || echo "false")
+
+        HAS_PYTEST=$([ -f "pytest.ini" ] || [ -f "pyproject.toml" ] && grep -q "pytest" pyproject.toml 2>/dev/null &&
+        echo "true" || echo "false")
+
         HAS_JEST=$([ -f "jest.config.js" ] || [ -f "jest.config.ts" ] && echo "true" || echo "false")
 
+
         echo "    \"has_npm_tests\": $HAS_PACKAGE_JSON_TESTS," >> $CI_ANALYSIS
+
         echo "    \"has_pytest\": $HAS_PYTEST," >> $CI_ANALYSIS
+
         echo "    \"has_jest\": $HAS_JEST" >> $CI_ANALYSIS
+
         echo "  }" >> $CI_ANALYSIS
+
 
         echo "}" >> $CI_ANALYSIS
 
+
         # Create symlink for workflow runner
+
         ln -sf $WORKFLOW_OUTPUT_DIR/ci_analysis/ci-metrics.json ci-metrics.json
 
+
         echo "✅ CI/CD metrics analysis completed"
-
-    outputs:
-      - name: "ci_metrics"
-        format: "json"
-        file: "ci-metrics.json"
-
-  - name: "calculate_readiness_score"
-    type: "claude"
-    description: "AI-powered risk assessment and deployment readiness calculation"
-    prompt: |
+  - name: calculate_readiness_score
+    type: claude
+    description: AI-powered risk assessment and deployment readiness calculation
+    fileOutputs:
+      - name: deployment-readiness-assessment.md
+        category: analysis
+        description: readiness_assessment output file
+        required: true
+        format: markdown
+        validation:
+          minSize: 50
+          formatCheck: true
+    prompt: >
       Perform comprehensive deployment readiness analysis and risk assessment:
+
 
       ## Release Readiness Intelligence Analysis
 
+
       You are an expert AI system that predicts deployment success/failure by analyzing code changes,
+
       team patterns, and historical data. Your goal is to prevent deployment failures before they happen.
+
 
       ### 📊 **Analysis Framework**
 
+
       #### **1. Risk Scoring Algorithm**
+
       Calculate deployment readiness using this weighted scoring system:
 
+
       ```
+
       Readiness Score = (
         Change Risk Score (30%) +
         Author Experience Score (25%) +
@@ -257,80 +363,139 @@ steps:
         Change Type Score (15%) +
         Repository Health Score (10%)
       ) × 10
+
       ```
 
+
       #### **2. Change Risk Assessment**
+
       Analyze the risk level of code changes:
 
+
       **Low Risk (8-10 points):**
+
       - Documentation changes only
+
       - Single file modifications
+
       - <50 lines changed
+
       - Style/formatting changes
 
+
       **Medium Risk (5-7 points):**
+
       - Feature additions with tests
+
       - Bug fixes with limited scope
+
       - 50-200 lines changed
+
       - Multiple files but same component
 
+
       **High Risk (2-4 points):**
+
       - Large refactoring (>200 lines)
+
       - Multiple component changes
+
       - Database migrations
+
       - Core infrastructure changes
 
+
       **Critical Risk (0-1 points):**
+
       - Breaking API changes
+
       - Security-critical modifications
+
       - >1000 lines changed
+
       - Merge commits with conflicts
 
+
       #### **3. Author Experience Assessment**
+
       Evaluate author reliability and experience:
 
+
       **Experience Levels:**
+
       - **Expert (9-10 points)**: >100 commits, high success rate
+
       - **Experienced (7-8 points)**: 50-100 commits, good track record
+
       - **Intermediate (5-6 points)**: 20-50 commits, some experience
+
       - **Novice (2-4 points)**: <20 commits, limited experience
+
       - **Unknown (0-1 points)**: First-time contributor
 
+
       #### **4. Timing Risk Analysis**
+
       Assess deployment timing risks:
 
+
       **Optimal Timing (8-10 points):**
+
       - Tuesday-Thursday, 9 AM - 3 PM
+
       - Business hours with full team coverage
+
       - Start of sprint or mid-sprint
 
+
       **Acceptable Timing (5-7 points):**
+
       - Monday mornings or Thursday afternoons
+
       - Some team members available
+
       - Normal business operations
 
+
       **Risky Timing (2-4 points):**
+
       - Friday afternoons after 3 PM
+
       - End of sprint or before holidays
+
       - Limited team availability
 
+
       **Critical Timing (0-1 points):**
+
       - Friday evenings or weekends
+
       - Holiday periods
+
       - No team coverage available
 
+
       #### **5. Repository Health Indicators**
+
       Assess overall project health:
 
+
       - **CI/CD Setup**: Presence of automated testing and deployment
+
       - **Test Coverage**: Number of test files and test configuration
+
       - **Recent Activity**: Frequency and pattern of recent commits
+
       - **Project Structure**: Organization and maintainability indicators
+
 
       ### 🎯 **Analysis Requirements**
 
+
       #### **Generate Deployment Readiness Report**
+
       Provide a comprehensive assessment including:
+
 
       1. **Executive Summary**
          - Overall readiness score (0-10)
@@ -355,60 +520,88 @@ steps:
          - Recovery time estimates
 
       #### **Risk Factor Identification**
+
       Identify and flag specific risks:
 
+
       - **Technical Risks**: Code complexity, change scope, test coverage
+
       - **Process Risks**: Timing, team availability, deployment practices
+
       - **Historical Risks**: Author patterns, similar change outcomes
+
       - **Environmental Risks**: System load, infrastructure status
 
+
       #### **Business Intelligence**
+
       Translate technical metrics into business impact:
 
+
       - **Cost of Delay**: Impact of waiting to deploy
+
       - **Cost of Failure**: Potential impact if deployment fails
+
       - **Opportunity Assessment**: Benefits of successful deployment
+
       - **Strategic Recommendations**: Long-term process improvements
+
 
       ### 📈 **Output Format**
 
+
       Generate a comprehensive HTML deployment readiness report with professional styling:
 
+
       **HTML Requirements:**
+
       - Modern, responsive design with clean typography
+
       - Color-coded risk levels (green/yellow/red indicators)
+
       - Interactive elements where helpful (expandable sections, tooltips)
+
       - Professional dashboard-style layout
+
       - Tables for metrics, progress bars for scores
+
       - Clear visual hierarchy with cards/sections
+
       - Mobile-friendly responsive design
 
+
       **Content Structure:**
+
       1. **Executive Dashboard**: Summary cards with key metrics and recommendation
+
       2. **Risk Analysis**: Visual breakdown of scoring components
+
       3. **Actionable Intelligence**: Step-by-step deployment guidance
+
       4. **Prediction Models**: Success probability and failure scenarios
+
       5. **Business Impact**: Cost analysis and strategic recommendations
 
-      Focus on creating a visually appealing, easy-to-scan report that executives and engineers can quickly understand and act upon.
 
+      Focus on creating a visually appealing, easy-to-scan report that executives and engineers can quickly understand
+      and act upon.
     tools:
-      allowed: ["Read", "Grep", "Glob"]
-
-    inputs:
-      - step: "analyze_git_history"
-        output: "git_analysis"
-      - step: "analyze_ci_cd_metrics"
-        output: "ci_metrics"
-
-    outputs:
-      - name: "readiness_assessment"
-        format: "markdown"
-        file: "deployment-readiness-assessment.md"
-
-  - name: "generate_deployment_decision"
-    type: "claude"
-    description: "Generate final deployment decision and actionable recommendations"
+      allowed:
+        - Read
+        - Grep
+        - Glob
+  - name: generate_deployment_decision
+    type: claude
+    description: Generate final deployment decision and actionable recommendations
+    fileOutputs:
+      - name: deployment-decision-summary.md
+        category: analysis
+        description: deployment_decision output file
+        required: true
+        format: markdown
+        validation:
+          minSize: 50
+          formatCheck: true
     prompt: |
       Create a concise deployment decision summary and action plan:
 
@@ -463,29 +656,33 @@ steps:
       - Mobile-friendly layout for on-the-go decisions
 
       Create an HTML deployment decision dashboard that enables confident, immediate action.
-
     tools:
-      allowed: ["Read"]
-
-    inputs:
-      - step: "calculate_readiness_score"
-        output: "readiness_assessment"
-
-    outputs:
-      - name: "deployment_decision"
-        format: "markdown"
-        file: "deployment-decision-summary.md"
-
-  - name: "generate_html_dashboard"
-    type: "shell"
-    description: "Convert markdown reports to professional HTML dashboard"
+      allowed:
+        - Read
+  - name: generate_html_dashboard
+    type: shell
+    description: Convert markdown reports to professional HTML dashboard
+    fileOutputs:
+      - name: release-readiness-dashboard.html
+        category: reports
+        description: html_dashboard output file
+        required: true
+        format: html
+        validation:
+          minSize: 50
+          formatCheck: true
     commands:
-      - |
+      - >
         # Use WORKFLOW_OUTPUT_DIR set by workflow runner
-        REPORT_DIR=${WORKFLOW_OUTPUT_DIR:-${CLAUDE_OUTPUT_DIR:-${HOME}/release-readiness-analysis}/$(basename $(pwd))_$(date +%Y%m%d_%H%M%S)}
+
+        REPORT_DIR=${WORKFLOW_OUTPUT_DIR:-${CLAUDE_OUTPUT_DIR:-${HOME}/release-readiness-analysis}/$(basename
+        $(pwd))_$(date +%Y%m%d_%H%M%S)}
+
 
         # Find the universal HTML generator script - check multiple possible locations
+
         SCRIPT_PATH=""
+
         for path in \
           "/Users/tim/gameplan.ai/claude-github/claude-code-action/scripts/generate-universal-html-report.js" \
           "scripts/generate-universal-html-report.js" \
@@ -496,7 +693,9 @@ steps:
           fi
         done
 
+
         # Generate HTML dashboard using the universal generator
+
         if [ -n "$SCRIPT_PATH" ]; then
           node "$SCRIPT_PATH" "$REPORT_DIR" "$REPORT_DIR/release-readiness-dashboard.html" "release-readiness"
           echo "✅ HTML dashboard generated at: $REPORT_DIR/release-readiness-dashboard.html"
@@ -511,35 +710,3 @@ steps:
           echo "  - scripts/generate-html-security-report.js"
           echo "  - ../claude-code-action/scripts/generate-html-security-report.js"
         fi
-
-    outputs:
-      - name: "html_dashboard"
-        format: "html"
-        file: "release-readiness-dashboard.html"
-
-# Scheduling and triggers
-triggers:
-  manual: true
-
-  # Auto-run on significant commits
-  git_events:
-    - push_to_main
-    - pull_request_merge
-    - release_tag
-
-# Notifications
-notifications:
-  on_success:
-    - type: "file"
-      path: "release-readiness-success.log"
-    - type: "summary"
-      format: "console"
-
-  on_failure:
-    - type: "file"
-      path: "release-readiness-errors.log"
-
-# Cleanup
-cleanup:
-  keep_reports: 30 # Keep readiness reports for 30 days
-  temp_files: true

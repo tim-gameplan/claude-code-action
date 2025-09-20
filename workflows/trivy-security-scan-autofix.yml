@@ -1,49 +1,136 @@
-name: "Trivy Security Scan with Auto-Fix"
-description: "Comprehensive security scanning with intelligent auto-remediation capabilities"
-version: "1.0"
-
+name: Trivy Security Scan with Auto-Fix
+description: Comprehensive security scanning with intelligent auto-remediation capabilities
+version: "2.0"
+fileManagement:
+  strategy: structured
+  basePath: ${OUTPUT_DIR}
+  categories:
+    security_scans:
+      path: scans/
+      retention: 7d
+      formats:
+        - json
+        - xml
+        - sarif
+      validation:
+        minSize: 50
+        formatCheck: true
+    reports:
+      path: reports/
+      retention: 30d
+      formats:
+        - html
+        - md
+        - txt
+    execution_logs:
+      path: logs/
+      retention: 3d
+      formats:
+        - log
+        - txt
+    quality_reports:
+      path: quality/
+      retention: 14d
+      formats:
+        - json
+        - xml
+        - html
+    documentation:
+      path: docs/
+      retention: 90d
+      formats:
+        - md
+        - html
+        - txt
+    analysis:
+      path: analysis/
+      retention: 30d
+      formats:
+        - json
+        - md
+        - txt
 config:
-  timeout: 900 # 15 minutes for scan + fixes
+  timeout: 900
   retry_attempts: 2
-
-# Auto-fix configuration
-autofix:
-  enabled: "${AUTOFIX_ENABLED:-true}"
-  mode: "${AUTOFIX_MODE:-safe}" # safe, aggressive, audit-only
-  backup: "${AUTOFIX_BACKUP:-true}"
-  max_changes: "${AUTOFIX_MAX_CHANGES:-10}"
-
 steps:
-  - name: "trivy_vulnerability_scan"
-    type: "shell"
-    description: "Run comprehensive Trivy security scanning"
+  - name: trivy_vulnerability_scan
+    type: shell
+    description: Run comprehensive Trivy security scanning
+    fileOutputs:
+      - name: vulnerabilities.json
+        category: analysis
+        description: vulnerabilities output file
+        required: true
+        format: json
+        validation:
+          minSize: 50
+          formatCheck: true
+      - name: secrets.json
+        category: security_scans
+        description: secrets output file
+        required: true
+        format: json
+        validation:
+          minSize: 50
+          formatCheck: true
+      - name: misconfigurations.json
+        category: analysis
+        description: misconfigurations output file
+        required: true
+        format: json
+        validation:
+          minSize: 50
+          formatCheck: true
+      - name: vulnerability-summary.txt
+        category: reports
+        description: summary output file
+        required: true
+        format: text
+        validation:
+          minSize: 50
+          formatCheck: true
     commands:
-      - |
+      - >
         # Use OUTPUT_DIR set by workflow runner (or fall back to default)
+
         if [ -z "$WORKFLOW_OUTPUT_DIR" ]; then
           OUTPUT_DIR=${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/$(basename $(pwd))_$(date +%Y%m%d_%H%M%S)
           mkdir -p $WORKFLOW_OUTPUT_DIR
         fi
 
+
         # Install Trivy if not available
+
         if ! command -v trivy &> /dev/null; then
           echo 'Installing Trivy...'
           curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /tmp/trivy
           export PATH=$PATH:/tmp/trivy
         fi
 
+
         echo "🔍 Starting comprehensive security scan..."
 
+
         # Scan for vulnerabilities with fix information
-        trivy fs --format json --output $WORKFLOW_OUTPUT_DIR/vulnerabilities.json . || echo 'Vulnerability scan completed'
+
+        trivy fs --format json --output $WORKFLOW_OUTPUT_DIR/vulnerabilities.json . || echo 'Vulnerability scan
+        completed'
+
 
         # Scan for secrets
-        trivy fs --scanners secret --format json --output $WORKFLOW_OUTPUT_DIR/secrets.json . || echo 'Secret scan completed'
+
+        trivy fs --scanners secret --format json --output $WORKFLOW_OUTPUT_DIR/secrets.json . || echo 'Secret scan
+        completed'
+
 
         # Scan for misconfigurations
-        trivy fs --scanners config --format json --output $WORKFLOW_OUTPUT_DIR/misconfigurations.json . || echo 'Config scan completed'
+
+        trivy fs --scanners config --format json --output $WORKFLOW_OUTPUT_DIR/misconfigurations.json . || echo 'Config
+        scan completed'
+
 
         # Scan dependencies specifically for package files
+
         for pkg_file in package.json requirements.txt Cargo.toml go.mod pom.xml; do
           if [ -f "$pkg_file" ]; then
             echo "📦 Scanning $pkg_file for fixable vulnerabilities..."
@@ -51,34 +138,36 @@ steps:
           fi
         done
 
+
         # Generate human-readable reports
+
         trivy fs --format table --output $WORKFLOW_OUTPUT_DIR/vulnerability-summary.txt . || echo 'Summary generated'
 
+
         # Create symlinks for workflow runner
+
         ln -sf $WORKFLOW_OUTPUT_DIR/vulnerabilities.json vulnerabilities.json
+
         ln -sf $WORKFLOW_OUTPUT_DIR/secrets.json secrets.json
+
         ln -sf $WORKFLOW_OUTPUT_DIR/misconfigurations.json misconfigurations.json
+
         ln -sf $WORKFLOW_OUTPUT_DIR/vulnerability-summary.txt vulnerability-summary.txt
 
+
         echo "✅ Security scan completed. Results saved to: $WORKFLOW_OUTPUT_DIR"
-
-    outputs:
-      - name: "vulnerabilities"
-        format: "json"
-        file: "vulnerabilities.json"
-      - name: "secrets"
-        format: "json"
-        file: "secrets.json"
-      - name: "misconfigurations"
-        format: "json"
-        file: "misconfigurations.json"
-      - name: "summary"
-        format: "text"
-        file: "vulnerability-summary.txt"
-
-  - name: "analyze_fixable_issues"
-    type: "claude"
-    description: "Identify automatically fixable security issues"
+  - name: analyze_fixable_issues
+    type: claude
+    description: Identify automatically fixable security issues
+    fileOutputs:
+      - name: autofix-plan.md
+        category: analysis
+        description: autofix_plan output file
+        required: true
+        format: markdown
+        validation:
+          minSize: 50
+          formatCheck: true
     prompt: |
       Analyze the Trivy security scan results and identify issues that can be automatically fixed:
 
@@ -129,26 +218,23 @@ steps:
       - Complex refactoring requirements
 
       Generate a structured auto-fix plan with specific shell commands and safety checks.
-
     tools:
-      allowed: ["Read", "Grep", "Glob"]
-
-    inputs:
-      - step: "trivy_vulnerability_scan"
-        output: "vulnerabilities"
-      - step: "trivy_vulnerability_scan"
-        output: "secrets"
-      - step: "trivy_vulnerability_scan"
-        output: "misconfigurations"
-
-    outputs:
-      - name: "autofix_plan"
-        format: "markdown"
-        file: "autofix-plan.md"
-
-  - name: "backup_current_state"
-    type: "shell"
-    description: "Create backup before applying fixes"
+      allowed:
+        - Read
+        - Grep
+        - Glob
+  - name: backup_current_state
+    type: shell
+    description: Create backup before applying fixes
+    fileOutputs:
+      - name: backup-location.txt
+        category: analysis
+        description: backup_location output file
+        required: true
+        format: text
+        validation:
+          minSize: 50
+          formatCheck: true
     commands:
       - |
         if [ "${AUTOFIX_BACKUP:-true}" = "true" ]; then
@@ -178,15 +264,18 @@ steps:
           echo "⚠️  Backup disabled - proceeding without backup"
           echo "none" > backup-location.txt
         fi
-
-    outputs:
-      - name: "backup_location"
-        format: "text"
-        file: "backup-location.txt"
-
-  - name: "apply_automatic_fixes"
-    type: "claude"
-    description: "Apply safe automatic fixes based on analysis"
+  - name: apply_automatic_fixes
+    type: claude
+    description: Apply safe automatic fixes based on analysis
+    fileOutputs:
+      - name: applied-fixes.md
+        category: analysis
+        description: applied_fixes output file
+        required: true
+        format: markdown
+        validation:
+          minSize: 50
+          formatCheck: true
     prompt: |
       Based on the auto-fix plan analysis, apply the safest and most effective security fixes:
 
@@ -242,51 +331,70 @@ steps:
       Generate and execute the actual fix commands. Be conservative and prioritize safety over completeness.
 
       After applying fixes, run a quick verification scan to confirm vulnerabilities were resolved.
-
     tools:
-      allowed: ["Read", "Write", "Edit", "Bash", "Grep", "Glob"]
-
-    inputs:
-      - step: "analyze_fixable_issues"
-        output: "autofix_plan"
-      - step: "backup_current_state"
-        output: "backup_location"
-
-    outputs:
-      - name: "applied_fixes"
-        format: "markdown"
-        file: "applied-fixes.md"
-
-  - name: "verify_fixes"
-    type: "shell"
-    description: "Verify that applied fixes resolved security issues"
+      allowed:
+        - Read
+        - Write
+        - Edit
+        - Bash
+        - Grep
+        - Glob
+  - name: verify_fixes
+    type: shell
+    description: Verify that applied fixes resolved security issues
+    fileOutputs:
+      - name: post-fix-scan.json
+        category: analysis
+        description: post_fix_scan output file
+        required: true
+        format: json
+        validation:
+          minSize: 50
+          formatCheck: true
+      - name: post-fix-summary.txt
+        category: reports
+        description: post_fix_summary output file
+        required: true
+        format: text
+        validation:
+          minSize: 50
+          formatCheck: true
     commands:
-      - |
+      - >
         OUTPUT_DIR=${CLAUDE_OUTPUT_DIR:-${HOME}/security-analysis}/$(basename $(pwd))_$(date +%Y%m%d_%H%M%S)
+
 
         echo "🔍 Verifying that security fixes were effective..."
 
+
         # Re-run Trivy scan to check if issues were resolved
+
         trivy fs --format json --output $WORKFLOW_OUTPUT_DIR/post-fix-scan.json . || echo 'Post-fix scan completed'
-        trivy fs --format table --output $WORKFLOW_OUTPUT_DIR/post-fix-summary.txt . || echo 'Post-fix summary generated'
+
+        trivy fs --format table --output $WORKFLOW_OUTPUT_DIR/post-fix-summary.txt . || echo 'Post-fix summary
+        generated'
+
 
         # Create symlinks for workflow runner
+
         ln -sf $WORKFLOW_OUTPUT_DIR/post-fix-scan.json post-fix-scan.json
+
         ln -sf $WORKFLOW_OUTPUT_DIR/post-fix-summary.txt post-fix-summary.txt
 
+
         echo "✅ Post-fix verification completed"
-
-    outputs:
-      - name: "post_fix_scan"
-        format: "json"
-        file: "post-fix-scan.json"
-      - name: "post_fix_summary"
-        format: "text"
-        file: "post-fix-summary.txt"
-
-  - name: "generate_fix_report"
-    type: "claude"
-    description: "Generate comprehensive report of fixes applied and remaining issues"
+  - name: generate_fix_report
+    type: claude
+    description: Generate comprehensive report of fixes applied and remaining issues
+    fileOutputs:
+      - name: security-fix-report.md
+        category: reports
+        description: fix_report output file
+        required: true
+        format: markdown
+        validation:
+          minSize: 50
+          formatCheck: true
     prompt: |
       Generate a comprehensive security fix report comparing before and after states:
 
@@ -320,53 +428,7 @@ steps:
 
       Create an executive summary suitable for both technical teams and management,
       showing clear before/after security improvement metrics.
-
     tools:
-      allowed: ["Read", "Grep"]
-
-    inputs:
-      - step: "trivy_vulnerability_scan"
-        output: "vulnerabilities"
-      - step: "verify_fixes"
-        output: "post_fix_scan"
-      - step: "apply_automatic_fixes"
-        output: "applied_fixes"
-      - step: "backup_current_state"
-        output: "backup_location"
-
-    outputs:
-      - name: "fix_report"
-        format: "markdown"
-        file: "security-fix-report.md"
-
-# Scheduling and triggers
-triggers:
-  manual: true
-
-  # Auto-run on security-sensitive file changes
-  file_changes:
-    - "package*.json"
-    - "requirements*.txt"
-    - "Cargo.toml"
-    - "go.mod"
-    - "pom.xml"
-    - "Dockerfile*"
-    - ".github/workflows/*.yml"
-
-# Enhanced notifications
-notifications:
-  on_success:
-    - type: "file"
-      path: "autofix-success.log"
-    - type: "summary"
-      format: "console"
-
-  on_failure:
-    - type: "file"
-      path: "autofix-errors.log"
-
-# Cleanup configuration
-cleanup:
-  keep_reports: 30 # Keep reports for 30 days
-  keep_backups: 7 # Keep backups for 7 days
-  temp_files: true
+      allowed:
+        - Read
+        - Grep

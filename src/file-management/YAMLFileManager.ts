@@ -110,6 +110,10 @@ export class YAMLFileManager implements IFileManager {
     // Add category-specific directory variables
     const categories = this.categoryManager.getAllCategories();
     for (const [categoryName, categoryConfig] of Object.entries(categories)) {
+      if (!categoryName) {
+        console.warn("Warning: Found undefined category name in getAllCategories()");
+        continue;
+      }
       const categoryPath = this.pathResolver.resolveTemplate(
         `${this.config.basePath}/${categoryConfig.path}`,
         this.pathResolver['prepareTemplateVariables']({ category: categoryName } as FileOutput, context)
@@ -437,6 +441,9 @@ export class YAMLFileManager implements IFileManager {
   }
 
   private generateVariableName(prefix: string, fileName: string): string {
+    if (!fileName) {
+      throw new Error(`File name is undefined when generating variable name with prefix: ${prefix}`);
+    }
     return `WF_${prefix}_${fileName
       .replace(/[^a-zA-Z0-9]/g, '_')
       .replace(/_+/g, '_')

@@ -1,85 +1,207 @@
-name: "Technical Debt Intelligence Platform (Enhanced)"
-description: "Advanced AI-powered technical debt analysis with SonarQube and CodeClimate integration for comprehensive code quality assessment"
+name: Technical Debt Intelligence Platform (Enhanced)
+description: >-
+  Advanced AI-powered technical debt analysis with SonarQube and CodeClimate integration for comprehensive code quality
+  assessment
 version: "2.0"
-
+fileManagement:
+  strategy: structured
+  basePath: ${OUTPUT_DIR}
+  categories:
+    security_scans:
+      path: scans/
+      retention: 7d
+      formats:
+        - json
+        - xml
+        - sarif
+      validation:
+        minSize: 50
+        formatCheck: true
+    reports:
+      path: reports/
+      retention: 30d
+      formats:
+        - html
+        - md
+        - txt
+    execution_logs:
+      path: logs/
+      retention: 3d
+      formats:
+        - log
+        - txt
+    quality_reports:
+      path: quality/
+      retention: 14d
+      formats:
+        - json
+        - xml
+        - html
+    documentation:
+      path: docs/
+      retention: 90d
+      formats:
+        - md
+        - html
+        - txt
+    analysis:
+      path: analysis/
+      retention: 30d
+      formats:
+        - json
+        - md
+        - txt
 config:
-  timeout: 3600 # 60 minutes for comprehensive analysis with external tools
+  timeout: 3600
   retry_attempts: 2
-
 steps:
-  - name: "detect_codebase_environment"
-    type: "shell"
-    description: "Comprehensive codebase analysis for technical debt intelligence"
+  - name: detect_codebase_environment
+    type: shell
+    description: Comprehensive codebase analysis for technical debt intelligence
+    fileOutputs:
+      - name: codebase-analysis.json
+        category: reports
+        description: codebase_analysis output file
+        required: true
+        format: json
+        validation:
+          minSize: 50
+          formatCheck: true
     commands:
-      - |
+      - >
         # Use OUTPUT_DIR set by workflow runner (or fall back to default)
+
         if [ -z "$WORKFLOW_OUTPUT_DIR" ]; then
           OUTPUT_DIR=${CLAUDE_OUTPUT_DIR:-${HOME}/technical-debt-analysis}/$(basename $(pwd))_$(date +%Y%m%d_%H%M%S)
           mkdir -p $WORKFLOW_OUTPUT_DIR
         fi
 
+
         echo "🔍 Analyzing codebase for enhanced technical debt intelligence..."
 
+
         # Create environment detection report
-        DETECTION_FILE="$WORKFLOW_OUTPUT_DIR/codebase-analysis.json"
+
+        DETECTION_FILE="${WF_OUTPUT_CODEBASE_ANALYSIS_JSON}"
+
         echo "{" > $DETECTION_FILE
+
         echo "  \"analysis_timestamp\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"," >> $DETECTION_FILE
+
         echo "  \"project_path\": \"$(pwd)\"," >> $DETECTION_FILE
+
         echo "  \"project_name\": \"$(basename $(pwd))\"," >> $DETECTION_FILE
 
+
         # Calculate codebase metrics
-        TOTAL_FILES=$(find . -type f -name "*.py" -o -name "*.js" -o -name "*.ts" -o -name "*.jsx" -o -name "*.tsx" -o -name "*.go" -o -name "*.rb" -o -name "*.java" -o -name "*.c" -o -name "*.cpp" -o -name "*.cs" | wc -l | tr -d ' ')
-        TOTAL_LINES=$(find . -type f \( -name "*.py" -o -name "*.js" -o -name "*.ts" -o -name "*.jsx" -o -name "*.tsx" -o -name "*.go" -o -name "*.rb" -o -name "*.java" -o -name "*.c" -o -name "*.cpp" -o -name "*.cs" \) -exec wc -l {} + 2>/dev/null | tail -1 | awk '{print $1}' || echo "0")
+
+        TOTAL_FILES=$(find . -type f -name "*.py" -o -name "*.js" -o -name "*.ts" -o -name "*.jsx" -o -name "*.tsx" -o
+        -name "*.go" -o -name "*.rb" -o -name "*.java" -o -name "*.c" -o -name "*.cpp" -o -name "*.cs" | wc -l | tr -d '
+        ')
+
+        TOTAL_LINES=$(find . -type f \( -name "*.py" -o -name "*.js" -o -name "*.ts" -o -name "*.jsx" -o -name "*.tsx"
+        -o -name "*.go" -o -name "*.rb" -o -name "*.java" -o -name "*.c" -o -name "*.cpp" -o -name "*.cs" \) -exec wc -l
+        {} + 2>/dev/null | tail -1 | awk '{print $1}' || echo "0")
+
 
         echo "  \"codebase_metrics\": {" >> $DETECTION_FILE
+
         echo "    \"total_source_files\": $TOTAL_FILES," >> $DETECTION_FILE
+
         echo "    \"total_lines_of_code\": $TOTAL_LINES," >> $DETECTION_FILE
 
+
         # Enhanced language detection with framework analysis
+
         echo "    \"languages\": {" >> $DETECTION_FILE
 
+
         # Python analysis with frameworks
+
         PYTHON_FILES=$(find . -name "*.py" | wc -l | tr -d ' ')
+
         PYTHON_LINES=$(find . -name "*.py" -exec wc -l {} + 2>/dev/null | tail -1 | awk '{print $1}' || echo "0")
-        HAS_REQUIREMENTS=$([ -f "requirements.txt" ] || [ -f "setup.py" ] || [ -f "pyproject.toml" ] && echo "true" || echo "false")
+
+        HAS_REQUIREMENTS=$([ -f "requirements.txt" ] || [ -f "setup.py" ] || [ -f "pyproject.toml" ] && echo "true" ||
+        echo "false")
+
         PYTHON_FRAMEWORKS=""
-        [ -f "requirements.txt" ] && grep -q "django" requirements.txt && PYTHON_FRAMEWORKS="${PYTHON_FRAMEWORKS}django,"
+
+        [ -f "requirements.txt" ] && grep -q "django" requirements.txt &&
+        PYTHON_FRAMEWORKS="${PYTHON_FRAMEWORKS}django,"
+
         [ -f "requirements.txt" ] && grep -q "flask" requirements.txt && PYTHON_FRAMEWORKS="${PYTHON_FRAMEWORKS}flask,"
-        [ -f "requirements.txt" ] && grep -q "fastapi" requirements.txt && PYTHON_FRAMEWORKS="${PYTHON_FRAMEWORKS}fastapi,"
+
+        [ -f "requirements.txt" ] && grep -q "fastapi" requirements.txt &&
+        PYTHON_FRAMEWORKS="${PYTHON_FRAMEWORKS}fastapi,"
+
         PYTHON_FRAMEWORKS=$(echo $PYTHON_FRAMEWORKS | sed 's/,$//')
-        echo "      \"python\": { \"files\": $PYTHON_FILES, \"lines\": $PYTHON_LINES, \"has_manifest\": $HAS_REQUIREMENTS, \"frameworks\": \"$PYTHON_FRAMEWORKS\" }," >> $DETECTION_FILE
+
+        echo "      \"python\": { \"files\": $PYTHON_FILES, \"lines\": $PYTHON_LINES, \"has_manifest\":
+        $HAS_REQUIREMENTS, \"frameworks\": \"$PYTHON_FRAMEWORKS\" }," >> $DETECTION_FILE
+
 
         # JavaScript/TypeScript analysis with frameworks
+
         JS_FILES=$(find . -name "*.js" -o -name "*.ts" -o -name "*.jsx" -o -name "*.tsx" | wc -l | tr -d ' ')
-        JS_LINES=$(find . \( -name "*.js" -o -name "*.ts" -o -name "*.jsx" -o -name "*.tsx" \) -exec wc -l {} + 2>/dev/null | tail -1 | awk '{print $1}' || echo "0")
+
+        JS_LINES=$(find . \( -name "*.js" -o -name "*.ts" -o -name "*.jsx" -o -name "*.tsx" \) -exec wc -l {} +
+        2>/dev/null | tail -1 | awk '{print $1}' || echo "0")
+
         HAS_PACKAGE_JSON=$([ -f "package.json" ] && echo "true" || echo "false")
+
         JS_FRAMEWORKS=""
+
         [ -f "package.json" ] && grep -q "react" package.json && JS_FRAMEWORKS="${JS_FRAMEWORKS}react,"
+
         [ -f "package.json" ] && grep -q "vue" package.json && JS_FRAMEWORKS="${JS_FRAMEWORKS}vue,"
+
         [ -f "package.json" ] && grep -q "angular" package.json && JS_FRAMEWORKS="${JS_FRAMEWORKS}angular,"
+
         [ -f "package.json" ] && grep -q "express" package.json && JS_FRAMEWORKS="${JS_FRAMEWORKS}express,"
+
         JS_FRAMEWORKS=$(echo $JS_FRAMEWORKS | sed 's/,$//')
-        echo "      \"javascript\": { \"files\": $JS_FILES, \"lines\": $JS_LINES, \"has_manifest\": $HAS_PACKAGE_JSON, \"frameworks\": \"$JS_FRAMEWORKS\" }," >> $DETECTION_FILE
+
+        echo "      \"javascript\": { \"files\": $JS_FILES, \"lines\": $JS_LINES, \"has_manifest\": $HAS_PACKAGE_JSON,
+        \"frameworks\": \"$JS_FRAMEWORKS\" }," >> $DETECTION_FILE
+
 
         # Additional languages
+
         GO_FILES=$(find . -name "*.go" | wc -l | tr -d ' ')
+
         GO_LINES=$(find . -name "*.go" -exec wc -l {} + 2>/dev/null | tail -1 | awk '{print $1}' || echo "0")
+
         HAS_GO_MOD=$([ -f "go.mod" ] && echo "true" || echo "false")
-        echo "      \"go\": { \"files\": $GO_FILES, \"lines\": $GO_LINES, \"has_manifest\": $HAS_GO_MOD }," >> $DETECTION_FILE
+
+        echo "      \"go\": { \"files\": $GO_FILES, \"lines\": $GO_LINES, \"has_manifest\": $HAS_GO_MOD }," >>
+        $DETECTION_FILE
+
 
         JAVA_FILES=$(find . -name "*.java" | wc -l | tr -d ' ')
+
         JAVA_LINES=$(find . -name "*.java" -exec wc -l {} + 2>/dev/null | tail -1 | awk '{print $1}' || echo "0")
+
         HAS_MAVEN=$([ -f "pom.xml" ] && echo "true" || echo "false")
+
         HAS_GRADLE=$([ -f "build.gradle" ] || [ -f "build.gradle.kts" ] && echo "true" || echo "false")
-        echo "      \"java\": { \"files\": $JAVA_FILES, \"lines\": $JAVA_LINES, \"has_maven\": $HAS_MAVEN, \"has_gradle\": $HAS_GRADLE }" >> $DETECTION_FILE
+
+        echo "      \"java\": { \"files\": $JAVA_FILES, \"lines\": $JAVA_LINES, \"has_maven\": $HAS_MAVEN,
+        \"has_gradle\": $HAS_GRADLE }" >> $DETECTION_FILE
+
 
         echo "    }" >> $DETECTION_FILE
+
         echo "  }," >> $DETECTION_FILE
 
+
         # Enhanced repository analysis
+
         echo "  \"repository_analysis\": {" >> $DETECTION_FILE
 
+
         # Git metrics
+
         if [ -d ".git" ]; then
           TOTAL_COMMITS=$(git rev-list --all --count 2>/dev/null || echo "0")
           CONTRIBUTORS=$(git shortlog -sn | wc -l | tr -d ' ')
@@ -94,68 +216,114 @@ steps:
           AVG_COMMIT_SIZE=0
         fi
 
+
         echo "    \"git_metrics\": {" >> $DETECTION_FILE
+
         echo "      \"total_commits\": $TOTAL_COMMITS," >> $DETECTION_FILE
+
         echo "      \"contributors\": $CONTRIBUTORS," >> $DETECTION_FILE
+
         echo "      \"branches\": $BRANCHES," >> $DETECTION_FILE
+
         echo "      \"last_commit_date\": \"$LAST_COMMIT_DATE\"," >> $DETECTION_FILE
+
         echo "      \"average_commit_size\": $AVG_COMMIT_SIZE" >> $DETECTION_FILE
+
         echo "    }," >> $DETECTION_FILE
 
+
         # Enhanced debt indicators
-        TODO_COUNT=$(grep -r "TODO\|FIXME\|HACK\|XXX" . --include="*.py" --include="*.js" --include="*.ts" --include="*.go" --include="*.java" 2>/dev/null | wc -l | tr -d ' ')
-        DUPLICATE_PATTERNS=$(find . -name "*.py" -o -name "*.js" -o -name "*.ts" | xargs grep -l "def \|function \|class " 2>/dev/null | wc -l | tr -d ' ')
-        LARGE_FILES=$(find . -name "*.py" -o -name "*.js" -o -name "*.ts" -o -name "*.go" -o -name "*.java" -exec wc -l {} + 2>/dev/null | awk '$1 > 500 {print $2}' | wc -l | tr -d ' ')
-        COMPLEX_FILES=$(find . -name "*.py" -o -name "*.js" -o -name "*.ts" -o -name "*.go" -o -name "*.java" -exec wc -l {} + 2>/dev/null | awk '$1 > 1000 {print $2}' | wc -l | tr -d ' ')
+
+        TODO_COUNT=$(grep -r "TODO\|FIXME\|HACK\|XXX" . --include="*.py" --include="*.js" --include="*.ts"
+        --include="*.go" --include="*.java" 2>/dev/null | wc -l | tr -d ' ')
+
+        DUPLICATE_PATTERNS=$(find . -name "*.py" -o -name "*.js" -o -name "*.ts" | xargs grep -l "def \|function \|class
+        " 2>/dev/null | wc -l | tr -d ' ')
+
+        LARGE_FILES=$(find . -name "*.py" -o -name "*.js" -o -name "*.ts" -o -name "*.go" -o -name "*.java" -exec wc -l
+        {} + 2>/dev/null | awk '$1 > 500 {print $2}' | wc -l | tr -d ' ')
+
+        COMPLEX_FILES=$(find . -name "*.py" -o -name "*.js" -o -name "*.ts" -o -name "*.go" -o -name "*.java" -exec wc
+        -l {} + 2>/dev/null | awk '$1 > 1000 {print $2}' | wc -l | tr -d ' ')
+
 
         echo "    \"debt_indicators\": {" >> $DETECTION_FILE
+
         echo "      \"todo_fixme_count\": $TODO_COUNT," >> $DETECTION_FILE
+
         echo "      \"potential_duplicates\": $DUPLICATE_PATTERNS," >> $DETECTION_FILE
+
         echo "      \"large_files_over_500_lines\": $LARGE_FILES," >> $DETECTION_FILE
+
         echo "      \"very_large_files_over_1000_lines\": $COMPLEX_FILES" >> $DETECTION_FILE
+
         echo "    }" >> $DETECTION_FILE
+
         echo "  }," >> $DETECTION_FILE
 
+
         # Determine applicable tools including MCP servers
+
         echo "  \"applicable_tools\": [" >> $DETECTION_FILE
+
         echo "    \"sonarqube\"," >> $DETECTION_FILE
+
         echo "    \"codeclimate\"," >> $DETECTION_FILE
+
         echo "    \"codeql\"" >> $DETECTION_FILE
 
+
         # Add language-specific tools
+
         if [ "$PYTHON_FILES" -gt 0 ]; then
           echo "    ,\"pylint\"" >> $DETECTION_FILE
           echo "    ,\"flake8\"" >> $DETECTION_FILE
           echo "    ,\"radon\"" >> $DETECTION_FILE
         fi
 
+
         if [ "$JS_FILES" -gt 0 ]; then
           echo "    ,\"eslint\"" >> $DETECTION_FILE
           echo "    ,\"jscpd\"" >> $DETECTION_FILE
         fi
 
+
         echo "  ]," >> $DETECTION_FILE
 
+
         # External service integration flags
+
         echo "  \"external_integrations\": {" >> $DETECTION_FILE
-        echo "    \"sonarqube_enabled\": $([ -n "$SONARQUBE_TOKEN" ] && echo "true" || echo "false")," >> $DETECTION_FILE
-        echo "    \"codeclimate_enabled\": $([ -n "$CODECLIMATE_API_TOKEN" ] && echo "true" || echo "false")" >> $DETECTION_FILE
+
+        echo "    \"sonarqube_enabled\": $([ -n "$SONARQUBE_TOKEN" ] && echo "true" || echo "false")," >>
+        $DETECTION_FILE
+
+        echo "    \"codeclimate_enabled\": $([ -n "$CODECLIMATE_API_TOKEN" ] && echo "true" || echo "false")" >>
+        $DETECTION_FILE
+
         echo "  }" >> $DETECTION_FILE
+
         echo "}" >> $DETECTION_FILE
 
+
         # Create symlink for workflow runner
+
         ln -sf $WORKFLOW_OUTPUT_DIR/codebase-analysis.json codebase-analysis.json
 
+
         echo "✅ Enhanced codebase analysis completed. Results saved to: $WORKFLOW_OUTPUT_DIR/codebase-analysis.json"
-
-    outputs:
-      - name: "codebase_analysis"
-        format: "json"
-        file: "codebase-analysis.json"
-
-  - name: "analyze_with_external_tools"
-    type: "claude"
-    description: "Analyze technical debt using SonarQube and CodeClimate via MCP servers"
+  - name: analyze_with_external_tools
+    type: claude
+    description: Analyze technical debt using SonarQube and CodeClimate via MCP servers
+    fileOutputs:
+      - name: external-tool-technical-debt-analysis.md
+        category: reports
+        description: external_tool_analysis output file
+        required: true
+        format: markdown
+        validation:
+          minSize: 50
+          formatCheck: true
     prompt: |
       Perform comprehensive technical debt analysis using external code quality tools:
 
@@ -243,37 +411,61 @@ steps:
          - Implementation roadmap with priority ordering
 
       Use all available MCP server tools to gather comprehensive technical debt intelligence.
-
     tools:
       allowed:
-        ["mcp__sonarqube__*", "mcp__codeclimate__*", "Read", "Grep", "Glob"]
-
-    inputs:
-      - step: "detect_codebase_environment"
-        output: "codebase_analysis"
-
-    outputs:
-      - name: "external_tool_analysis"
-        format: "markdown"
-        file: "external-tool-technical-debt-analysis.md"
-
-  - name: "run_local_code_quality_analysis"
-    type: "shell"
-    description: "Execute local code quality analysis tools as baseline"
+        - mcp__sonarqube__*
+        - mcp__codeclimate__*
+        - Read
+        - Grep
+        - Glob
+  - name: run_local_code_quality_analysis
+    type: shell
+    description: Execute local code quality analysis tools as baseline
+    fileOutputs:
+      - name: local-quality-metrics.json
+        category: quality_reports
+        description: local_quality_metrics output file
+        required: true
+        format: json
+        validation:
+          minSize: 50
+          formatCheck: true
+      - name: local-code-patterns.txt
+        category: analysis
+        description: local_code_patterns output file
+        required: true
+        format: text
+        validation:
+          minSize: 50
+          formatCheck: true
+      - name: local-file-sizes.txt
+        category: analysis
+        description: local_file_sizes output file
+        required: true
+        format: text
+        validation:
+          minSize: 50
+          formatCheck: true
     commands:
-      - |
+      - >
         echo "📊 Running local code quality analysis tools..."
+
 
         mkdir -p $WORKFLOW_OUTPUT_DIR/local_analysis
 
+
         # Run basic complexity analysis
+
         if command -v wc &> /dev/null; then
           echo "Analyzing file size distribution..."
           find . -name "*.py" -o -name "*.js" -o -name "*.ts" -o -name "*.go" -o -name "*.java" -exec wc -l {} + 2>/dev/null | sort -nr > $WORKFLOW_OUTPUT_DIR/local_analysis/file-sizes.txt
         fi
 
+
         # Enhanced code pattern analysis
+
         echo "Analyzing code patterns and potential issues..."
+
         {
           echo "=== TODO/FIXME Analysis ==="
           grep -rn "TODO\|FIXME\|HACK\|XXX\|DEPRECATED" . --include="*.py" --include="*.js" --include="*.ts" --include="*.go" --include="*.java" 2>/dev/null || echo "No TODO/FIXME comments found"
@@ -295,13 +487,20 @@ steps:
           find . -name "*.py" -o -name "*.js" -o -name "*.ts" | xargs grep -h "def \|function \|class " 2>/dev/null | sort | uniq -c | sort -nr | head -10 || echo "No duplicate patterns detected"
         } > $WORKFLOW_OUTPUT_DIR/local_analysis/code-patterns.txt
 
+
         # Enhanced quality metrics
+
         QUALITY_METRICS="$WORKFLOW_OUTPUT_DIR/local_analysis/quality-metrics.json"
+
         echo "{" > $QUALITY_METRICS
+
         echo "  \"analysis_timestamp\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"," >> $QUALITY_METRICS
+
         echo "  \"local_quality_metrics\": {" >> $QUALITY_METRICS
 
+
         # Calculate enhanced metrics
+
         if [ -f "$WORKFLOW_OUTPUT_DIR/local_analysis/file-sizes.txt" ]; then
           AVG_FILE_SIZE=$(awk '{sum+=$1; count++} END {if(count>0) print int(sum/count); else print 0}' $WORKFLOW_OUTPUT_DIR/local_analysis/file-sizes.txt)
           MAX_FILE_SIZE=$(head -1 $WORKFLOW_OUTPUT_DIR/local_analysis/file-sizes.txt | awk '{print $1}')
@@ -314,76 +513,115 @@ steps:
           FILES_OVER_1000=0
         fi
 
+
         echo "    \"average_file_size\": $AVG_FILE_SIZE," >> $QUALITY_METRICS
+
         echo "    \"largest_file_size\": $MAX_FILE_SIZE," >> $QUALITY_METRICS
+
         echo "    \"files_over_500_lines\": $FILES_OVER_500," >> $QUALITY_METRICS
+
         echo "    \"files_over_1000_lines\": $FILES_OVER_1000," >> $QUALITY_METRICS
 
+
         # Count various code quality indicators
-        LONG_LINES=$(find . -name "*.py" -o -name "*.js" -o -name "*.ts" -o -name "*.go" -o -name "*.java" -exec awk 'length>120{count++} END{print count+0}' {} + 2>/dev/null | awk '{sum+=$1} END{print sum+0}')
-        DEEP_NESTING=$(grep -r "        .*        .*" . --include="*.py" --include="*.js" --include="*.ts" 2>/dev/null | wc -l | tr -d ' ')
-        COMMENT_LINES=$(grep -r "^\s*#\|^\s*//\|^\s*/\*" . --include="*.py" --include="*.js" --include="*.ts" --include="*.go" --include="*.java" 2>/dev/null | wc -l | tr -d ' ')
+
+        LONG_LINES=$(find . -name "*.py" -o -name "*.js" -o -name "*.ts" -o -name "*.go" -o -name "*.java" -exec awk
+        'length>120{count++} END{print count+0}' {} + 2>/dev/null | awk '{sum+=$1} END{print sum+0}')
+
+        DEEP_NESTING=$(grep -r "        .*        .*" . --include="*.py" --include="*.js" --include="*.ts" 2>/dev/null |
+        wc -l | tr -d ' ')
+
+        COMMENT_LINES=$(grep -r "^\s*#\|^\s*//\|^\s*/\*" . --include="*.py" --include="*.js" --include="*.ts"
+        --include="*.go" --include="*.java" 2>/dev/null | wc -l | tr -d ' ')
+
 
         echo "    \"long_lines_over_120_chars\": $LONG_LINES," >> $QUALITY_METRICS
+
         echo "    \"deep_nesting_indicators\": $DEEP_NESTING," >> $QUALITY_METRICS
+
         echo "    \"comment_lines\": $COMMENT_LINES" >> $QUALITY_METRICS
+
         echo "  }" >> $QUALITY_METRICS
+
         echo "}" >> $QUALITY_METRICS
 
+
         # Create symlinks for workflow runner
+
         ln -sf $WORKFLOW_OUTPUT_DIR/local_analysis/quality-metrics.json local-quality-metrics.json
+
         ln -sf $WORKFLOW_OUTPUT_DIR/local_analysis/code-patterns.txt local-code-patterns.txt
+
         ln -sf $WORKFLOW_OUTPUT_DIR/local_analysis/file-sizes.txt local-file-sizes.txt
 
+
         echo "✅ Local code quality analysis completed"
-
-    outputs:
-      - name: "local_quality_metrics"
-        format: "json"
-        file: "local-quality-metrics.json"
-      - name: "local_code_patterns"
-        format: "text"
-        file: "local-code-patterns.txt"
-      - name: "local_file_sizes"
-        format: "text"
-        file: "local-file-sizes.txt"
-
-  - name: "synthesize_comprehensive_debt_analysis"
-    type: "claude"
-    description: "Synthesize all analysis sources into comprehensive technical debt intelligence"
-    prompt: |
+  - name: synthesize_comprehensive_debt_analysis
+    type: claude
+    description: Synthesize all analysis sources into comprehensive technical debt intelligence
+    fileOutputs:
+      - name: comprehensive-technical-debt-intelligence.md
+        category: reports
+        description: comprehensive_debt_analysis output file
+        required: true
+        format: markdown
+        validation:
+          minSize: 50
+          formatCheck: true
+    prompt: >
       Create a comprehensive Technical Debt Intelligence Report by synthesizing all available data sources:
+
 
       ## Comprehensive Technical Debt Analysis
 
+
       ### 📊 **Data Source Integration**
 
+
       Combine insights from:
+
       1. **External Tool Analysis** (SonarQube, CodeClimate via MCP servers)
+
       2. **Local Code Quality Metrics** (file analysis, pattern detection)
+
       3. **Codebase Environment Analysis** (language detection, framework analysis)
+
 
       ### 🎯 **Analysis Framework**
 
+
       #### **1. Unified Debt Scoring**
+
       Create a comprehensive debt score that considers:
 
+
       **External Tool Scores (Weight: 60%)**
+
       - SonarQube maintainability rating and technical debt ratio
+
       - CodeClimate maintainability score and remediation estimates
+
       - Cross-tool validation and consensus scoring
 
+
       **Local Analysis Scores (Weight: 40%)**
+
       - File size distribution and complexity indicators
+
       - Code pattern analysis (TODO/FIXME density, duplication)
+
       - Structural metrics (nesting depth, line length violations)
 
+
       **Scoring Algorithm:**
+
       ```
+
       Unified Debt Score = (
         External Tools Score × 0.6 +
         Local Analysis Score × 0.4
       )
+
 
       Business Impact Score = (
         Development Velocity Impact × 0.35 +
@@ -391,58 +629,99 @@ steps:
         Maintenance Cost Impact × 0.25 +
         Technical Risk Impact × 0.15
       )
+
       ```
 
+
       #### **2. Debt Categorization**
+
       Organize findings into categories:
 
+
       **Critical Debt (Immediate Action Required)**
+
       - Security vulnerabilities and critical bugs
+
       - Architectural violations blocking new features
+
       - Performance bottlenecks affecting user experience
+
       - High-complexity code with frequent changes
 
+
       **High-Priority Debt (Next Sprint)**
+
       - Code quality issues in core business logic
+
       - Missing test coverage in critical areas
+
       - Documentation gaps for public APIs
+
       - Dependency issues with security implications
 
+
       **Medium-Priority Debt (Next Quarter)**
+
       - Code duplication and refactoring opportunities
+
       - Minor architectural improvements
+
       - Enhanced tooling and automation needs
+
       - Preventive quality improvements
 
+
       **Low-Priority Debt (Future Planning)**
+
       - Style and formatting inconsistencies
+
       - Non-critical documentation updates
+
       - Nice-to-have dependency updates
+
       - Cosmetic code improvements
+
 
       #### **3. Business Impact Assessment**
 
+
       **Development Velocity Impact**
+
       - Estimated % reduction in feature delivery speed
+
       - Time overhead for bug fixes and maintenance
+
       - Developer onboarding complexity multiplier
 
+
       **Quality and Risk Impact**
+
       - Correlation with production incident frequency
+
       - Customer satisfaction implications
+
       - Technical risk and failure probability
 
+
       **Financial Impact**
+
       - Additional development cost per feature
+
       - Maintenance overhead multiplier
+
       - Opportunity cost of delayed features
+
 
       ### 📈 **Remediation Strategy**
 
+
       #### **Priority Matrix Implementation**
+
       For each debt item, provide:
 
+
       ```json
+
       {
         "debt_item_id": "TD-XXX",
         "title": "Clear, actionable description",
@@ -465,128 +744,102 @@ steps:
           "validation_method": "Testing and verification approach"
         }
       }
+
       ```
 
+
       #### **Implementation Roadmap**
+
       Create a phased approach:
 
+
       **Phase 1: Crisis Resolution (Weeks 1-2)**
+
       - Address all critical and high-priority items
+
       - Implement emergency fixes and stability improvements
+
       - Establish baseline metrics and tracking
 
+
       **Phase 2: Systematic Improvement (Weeks 3-8)**
+
       - Execute medium-priority remediation projects
+
       - Implement prevention processes and tooling
+
       - Build team capabilities and knowledge
 
+
       **Phase 3: Optimization (Weeks 9-16)**
+
       - Focus on long-term architectural improvements
+
       - Advanced tooling and automation implementation
+
       - Culture and practice transformation
+
 
       ### 📊 **Success Metrics and Tracking**
 
+
       **Technical Metrics**
+
       - Debt score improvement trends
+
       - Code quality metric improvements
+
       - Test coverage increases
+
       - Performance and reliability gains
 
+
       **Business Metrics**
+
       - Development velocity improvements
+
       - Bug rate and incident reductions
+
       - Customer satisfaction improvements
+
       - Team productivity and satisfaction
 
+
       **ROI Tracking**
+
       - Investment in debt reduction
+
       - Productivity gains and cost savings
+
       - Risk mitigation value
+
       - Strategic capability improvements
+
 
       ### 🎪 **Deliverable Requirements**
 
+
       Generate a comprehensive report including:
 
+
       1. **Executive Summary** (2-3 paragraphs for leadership)
+
       2. **Technical Debt Dashboard** (key metrics and trends)
+
       3. **Detailed Findings** (categorized debt items with priorities)
+
       4. **Remediation Roadmap** (phased implementation plan)
+
       5. **Success Framework** (metrics and tracking approach)
+
       6. **Resource Requirements** (team, tools, investment needs)
 
-      Create actionable intelligence that transforms technical debt from a maintenance burden into a strategic advantage through systematic improvement.
 
+      Create actionable intelligence that transforms technical debt from a maintenance burden into a strategic advantage
+      through systematic improvement.
     tools:
-      allowed: ["Read", "Write", "Grep", "Glob"]
-
-    inputs:
-      - step: "detect_codebase_environment"
-        output: "codebase_analysis"
-      - step: "analyze_with_external_tools"
-        output: "external_tool_analysis"
-      - step: "run_local_code_quality_analysis"
-        output: "local_quality_metrics"
-      - step: "run_local_code_quality_analysis"
-        output: "local_code_patterns"
-
-    outputs:
-      - name: "comprehensive_debt_analysis"
-        format: "markdown"
-        file: "comprehensive-technical-debt-intelligence.md"
-
-# Scheduling and triggers
-triggers:
-  manual: true
-
-  # Auto-run on significant codebase changes
-  file_changes:
-    - "**/*.py"
-    - "**/*.js"
-    - "**/*.ts"
-    - "**/*.jsx"
-    - "**/*.tsx"
-    - "**/*.go"
-    - "**/*.java"
-    - "**/*.rb"
-    - "requirements*.txt"
-    - "package*.json"
-    - "go.mod"
-    - "pom.xml"
-    - "build.gradle*"
-
-# MCP Server Configuration
-mcp_servers:
-  sonarqube:
-    tools:
-      - "mcp__sonarqube__*"
-    required_env:
-      - "SONARQUBE_TOKEN"
-    optional_env:
-      - "SONARQUBE_HOST"
-      - "SONARQUBE_PROJECT_KEY"
-      - "SONARQUBE_ORGANIZATION"
-
-  codeclimate:
-    tools:
-      - "mcp__codeclimate__*"
-    required_env:
-      - "CODECLIMATE_API_TOKEN"
-
-# Notifications
-notifications:
-  on_success:
-    - type: "file"
-      path: "enhanced-technical-debt-analysis-success.log"
-    - type: "summary"
-      format: "console"
-
-  on_failure:
-    - type: "file"
-      path: "enhanced-technical-debt-analysis-errors.log"
-
-# Cleanup
-cleanup:
-  keep_reports: 90 # Keep enhanced technical debt reports for 90 days
-  temp_files: true
+      allowed:
+        - Read
+        - Write
+        - Grep
+        - Glob

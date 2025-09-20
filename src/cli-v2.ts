@@ -9,7 +9,8 @@ import { readFile } from "fs/promises";
 import { existsSync } from "fs";
 import * as yaml from "js-yaml";
 import { program } from "commander";
-import { EnhancedWorkflowRunnerV2, WorkflowConfig } from "./enhanced-workflow-runner-v2";
+import { EnhancedWorkflowRunnerV2 } from "./enhanced-workflow-runner-v2";
+import { EnhancedWorkflow } from "./file-management/types";
 import {
   WorkflowLogger,
   LogLevel,
@@ -37,7 +38,7 @@ interface CLIOptions {
   dryRun?: boolean;
 }
 
-async function loadWorkflowConfig(filePath: string): Promise<WorkflowConfig> {
+async function loadWorkflowConfig(filePath: string): Promise<EnhancedWorkflow> {
   if (!existsSync(filePath)) {
     throw new Error(`Workflow file not found: ${filePath}`);
   }
@@ -45,7 +46,7 @@ async function loadWorkflowConfig(filePath: string): Promise<WorkflowConfig> {
   const content = await readFile(filePath, "utf-8");
 
   try {
-    const config = yaml.load(content) as WorkflowConfig;
+    const config = yaml.load(content) as EnhancedWorkflow;
 
     if (!config.name) {
       throw new Error("Workflow must have a name");

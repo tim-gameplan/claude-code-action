@@ -1,15 +1,70 @@
-name: "Code Quality Analysis"
-description: "Comprehensive code quality review and improvement suggestions"
-version: "1.0"
-
+name: Code Quality Analysis
+description: Comprehensive code quality review and improvement suggestions
+version: "2.0"
+fileManagement:
+  strategy: structured
+  basePath: ${OUTPUT_DIR}
+  categories:
+    security_scans:
+      path: scans/
+      retention: 7d
+      formats:
+        - json
+        - xml
+        - sarif
+      validation:
+        minSize: 50
+        formatCheck: true
+    reports:
+      path: reports/
+      retention: 30d
+      formats:
+        - html
+        - md
+        - txt
+    execution_logs:
+      path: logs/
+      retention: 3d
+      formats:
+        - log
+        - txt
+    quality_reports:
+      path: quality/
+      retention: 14d
+      formats:
+        - json
+        - xml
+        - html
+    documentation:
+      path: docs/
+      retention: 90d
+      formats:
+        - md
+        - html
+        - txt
+    analysis:
+      path: analysis/
+      retention: 30d
+      formats:
+        - json
+        - md
+        - txt
 config:
   timeout: 240
   retry_attempts: 1
-
 steps:
-  - name: "architecture_analysis"
-    type: "claude"
-    description: "Analyze code architecture and patterns"
+  - name: architecture_analysis
+    type: claude
+    description: Analyze code architecture and patterns
+    fileOutputs:
+      - name: reports/architecture-analysis.md
+        category: reports
+        description: architecture_report output file
+        required: true
+        format: markdown
+        validation:
+          minSize: 50
+          formatCheck: true
     prompt: |
       Analyze this codebase for architectural quality and maintainability:
 
@@ -29,18 +84,23 @@ steps:
          - Missing abstractions
 
       Provide specific, actionable recommendations with examples.
-
     tools:
-      allowed: ["Read", "Grep", "Glob"]
-
-    outputs:
-      - name: "architecture_report"
-        format: "markdown"
-        file: "reports/architecture-analysis.md"
-
-  - name: "test_coverage_analysis"
-    type: "claude"
-    description: "Evaluate test coverage and quality"
+      allowed:
+        - Read
+        - Grep
+        - Glob
+  - name: test_coverage_analysis
+    type: claude
+    description: Evaluate test coverage and quality
+    fileOutputs:
+      - name: reports/test-coverage-analysis.md
+        category: reports
+        description: test_analysis output file
+        required: true
+        format: markdown
+        validation:
+          minSize: 50
+          formatCheck: true
     prompt: |
       Analyze the test coverage and quality in this codebase:
 
@@ -63,18 +123,23 @@ steps:
          - Priority tests to write
          - Testing strategy improvements
          - Test infrastructure needs
-
     tools:
-      allowed: ["Read", "Grep", "Glob"]
-
-    outputs:
-      - name: "test_analysis"
-        format: "markdown"
-        file: "reports/test-coverage-analysis.md"
-
-  - name: "performance_review"
-    type: "claude"
-    description: "Identify performance optimization opportunities"
+      allowed:
+        - Read
+        - Grep
+        - Glob
+  - name: performance_review
+    type: claude
+    description: Identify performance optimization opportunities
+    fileOutputs:
+      - name: reports/performance-analysis.md
+        category: reports
+        description: performance_analysis output file
+        required: true
+        format: markdown
+        validation:
+          minSize: 50
+          formatCheck: true
     prompt: |
       Review this codebase for performance optimization opportunities:
 
@@ -94,18 +159,23 @@ steps:
          - Monitoring and measurement suggestions
 
       Prioritize recommendations by impact vs. effort.
-
     tools:
-      allowed: ["Read", "Grep", "Glob"]
-
-    outputs:
-      - name: "performance_analysis"
-        format: "markdown"
-        file: "reports/performance-analysis.md"
-
-  - name: "quality_summary"
-    type: "claude"
-    description: "Generate comprehensive quality report"
+      allowed:
+        - Read
+        - Grep
+        - Glob
+  - name: quality_summary
+    type: claude
+    description: Generate comprehensive quality report
+    fileOutputs:
+      - name: reports/code-quality-report.md
+        category: reports
+        description: quality_report output file
+        required: true
+        format: markdown
+        validation:
+          minSize: 50
+          formatCheck: true
     prompt: |
       Create a comprehensive Code Quality Report by synthesizing:
 
@@ -133,30 +203,7 @@ steps:
       - 30-day action plan
       - 90-day strategic improvements
       - Long-term architecture evolution
-
     tools:
-      allowed: ["Read", "Write"]
-
-    inputs:
-      - step: "architecture_analysis"
-        output: "architecture_report"
-      - step: "test_coverage_analysis"
-        output: "test_analysis"
-      - step: "performance_review"
-        output: "performance_analysis"
-
-    outputs:
-      - name: "quality_report"
-        format: "markdown"
-        file: "reports/code-quality-report.md"
-
-triggers:
-  schedule:
-    - cron: "0 17 * * 5" # Friday at 5 PM
-
-  manual: true
-
-notifications:
-  on_success:
-    - type: "file"
-      path: "reports/quality-last-run.log"
+      allowed:
+        - Read
+        - Write
